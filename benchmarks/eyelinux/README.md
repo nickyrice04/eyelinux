@@ -5,6 +5,10 @@ generator, verifier and tests use the Python standard library. Model execution n
 mlx-lm. The optional text mode needs a local tokenizer. Only use trusted local model directories.
 There is no installer, automatic model download, network service or custom model code loader.
 
+For the real [Qwen4 35B text decoder](qwen4/README.md), use the dedicated runner. It reads
+the 8-bit checkpoint with an SSD-backed n-gram table. See the [measured results](../results/macos-2026-12-11-eyelinux/qwen4/README.md)
+for throughput, power and the separate prompt partition test that still fails.
+
 ## Measured path
 
 1. [fixture.py](fixture.py) writes a deterministic 64,806,144-parameter Qwen3 MoE test network.

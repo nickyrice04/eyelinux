@@ -14,6 +14,22 @@ python3 -I -B -m unittest discover -s tools/eyelinux
 python3 -I -B -m unittest discover -s benchmarks/eyelinux
 python3 -I -B benchmarks/eyelinux/games/test_games.py
 python3 -I -B -m unittest discover -s benchmarks/eyelinux/quality
+q=benchmarks/eyelinux/qwen4
+python3 -I -B "$q/test_checkpoint.py"
+python3 -I -B "$q/test_codec.py"
+model=build/eyelinux/Qwen4-35B-A3B-oQ8e-mtp
+if test -f "$model/model.safetensors.index.json"; then
+    # This read-only guest share tests the reader. It is not an SSD or GPU benchmark.
+    python3 -I -B "$q/lexbench.py" "$model" --mode mmap > "$work/mmap.json"
+    python3 -I -B "$q/lexbench.py" "$model" --mode pread > "$work/pread.json"
+    python3 -I -B - "$work/mmap.json" "$work/pread.json" <<'PY'
+import json, sys
+a, b = (json.load(open(p)) for p in sys.argv[1:])
+if any(a[k] != b[k] for k in ("revision", "indices_sha256", "logical_bytes", "output_sha256")):
+    raise SystemExit("n-gram storage mismatch")
+PY
+    cat "$work"/{mmap,pread}.json
+fi
 cc -O2 -DEYELINUX_APPLE benchmarks/src/glbench.c -o "$work/glbench" -lEGL -lOpenGL
 clang -O3 -mcpu=apple-m4 -pthread benchmarks/src/cpubench.c -o "$work/cpubench" -lm
 clang -O3 -mcpu=apple-m4 -pthread benchmarks/src/membench.c -o "$work/membench" -lm

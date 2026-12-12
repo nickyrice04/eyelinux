@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import compare
+from checkpoint import SHARDS
+from residency import ranges
+
+
+class Metrics(unittest.TestCase):
+    def test_exclude_gaps(self):
+        table = {SHARDS+str(i): {"file": f, "data_offsets": [75, 75+size], "start": start}
+                 for i, (f, start, size) in enumerate([("a", 3, 8), ("a", 11, 5),
+                                                        ("a", 25, 12), ("b", 1, 7)])}
+        self.assertEqual(ranges(table, 8), [["a", 0, 2], ["a", 3, 5], ["b", 0, 1]])
+
+    def test_reject_changes(self):
+        header = dict.fromkeys(compare.FIXED, "fixture")
+        header["lexical"] = "mmap"
+        item = dict(header, protocol="split-last", batch=1, prompt_tokens=128,
+                    tokens_per_lane=32, input_sha256="a", output_sha256="b",
+                    rep=0, cached_tokens=0, matches_first=True,
+                    first_token_ms=34, prefill_incl_first_tps=2, decode_aggregate_tps=1)
+        cached = dict(item, cached_tokens=127)
+        with TemporaryDirectory() as tmp:
+            def summarize(*records):
+                path = Path(tmp)/"trial.jsonl"
+                path.write_text("".join(json.dumps(x)+"\n" for x in (header, *records)))
+                return compare.read(path)
+            self.assertEqual(len(summarize(item, cached)[1]), 2)
+            for other in [[], [item], [cached, cached], [dict(cached, output_sha256="e")],
+                          [dict(cached, input_sha256="c")], [dict(cached, matches_first=False)],
+                          [dict(cached, decode_aggregate_tps=float("nan"))], [dict(cached, rep=2)]]:
+                with self.assertRaises(ValueError):
+                    summarize(item, *other)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -6,6 +6,9 @@ suite, Apple clang 21.0.0. Ordinary desktop work and parallel development remain
 Display brightness and refresh were not controlled. All host benchmarks used caffeinate -i.
 No native v10 result was available in this sitting. Use these as exploratory controls.
 
+**[Real Qwen4 35B, oQ8e](qwen4/README.md)** has its own run sheet, including an SSD versus
+RAM test and first visible text. The much higher figures below apply to small test models.
+
 ## First optimization
 
 Three repetitions per cell on Metal with MLX 0.32.3 and mlx-lm 0.32.0. Medians below.

@@ -1,6 +1,7 @@
 # Qwen4 and the throughput target
 
-December 11, 2026 · **Confirmed** as published, **Unknown** on the project Mac.
+December 11, 2026 · External evidence and a separate
+[local measurement of stock oQ8e](../../benchmarks/results/macos-2026-12-11-eyelinux/qwen4/README.md).
 
 ## What to time
 
@@ -38,7 +39,7 @@ same tasks before deciding how much fidelity to trade. The mixed-precision MLX C
 and **35.215 GB** of weights respectively, before cache and runtime buffers. Both include vision,
 n-grams and the updated MTP head. They use multiple group sizes. The suggested tokenizer path
 requires model-supplied Python. Inspect the files as data only until that code is independently
-reviewed and isolated. No model was downloaded or executed for this report.
+reviewed and isolated. The subsequent local trial used our own data-only reader.
 
 A [community comparison](https://www.reddit.com/r/oMLX/comments/1ydq4k3/qwen435ba3b_kl_divergence_for_various_oq_quants/)
 on a **64 GB** M5 Max under oMLX 0.8.5 scored 32,736 WikiText-2 token positions. Top-choice

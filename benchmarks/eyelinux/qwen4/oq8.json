@@ -1,0 +1,94 @@
+{
+  "repo": "mlx-community/Qwen4-35B-A3B-oQ8e-mtp",
+  "revision": "a6ecad024f2202ba0f0969d5f98d2e4498494619",
+  "files": {
+    "config.json": {
+      "bytes": 114285,
+      "git_blob": "2ddf5f7f5a56f15c018161ba0529af5ffa4e3712"
+    },
+    "generation_config.json": {
+      "bytes": 201,
+      "git_blob": "8fd7f7dbbded6006f8dd45e83fca0bafe48f4a04"
+    },
+    "model-00001-of-00013.safetensors": {
+      "bytes": 5040126224,
+      "sha256": "1f01f3d7c9a3c085ab20afd350d7c5bf6ceec2ac6313d625605a3f6a711c94b6"
+    },
+    "model-00002-of-00013.safetensors": {
+      "bytes": 5040126250,
+      "sha256": "fdc1567d7f0252ec897b8c34f570a08cd6eb5d661a5cd8195d9f3a22e566d05d"
+    },
+    "model-00003-of-00013.safetensors": {
+      "bytes": 5040126248,
+      "sha256": "de42f9ae0a1c629f9dd748fff2841bf266927692be09bb6d72da259350064cea"
+    },
+    "model-00004-of-00013.safetensors": {
+      "bytes": 5040126282,
+      "sha256": "c3f2531613679fb288f52c166ed6b8af06821eaaf633a160d94838634f556314"
+    },
+    "model-00005-of-00013.safetensors": {
+      "bytes": 5000371930,
+      "sha256": "20b93f2e56df91af60e27fe091e993c1868edde868dd1d3fd2cbc99eb6fa1496"
+    },
+    "model-00006-of-00013.safetensors": {
+      "bytes": 5234373171,
+      "sha256": "d235e0780e1f6c26d97c23bbdbc3a020151885f3eb622ceaa3429c3638d3b489"
+    },
+    "model-00007-of-00013.safetensors": {
+      "bytes": 5133835698,
+      "sha256": "21d8a1627460b27c71c31488ca91053e96edb21e8ddbcf065bd8eb491f5df17d"
+    },
+    "model-00008-of-00013.safetensors": {
+      "bytes": 5133835728,
+      "sha256": "8c068151fcf96e9fe4784c51a152fecbefb53d0d6b7d8b9ee94c101553bc6198"
+    },
+    "model-00009-of-00013.safetensors": {
+      "bytes": 5133835738,
+      "sha256": "dda83c2fbfa61c76ec477eb07eaaeee2e78599905b90a6e3f2a38c50bba9842f"
+    },
+    "model-00010-of-00013.safetensors": {
+      "bytes": 5133835738,
+      "sha256": "adbbe06a6c60a9c9359b7a64ecd27be3dc663cc43dbae2b1cc85486d9d99e896"
+    },
+    "model-00011-of-00013.safetensors": {
+      "bytes": 5133835734,
+      "sha256": "d8a88df824f86de50568ddcfd36337ad3f0672aa3345ee1c9e74a1857bb24796"
+    },
+    "model-00012-of-00013.safetensors": {
+      "bytes": 5133835738,
+      "sha256": "949c04da45ffa625085537d74ff4a36d1d79c61f40f2f4829757bdc2f867cf07"
+    },
+    "model-00013-of-00013.safetensors": {
+      "bytes": 855639134,
+      "sha256": "02dba79039337f6bd3468182f83f907cee13f6b49b4adaba0f5bbf21a45801a0"
+    },
+    "model.safetensors.index.json": {
+      "bytes": 351614,
+      "git_blob": "8db5febc0ed78ec472aee3cbd88f99b4a3330226"
+    },
+    "oq_imatrix_report.json": {
+      "bytes": 57824,
+      "git_blob": "04171c6936a830efaf7ce0178515ebe27ce4aa96"
+    },
+    "preprocessor_config.json": {
+      "bytes": 476,
+      "git_blob": "5193406987c561d139035b002868f738fa857545"
+    },
+    "processor_config.json": {
+      "bytes": 132,
+      "git_blob": "dc4d03544015ebe91c93fe9c47d093045e9e6fa5"
+    },
+    "tiktoken.model": {
+      "bytes": 4827458,
+      "sha256": "0962a705e31bbe4a227efd28017240ad97378a5aeb16ea0fa0b818048dda7315"
+    },
+    "tokenizer_config.json": {
+      "bytes": 7334,
+      "git_blob": "2b41c8b4e2d42db09607c728785cb5e2bb47b60a"
+    },
+    "video_preprocessor_config.json": {
+      "bytes": 471,
+      "git_blob": "99c30fc9460d75518770fbbb0f3804d77f671896"
+    }
+  }
+}
