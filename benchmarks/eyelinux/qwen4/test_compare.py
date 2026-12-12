@@ -31,12 +31,26 @@ class Metrics(unittest.TestCase):
                 path = Path(tmp)/"trial.jsonl"
                 path.write_text("".join(json.dumps(x)+"\n" for x in (header, *records)))
                 return compare.read(path)
-            self.assertEqual(len(summarize(item, cached)[1]), 2)
+            baseline = summarize(item, cached)
+            self.assertEqual(len(baseline[1]), 2)
             for other in [[], [item], [cached, cached], [dict(cached, output_sha256="e")],
                           [dict(cached, input_sha256="c")], [dict(cached, matches_first=False)],
                           [dict(cached, decode_aggregate_tps=float("nan"))], [dict(cached, rep=2)]]:
                 with self.assertRaises(ValueError):
                     summarize(item, *other)
+            for key in ("pad_decode", "native_gather"):
+                with self.subTest(key=key):
+                    self.assertEqual(summarize(item, dict(cached, **{key: False})), baseline)
+                    enabled = [dict(r, **{key: True}) for r in (item, cached)]
+                    with self.assertRaises(ValueError):
+                        summarize(item, enabled[1])
+                    header[key] = True
+                    with self.assertRaises(ValueError):
+                        summarize(enabled[0], cached)
+                    self.assertEqual(summarize(*enabled), baseline)
+                    with self.assertRaises(ValueError):
+                        summarize(enabled[0], dict(cached, **{key: 1}))
+                    del header[key]
 
 
 if __name__ == "__main__":

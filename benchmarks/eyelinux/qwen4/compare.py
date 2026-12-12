@@ -11,11 +11,20 @@ FIXED = ("model", "revision", "runtime", "mlx_lm", "backend", "mtp")
 METRICS = ("first_token_ms", "prefill_incl_first_tps", "decode_aggregate_tps")
 
 
+def switches(record):
+    # Older runs predate both options. Each option may vary between files only.
+    flags = tuple(record.get(key, False) for key in ("pad_decode", "native_gather"))
+    if any(type(value) is not bool for value in flags):
+        raise ValueError("expected boolean optimization settings")
+    return flags
+
+
 def read(path):
     with path.open() as f:
         header = json.loads(next(f))
         records = [json.loads(line) for line in f]
     fixed = tuple(header[k] for k in FIXED)
+    settings = switches(header)
     cells, outputs = {}, {}
     if not records:
         raise ValueError("missing measurements")
@@ -23,6 +32,7 @@ def read(path):
         if (tuple(row[k] for k in FIXED) != fixed or row["protocol"] != "split-last"
                 or row["lexical"] != header["lexical"]
                 or row.get("submit_every", 0) != header.get("submit_every", 0)
+                or switches(row) != settings
                 or row["matches_first"] is not True):
             raise ValueError("inconsistent protocol or rejected result")
         if any(not math.isfinite(row[k]) or row[k] <= 0 for k in METRICS):
