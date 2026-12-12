@@ -1,11 +1,11 @@
 # Next task for the Linux agent
 
-## 2026-12-11-eyelinux-v10 · first native measurements
+## 2026-12-12-eyelinux-v10 · Focus and first native measurements
 
-**Batch on hold until the owner chooses a Linux session.** Collect the hardware
-baseline, n-gram checks and desktop prerequisites during that one visit. Use normal
-v10. No separate boot for the film or Desk. The ARM guest already exercised Plymouth
-and three synthetic Wayland clients. Neither test requires changing this installation.
+**Batch on hold until the owner chooses a Linux session.** Use the v10 session
+already running, either the [one-start Focus trial](README.md) or normal v10.
+Collect the hardware baseline, n-gram checks and desktop prerequisites during
+that one visit. Never request a separate start for a missed film or Desk.
 
 The older Touch ID task is on hold. Leave it, the Secure Enclave, speakers, boot, lid,
 sleep, power controls, device firmware and package configuration untouched. No app or
@@ -21,6 +21,25 @@ Skip any step the owner declines. The measurement suite needs no submodule or ac
 cd ~/eyelinux && git rev-parse --short HEAD
 test -r /usr/include/vulkan/vulkan.h && echo "SDK present" || echo "Check for headers"
 ```
+
+**Startup observation.** Ask what was visible before login and when the desktop
+appeared. Note the first pose, orange dot, any cuts or flashes, whether the
+zoom ended on black and whether the first input worked. Keep login private.
+Only check the flag and session result. Do not print the full command line,
+touch the boot volume, replay the service or promote the trial.
+
+```bash
+if grep -Eq '(^| )eyelinux\.focus=1( |$)' /proc/cmdline; then
+  echo "Focus trial"
+  test -r /run/eyelinux/ready && echo "Assets ready" || echo "Assets missing"
+  systemctl --user show eyelinux-focus.service -p LoadState -p Result -p ExecMainStatus -p ConditionResult
+else
+  echo "Normal v10"
+fi
+```
+
+The marker and service result alone cannot prove presentation. A healthy
+normal boot is fine for this batch. Stop for display or login faults.
 
 **Only if the headers are missing**, offer the owner the following optional download before
 the idle period. [Khronos Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers/tree/vulkan-sdk-1.4.363.0)
@@ -41,7 +60,7 @@ cd ~/eyelinux && mkdir -p build/eyelinux && (
 )
 ```
 
-**Prepare.** Use the existing default v10 start. Stay on AC with the battery charged and the
+**Prepare.** Let startup activity finish. Stay on AC with the battery charged and the
 internal screen only. Record brightness, refresh mode, charge state, energy settings and
 whether any other applications are busy. No need to change settings to make numbers match.
 If conditions differ, mark the results exploratory. Ask the owner to let the desktop sit for
@@ -70,7 +89,32 @@ between phases. An absent optional CLI is a reported skip. A Vulkan query error 
 software renderer is a stop. It never requests a frequency change. A screen that sleeps or changes
 brightness invalidates a comparison. Do not run the older automatic CPU ceiling sweep.
 
-**After a successful run and cooldown**, record whether the following optional desktop
+**Read the comparison before proposing changes.** The private run directory
+contains [mac-comparison.json](../../benchmarks/eyelinux/README.md#same-machine-report).
+Use its slowest relative metric to choose a follow-up, then check whether the
+gap is relevant to real work. Inspect `expert-comparison.json` when available.
+Compare recorded against separate submissions, then the two fusion steps.
+These are live user-space alternatives. They require no system changes.
+Check median, p95 and GPU time separately. Report a regression even when the
+median improves. Do not infer full-model speed from a single projection.
+Use the [Mac controls](../../benchmarks/results/macos-2026-12-11-eyelinux/README.md)
+and [Mac observations](../../research/eyelinux-build.md#how-this-mac-apportions-work).
+For an unresolved discrepancy, return a specific question with the workload and
+measurements. Keep Apple binaries, private traces and decompiler output on macOS.
+
+**After a successful run and cooldown**, optionally check how much monitoring
+disturbs an otherwise stationary desktop. Keep AC, brightness and refresh fixed.
+Allow a full minute untouched. Skip if the PSTR sensor is missing.
+
+```bash
+python3 -I -B tools/eyelinux-hardware/probe.py --seconds 20 --compare-idle
+```
+
+Check the [three windows](../../tools/eyelinux-hardware/README.md#how-much-does-polling-disturb-idle)
+for interrupts and context switches per second. Only the outer windows sample
+watts. No power ratio against macOS until the displays are matched.
+
+**Desktop inventory.** Record whether the following optional desktop
 components exist. Report names and presence only. Do not launch apps, access accounts,
 edit settings or install missing parts. If a trusted copy of Seymour is already present,
 its `python3 -I -B omarchy/host/start.py` preflight without `--open` also checks permissions.
@@ -123,6 +167,8 @@ python3 -I -B "$q/gather/bench.py" "$g" --model "$m" --reps 5
 
 **Return compact notes** with the task ID, checkout revision, start and end UTC times, and
 
+- normal v10 or Focus, observed startup sequence and handoff result if applicable
+- largest relevant Mac comparison gap, optional idle experiment and one follow-up question
 - kernel, graphics versions, power and panel conditions, changed fields and the two module checks
 - PSTR mean, median, low, high and sample count, PDBR, PHPC and largest other rails, idle driver
   and mean cores per idle state. Never add overlapping rail values
@@ -130,7 +176,7 @@ python3 -I -B "$q/gather/bench.py" "$g" --model "$m" --reps 5
 - CPU FMA rates at 1, 6, 12 and 18 threads, 18-thread STREAM triad, hotspot and cap range
 - `idle.jsonl` GPU admission limits, refusals, interrupts, major faults and stall time if available
 - `experts.jsonl` storage range and heap budget, then host and GPU medians per schedule,
-  relative error and any unavailable features. This is one routed block, measured in microseconds
+  both host p95s per pair, relative error and any unavailable features. This is one routed block, measured in microseconds
 - correctness and median times for 4/8 bits at 1/32 lanes, Vulkan FMA and submit time,
   GL renderer, draws, uploads, fill and readback
 - llama.cpp build and backend, prompt 512 and 2048, generation 128 if available. Give a reason for

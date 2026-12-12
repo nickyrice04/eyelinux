@@ -23,7 +23,7 @@ cd eyelinux
 ```
 
 For an existing clone, use `git submodule update --init seymour`. Check the
-[desktop guide](https://github.com/nickyrice04/local-llm-harness/blob/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/omarchy/README.md)
+[desktop guide](https://github.com/nickyrice04/local-llm-harness/blob/deebd0af10a79742cbdbb2b4bf77c68c4765159f/omarchy/README.md)
 before enabling any services. To see the boot film with Python 3 and a C compiler,
 run the following from the root on macOS or Linux. Use a fresh output path.
 
@@ -33,12 +33,16 @@ python3 -I -B tools/eyelinux-visuals/build.py build/focus
 
 Open `build/focus/rehearse.html` to try **Focus**. Drag the boot estimate to trace
 a pixel eye. At 40% the outline closes and a violet galaxy fills the iris.
-A tiny silhouette vaults across the letters to dot the i. Select **Pause before zoom**
+A tiny orange Seymour vaults across the letters to dot the i. Select **Pause before zoom**
 to hold the title, then **Zoom in** to enter the black center of the eye.
 Use `build/focus/preview.html` to inspect all 241 frames. Neither player changes
 startup settings. To see an earlier film, use a fresh directory and add
 `--film iris`, `--film firstlight`, `--film nocturne`, `--film stargazer`, `--film parallax` or
 `--film waddle`.
+
+**Boot design complete.** The orange cut is final. The separate
+[one-start trial](native/boot/README.md) uses the existing v10 kernel,
+keeps normal v10 as the default and leaves real display timing for the native batch.
 
 ## What lives here
 
@@ -46,7 +50,7 @@ startup settings. To see an earlier film, use a fresh directory and add
 | --- | --- |
 | Visuals | [Focus, Observatory and the Plymouth handoff](tools/eyelinux-visuals/README.md) and [timing under stalls](tools/eyelinux-visuals/CADENCE.md) |
 | Local AI | [Qwen4 35B decoder](benchmarks/eyelinux/qwen4/README.md), [SSD-backed n-gram reads](benchmarks/eyelinux/qwen4/gather/README.md), [quality checks](benchmarks/eyelinux/quality/README.md) and [Vulkan tests](benchmarks/eyelinux/README.md) |
-| Desktop | [Seymour source](seymour), [Linux window host](https://github.com/nickyrice04/local-llm-harness/tree/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/omarchy/host) and [Team tools for Claude Desktop and Codex](https://github.com/nickyrice04/local-llm-harness/blob/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/docs/team.md) |
+| Desktop | [Seymour source](seymour), [Linux window host](https://github.com/nickyrice04/local-llm-harness/tree/deebd0af10a79742cbdbb2b4bf77c68c4765159f/omarchy/host) and [Team tools for Claude Desktop and Codex](https://github.com/nickyrice04/local-llm-harness/blob/deebd0af10a79742cbdbb2b4bf77c68c4765159f/docs/team.md) |
 | Power and packages | [Idle survey, light sensor and video experiments, update rehearsal](tools/eyelinux/README.md) |
 | Applications | [App importer](tools/eyelinux-import/README.md) and [game frame and energy comparisons](benchmarks/eyelinux/games/README.md) |
 | References | [Hardware-matched sources and study limits](research/eyelinux-evidence/README.md) and [project plan](research/eyelinux-plan.md) |
@@ -66,6 +70,12 @@ The [video analysis](research/eyelinux-evidence/qwen4-dec12.md) explains the wor
 The [Vulkan experiment](benchmarks/eyelinux/vulkan/README.md) checks eight real experts
 against an FP64 reference. [GPU memory planning](tools/eyelinux-hardware/README.md)
 uses limits observed on v10. Both need native performance measurements.
+
+The [Seymour worker](seymour/docs/qwen4-desk.md) reduced the longest event-loop gap
+during a long lookup from 1,918 to 11 ms. Its first text arrived 142 ms later.
+Instruction reuse is opt-in. The Linux batch now produces a
+[same-machine comparison](benchmarks/eyelinux/README.md#same-machine-report)
+without transferring macOS binaries.
 
 The ARM guest exercised all seven Plymouth films, package builds, mapped model reads,
 software Vulkan and a Wayland window with Chromium and two test clients. Real

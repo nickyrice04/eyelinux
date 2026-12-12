@@ -196,7 +196,7 @@ static void compile(struct Context *ctx, const char *path, int subgroup) {
     VK(vkCreateShaderModule(ctx->device, &sm, NULL, &shader));
     free(data);
     for (uint32_t op=0; op<OPERATIONS; ++op) {
-        if (subgroup && op != OP_FUSED && op != OP_DOWN) continue;
+        if (subgroup && op != OP_FUSED && op != OP_DOWN && op != OP_DOWN_MIX) continue;
         VkSpecializationMapEntry entry = {0, 0, sizeof(op)};
         VkSpecializationInfo spec = {1, &entry, sizeof(op), &op};
         VkComputePipelineCreateInfo pipe = {.sType=VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
@@ -210,23 +210,33 @@ static void compile(struct Context *ctx, const char *path, int subgroup) {
     vkDestroyShaderModule(ctx->device, shader, NULL);
 }
 
+struct Plan {
+    int count;
+    uint32_t stages[MAX_DISPATCH];
+};
+static const struct Plan staged = {5, {OP_UP, OP_GATE, OP_SILU, OP_DOWN, OP_WEIGHTED}};
+static const struct Plan fused = {3, {OP_FUSED, OP_DOWN, OP_WEIGHTED}};
+static const struct Plan down_mix = {2, {OP_FUSED, OP_DOWN_MIX}};
+
 struct Schedule {
     const char *name;
-    int fused, subgroup, waits;
+    const struct Plan *plan;
+    int subgroup, waits;
     VkCommandBuffer commands[MAX_DISPATCH];
     struct Error error;
     double samples[REPS], gpu[GPU_REPS];
 };
 
 static void record(struct Context *ctx, struct Schedule *s, int profile) {
-    const uint32_t staged[] = {OP_UP, OP_GATE, OP_SILU, OP_DOWN, OP_WEIGHTED};
-    const uint32_t fused[] = {OP_FUSED, OP_DOWN, OP_WEIGHTED};
-    const uint32_t groups[] = {ACTIVE*HIDDEN, ACTIVE*HIDDEN, ACTIVE*HIDDEN/GROUP,
-                               ACTIVE*WIDTH, WIDTH/GROUP, ACTIVE*HIDDEN};
+    const uint32_t groups[OPERATIONS] = {
+        [OP_UP]=ACTIVE*HIDDEN, [OP_GATE]=ACTIVE*HIDDEN, [OP_SILU]=ACTIVE*HIDDEN/GROUP,
+        [OP_DOWN]=ACTIVE*WIDTH, [OP_WEIGHTED]=WIDTH/GROUP, [OP_FUSED]=ACTIVE*HIDDEN,
+        [OP_DOWN_MIX]=WIDTH,
+    };
     VkCommandBufferAllocateInfo alloc = {.sType=VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
         .commandPool=ctx->pool, .level=VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount=s->waits};
     VK(vkAllocateCommandBuffers(ctx->device, &alloc, s->commands));
-    int count = s->fused ? 3 : 5;
+    int count = s->plan->count;
     for (int i=0; i<count; ++i) {
         int k = s->waits == 1 ? 0 : i;
         VkCommandBuffer cb = s->commands[k];
@@ -240,7 +250,7 @@ static void record(struct Context *ctx, struct Schedule *s, int profile) {
             vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_COMPUTE, ctx->layout,
                                     0, 1, &ctx->set, 0, NULL);
         }
-        uint32_t op = s->fused ? fused[i] : staged[i];
+        uint32_t op = s->plan->stages[i];
         VkPipeline pipeline = s->subgroup && op != OP_WEIGHTED ? ctx->subgroup[op] : ctx->ops[op];
         vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline);
         vkCmdDispatch(cb, groups[op], 1, 1);
@@ -287,7 +297,7 @@ static double replay(struct Context *ctx, struct Schedule *s, const struct Refer
     }
     double elapsed = us() - start;
     if (!(elapsed > 0)) fail("invalid time");
-    verify(ctx->d, ref, s->fused, &s->error);
+    verify(ctx->d, ref, s->plan != &staged, s->plan == &down_mix, &s->error);
     return elapsed;
 }
 
@@ -330,12 +340,14 @@ int main(int argc, char **argv) {
     compile(&ctx, argv[3], 0);
     if (ctx.has_subgroups) compile(&ctx, argv[4], 1);
     struct Schedule runs[] = {
-        {.name="separate", .waits=5},
-        {.name="recorded", .waits=1},
-        {.name="fused", .waits=1, .fused=1},
-        {.name="fused-subgroup", .waits=1, .fused=1, .subgroup=1},
+        {.name="separate", .plan=&staged, .waits=staged.count},
+        {.name="recorded", .plan=&staged, .waits=1},
+        {.name="fused", .plan=&fused, .waits=1},
+        {.name="down-mix", .plan=&down_mix, .waits=1},
+        {.name="fused-subgroup", .plan=&fused, .waits=1, .subgroup=1},
+        {.name="down-mix-subgroup", .plan=&down_mix, .waits=1, .subgroup=1},
     };
-    int count = ctx.has_subgroups ? 4 : 3;
+    int count = ctx.has_subgroups ? 6 : 4;
     for (int i=0; i<count; ++i) record(&ctx, runs+i, 0);
     struct Reference ref;
     // Two independent input and route combinations catch accidental baking
@@ -377,9 +389,12 @@ int main(int argc, char **argv) {
     }
     for (int i=0; i<count; ++i) {
         struct Schedule *s = runs+i;
+        int combined = s->plan == &down_mix;
         printf("{\"bench\":\"expert-block\",\"schedule\":\"%s\",\"dispatches\":%d,\"waits\":%d,"
+               "\"down_reductions\":%u,\"down_scratch_bytes\":%u,"
                "\"correct\":true,\"max_rel_l2\":%.9g,\"max_peak_ratio\":%.9g",
-               s->name, s->fused ? 3 : 5, s->waits, s->error.rel_l2, s->error.peak);
+               s->name, s->plan->count, s->waits, combined ? WIDTH : WIDTH*ACTIVE,
+               combined ? 0u : 4u*WIDTH*ACTIVE, s->error.rel_l2, s->error.peak);
         if (native) {
             printf(",\"samples_us\":[");
             for (int k=0; k<REPS; ++k) printf("%s%.3f", k ? "," : "", s->samples[k]);

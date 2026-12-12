@@ -96,3 +96,33 @@ Neural Engine remain unverified. See the [model study](../../research/eyelinux-e
 The GGUF control uses [llama.cpp](https://github.com/ggml-org/llama.cpp) and the existing
 synthetic generator with deterministic SHAKE-256 bytes. Regenerate older random fixtures.
 Compare build 10280 (61881b1f7) on both sides. Do not average unlike engines or models.
+
+## Same-machine report
+
+The [native batch](native.sh) runs [parity.py](parity.py) after the hardware
+checks. It writes `mac-comparison.json` alongside the raw results in the
+private run directory. The [December 11 controls](../results/macos-2026-12-11-eyelinux/README.md)
+and test code ship in this checkout. A Linux agent needs no Apple binaries,
+private disassembly or additional download for this comparison.
+
+Each row gives the actual values, unit and relative speed. A value of 1.2
+means Linux was 20% faster by that metric. For time measurements this is
+macOS time divided by Linux time. Missing optional suites get explicit skips.
+Partial runs, mismatched dimensions and invalid measurements stop the report.
+The reference includes four FMA thread counts, four STREAM operations, five GL
+workloads and seven Vulkan measurements. The Mac Vulkan path uses MoltenVK.
+All comparisons are exploratory. The slowest relative metric is a lead,
+and its importance depends on how much of a real workload it occupies.
+
+| Observation | Check during the same session |
+|---|---|
+| Slow GL draws with strong arithmetic | Compare submit-and-wait p50 and p90. Look at `submission` in `expert-comparison.json` to isolate five waits versus one with the same shaders. |
+| Slow uploads with fast STREAM | Separate the graphics upload path from CPU memory bandwidth. Check whether readback is slow too. |
+| Long device times on routed work | Compare one lane with 32 at each bit depth, then gate fusion and down projection with the same reduction method. Report both p95s alongside the median. |
+| High idle draw | Record PSTR, display rail and deep idle residency. Test the sampler on/off/on. The earlier brightness settings were uncontrolled, so no power ratio is calculated. |
+
+All variants run in user space. No driver or system settings change. Keep
+private macOS analysis local to that system. For any unexplained gap, send
+back the workload, versions, units and a specific hypothesis. Test the
+hypothesis with original code and fresh measurements. A boot or kernel
+change still needs separate verification.

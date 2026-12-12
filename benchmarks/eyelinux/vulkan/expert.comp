@@ -68,6 +68,25 @@ void main() {
         return;
     }
     uint row = gl_WorkGroupID.x;
+    if (op == OP_DOWN_MIX) {
+        // Each workgroup owns one final output channel. Apply the routing
+        // coefficient to the lane's partial dot, then reduce just once.
+        float mixed = 0.0;
+        for (uint r=0u; r<ACTIVE; ++r) {
+            uint expert = word[ROUTE+r];
+            uint start = (expert*WIDTH + row) * (HIDDEN/4u);
+            float part = 0.0;
+            for (uint i=gl_LocalInvocationID.x; i<HIDDEN/4u; i+=GROUP) {
+                uint j = MID + r*HIDDEN + 4u*i;
+                vec4 x = uintBitsToFloat(uvec4(word[j],word[j+1u],word[j+2u],word[j+3u]));
+                part += dot(x, dequant(DOWN, start+i));
+            }
+            mixed += uintBitsToFloat(word[MIX+r]) * part;
+        }
+        vec2 sum = reduceRow(vec2(mixed, 0.0));
+        if (gl_LocalInvocationID.x == 0u) word[RESULT+row] = floatBitsToUint(sum.x);
+        return;
+    }
     uint cols = op == OP_DOWN ? HIDDEN : WIDTH;
     uint rows = op == OP_DOWN ? WIDTH : HIDDEN;
     uint r = row / rows;

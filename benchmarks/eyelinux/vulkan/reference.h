@@ -132,12 +132,22 @@ static void compare(const uint32_t *v, const double *expected, size_t n, struct 
         fail("GPU result diverged from CPU reference");
 }
 
-static void verify(const uint32_t *v, const struct Reference *ref, int fused, struct Error *err) {
-    if (!fused) {
+static void untouched(const uint32_t *v, size_t n) {
+    for (size_t i = 0; i < n; ++i)
+        if (v[i] != UINT32_MAX) fail("unexpected write to omitted intermediate");
+}
+
+static void verify(const uint32_t *v, const struct Reference *ref,
+                   int fused, int down_mix, struct Error *err) {
+    if (fused) {
+        untouched(v+TMP_U, HIDDEN*ACTIVE);
+        untouched(v+TMP_G, HIDDEN*ACTIVE);
+    } else {
         compare(v+TMP_U, ref->u, HIDDEN*ACTIVE, err);
         compare(v+TMP_G, ref->g, HIDDEN*ACTIVE, err);
     }
     compare(v+MID, ref->mid, HIDDEN*ACTIVE, err);
-    compare(v+TMP_D, ref->down, WIDTH*ACTIVE, err);
+    if (down_mix) untouched(v+TMP_D, WIDTH*ACTIVE);
+    else compare(v+TMP_D, ref->down, WIDTH*ACTIVE, err);
     compare(v+RESULT, ref->result, WIDTH, err);
 }

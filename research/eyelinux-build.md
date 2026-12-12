@@ -3,17 +3,38 @@
 December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/research/software-roadmap-2026-12-11.md) · [Next native task](../native/boot/linux-agent-next.md)
 
 **Confirmed.** The current SSD system is v10. The October desktop described in the original
-README is a historical milestone. These experiments leave the working installation and boot
-chain alone. No native performance numbers for this build yet.
+README is a historical milestone. The one-start trial preserves the v10 default.
+No native performance numbers for this build yet.
 
 ## December 12 · Focus
 
-**[Focus](../tools/eyelinux-visuals/README.md)** is the default staged theme.
+**[Focus](../tools/eyelinux-visuals/README.md)** is final. The selected cut uses orange for Seymour and the dot.
 It draws a pixel eye around a violet iris. A miniature Seymour vaults across
 the title and dots the i. The optional session zoom ends on opaque black
 inside the pupil. The [guest trial](../tools/eyelinux-visuals/CADENCE.md#focus--december-12)
 verified the title hold, all 41 zoom images and the black exit. Native login
-timing remains unmeasured. No startup settings changed.
+timing remains unmeasured. The [startup test](../native/boot/README.md)
+also exercised the temporary assets across switch_root on an ARM guest.
+
+## December 12 · M5 Max performance
+
+**Measured on macOS.** With the [Seymour worker](../seymour/docs/qwen4-desk.md)
+the longest event-loop stall on a 1,450-token lookup fell from 1,918 to 11 ms.
+Default first text regressed from 1,918 to 2,060 ms. A 64-token sequence went
+from 62.1 to 68.3 tokens/s after first text. Reusing only the built-in instructions
+cut the warm copy task from 331 to 53 ms relative to recomputing at the same
+boundary. This remains opt-in because other prompt splits have changed outputs.
+
+**Verified on software Vulkan.** The two [new schedules](../benchmarks/eyelinux/vulkan/README.md)
+combine down projection and expert mixing. They reduce dispatches from three
+to two and avoid one 64 KiB write and read per block. The shared allocation
+still reserves this space. All six schedules passed with generated and actual
+layer-zero weights. Native speed and energy remain unknown.
+
+**Ready for the same sitting.** The [comparison report](../benchmarks/eyelinux/README.md#same-machine-report)
+pairs up to 20 controls, and the [idle experiment](../tools/eyelinux-hardware/README.md#how-much-does-polling-disturb-idle)
+tests how much the measurement itself disturbs the machine. Keep the input
+model, Apple software and private analysis on their original system.
 
 ## December 12 · Iris
 

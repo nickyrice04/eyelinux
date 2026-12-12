@@ -73,6 +73,45 @@ class Engine(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify.thermal(100, {**sample, **patch})
 
+    def test_expert_comparison(self):
+        from verify import experts
+        rows = [dict(bench="expert-memory"), dict(bench="expert-replay", scope="native-apple",
+                weights="fixture", weight_bytes=26738688, arithmetic=False, timestamp_bits=0)]
+        def result(name, dispatches, median):
+            return dict(bench="expert-block", schedule=name, dispatches=dispatches,
+                        waits=5 if name=="separate" else 1, correct=True, max_rel_l2=1e-7,
+                        max_peak_ratio=2e-7, down_reductions=2048 if dispatches==2 else 16384,
+                        down_scratch_bytes=0 if dispatches==2 else 65536, median_us=median,
+                        samples_us=[median]*22+[median*2,median*3])
+        rows.extend([result("separate",5,50), result("recorded",5,40), result("fused",3,30),
+                     result("down-mix",2,20)])
+        summary = experts(rows)
+        self.assertEqual(summary["submission"]["median_speedup"], 1.25)
+        self.assertEqual(summary["gate_fusion"]["median_speedup"], 40/30)
+        pair, = summary["comparisons"]
+        self.assertEqual(pair["median_speedup"],1.5)
+        self.assertEqual((pair["control_p95_us"],pair["candidate_p95_us"]),(60,40))
+        self.assertIsNone(pair["gpu_command_speedup"])
+        for patch in (dict(down_scratch_bytes=65536), dict(down_reductions=16384),
+                      dict(samples_us=[20]*23), dict(samples_us=[20]*23+[float("nan")]),
+                      dict(median_us=21), dict(correct=False), dict(max_rel_l2=1e-4),
+                      dict(max_peak_ratio=1e-3), dict(gpu_command_median_us=2)):
+            with self.assertRaises(ValueError):
+                experts([*rows[:-1], {**rows[-1], **patch}])
+        with self.assertRaises(ValueError):
+            experts([rows[0], {**rows[1], "scope":"software-check"}, *rows[2:]])
+        rows[1].update(arithmetic=True, timestamp_bits=64)
+        rows.extend([result("fused-subgroup",3,12),result("down-mix-subgroup",2,16)])
+        for r in rows[2:]:
+            gpu = 4 if r["dispatches"]==2 else 8
+            r.update(gpu_command_median_us=gpu, gpu_command_samples_us=[gpu]*12)
+        pairs = experts(rows)["comparisons"]
+        self.assertEqual([p["median_speedup"] for p in pairs],[1.5,.75])
+        self.assertEqual(pairs[1]["gpu_command_speedup"],2)
+        for bad in (rows[:-1], rows+[rows[-1]], rows[:-1]+[rows[-2]]):
+            with self.assertRaises(ValueError):
+                experts(bad)
+
     def test_reference_controls(self):
         import verify
         refs = Path(__file__).resolve().parents[1] / "results/macos-2026-12-11-eyelinux"

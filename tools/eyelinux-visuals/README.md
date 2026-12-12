@@ -5,7 +5,7 @@ Grains of light spill down to form the lowercase title. A tiny orange figure fli
 over the y, vaults off the second e and leaps from the l to dot the i.
 The camera moves straight into the pupil until the screen is black.
 
-**Focus** is the default in the offline builder. Existing Desk scenes,
+**Focus is final.** The orange film is the default in the offline builder. Existing Desk scenes,
 menu icons and the installed boot theme remain untouched. **Iris** keeps the
 galaxy inside Seymour and the desktop reveal through the second e. **First Light**
 keeps the three eyes made of stardust on Seymour's face. **Nocturne** follows a
@@ -293,32 +293,19 @@ is an early user autostart entry only after testing. There is no automatic activ
 A mapped layer is a readiness signal. Verify presentation and the gap across SDDM on camera.
 No part of this helper controls a login prompt.
 
-## The future v10 trial
+## One-start v10 trial
 
-**Confirmed in source.** [apply-v10](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/tools/usb1-omarchy/ssd/update-v10/apply-v10) copies the v9 kernel
-arguments verbatim in `stage2_for`. Its quiet variant only suppresses Aura output. The
-[initramfs](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/tools/usb1-omarchy/ssd/ilinux-ssd-install) has a console failure path. Preserve it.
-Nothing here runs a boot updater, changes the theme selection, writes EFI files or replaces
-Omarchy's defaults.
+The [separate Focus installer](../../native/boot/README.md) uses the approved
+orange frames with the stock kernel and a temporary theme under `/run`.
+The package preview above is independent of this trial. The ARM guest
+verified transfer across switch_root, the private read-only binding and
+Plymouth playback. Only the trial requests the graphical session handoff.
+The original startup image and console failure path remain available.
 
-1. Before a hardware trial, test a live mode change and a restart after display removal in the VM.
-   Verify prompt fonts and keyboard input with the actual startup image. Check the image size
-   and measure the cost of loading the theme.
-   Playback uses the first boot duration sample as a reference. Without further samples
-   it advances every second refresh callback. Wall time can vary.
-2. For a separately approved trial, prepare an isolated candidate in the existing v10 **one-time**
-   flow with its own boot arguments and startup image. Include the script plugin, transitions,
-   theme and prompt dependencies. Keep the old image, module tree and normal Stage 2 intact.
-   Drop verbose early console options only on the candidate, use quiet/splash and suppress
-   routine systemd status. Preserve diagnostics and the existing apple-drm guard for SDDM.
-3. Keep the splash until the display manager takes ownership. A completion percentage or kernel
-   driver attachment alone cannot confirm desktop readiness. Verify the last Plymouth frame,
-   the display manager transition and the first usable shell frame on film before accepting.
-   Check for flashes, missed prompts, blocked input, boot delays and logs on the display.
-   A failed trial stays unpromoted. Confirm automatic fallback with the owner.
-
-**Unknown on v10.** Actual refresh rate, early boot silence and a seamless handoff through
-SDDM into Hyprland still need native evidence. The VM never took over a real display.
+**Unknown on hardware.** Record the first visible pose, title hold, graphics
+handover, prompt legibility, unexpected text, flashes, zoom and first usable
+desktop frame. A fast login can shorten the film. Keep the existing apple-drm
+guard for SDDM and the normal login path. No automatic promotion.
 
 ## Living themes
 

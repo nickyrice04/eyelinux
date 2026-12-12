@@ -77,7 +77,9 @@ else
     done
     bash "$b/vulkan/run.sh" --native "$out/experts" | tee "$out/experts.jsonl"
     verify_run survey
+    verify_run experts | tee "$out/expert-comparison.json"
 fi
+python3 -I -B "$b/parity.py" "$out" | tee "$out/mac-comparison.json"
 if command -v llama-bench >/dev/null; then
     device=$(timeout -k 5 30 llama-bench --list-devices 2>&1 |
         sed -nE 's/^[[:space:]]*(Vulkan[0-9]+):.*Apple.*/\1/p')

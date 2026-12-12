@@ -28,4 +28,5 @@
 #define OP_DOWN 3u
 #define OP_WEIGHTED 4u
 #define OP_FUSED 5u
-#define OPERATIONS 6u
+#define OP_DOWN_MIX 6u
+#define OPERATIONS 7u

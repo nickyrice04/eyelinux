@@ -86,7 +86,7 @@ class Hardware(unittest.TestCase):
             if duration == 1:
                 self.seed(2)
 
-        with patch("probe.time.monotonic", side_effect=[0, 0, 0.5, 1.5, 2]), \
+        with patch("probe.time.monotonic", side_effect=[0, 0, 0.5, 0.5, 1.5, 1.5, 2]), \
                 patch("probe.time.sleep", side_effect=transition):
             result = probe.sample(self.root, 2)
         self.assertEqual(result["pstr_median_w"], 12)
@@ -101,6 +101,103 @@ class Hardware(unittest.TestCase):
                                                     pgmajfault=1, workingset_refault_file=2))
         for value in ("hidden", "private_id", "renderD", "abc", str(self.root)):
             self.assertNotIn(value, json.dumps(result))
+
+    def timed(self, seconds=20, *, stall=0, **options):
+        now = 0
+        def sleep(duration):
+            nonlocal now
+            self.assertGreater(duration, 0)
+            now += duration + (stall if now == 0 else 0)
+        with patch("probe.time.monotonic", side_effect=lambda: now), \
+                patch("probe.time.sleep", side_effect=sleep) as sleeps:
+            row = probe.sample(self.root, seconds, **options)
+        self.assertEqual(row["probe_sleeps"], sleeps.call_count)
+        return row
+
+    def test_one_sleep_without_power_polling(self):
+        missing = self.timed()
+        self.assertEqual(missing["probe_sleeps"], 1)
+        self.assertEqual(missing["seconds"], 20)
+        self.assertEqual(missing["pstr_mode"], "unavailable")
+        self.assertIsNone(missing["probe_voluntary_switches"])
+        self.seed(1)
+        with patch("probe.total_power", side_effect=AssertionError("unexpected SMC discovery")):
+            quiet = self.timed(endpoints_only=True)
+        self.assertEqual(quiet["probe_sleeps"], 1)
+        self.assertEqual(quiet["pstr_mode"], "off")
+        self.assertEqual(quiet["pstr_samples"], 0)
+        self.assertIsNone(quiet["pstr_median_w"])
+        self.assertEqual(quiet["host_delta"]["ctxt"], 0)
+        self.assertEqual(quiet["gpu_busy_ns"], 0)
+
+    def test_polling_and_late_wakeup(self):
+        self.seed(1)
+        regular = self.timed()
+        self.assertEqual((regular["probe_sleeps"], regular["pstr_samples"]), (21, 20))
+        delayed = self.timed(5, stall=2.6)
+        self.assertEqual(delayed["seconds"], 5)
+        self.assertEqual((delayed["probe_sleeps"], delayed["pstr_samples"]), (4, 2))
+        overrun = self.timed(5, stall=5)
+        self.assertEqual((overrun["probe_sleeps"], overrun["pstr_samples"]), (1, 0))
+        self.assertEqual(overrun["seconds"], 5.5)
+        self.write(self.smc / "power1_input", "")
+        lost = self.timed()
+        self.assertEqual((lost["probe_sleeps"], lost["pstr_samples"]), (2, 0))
+
+    def test_name_once_per_chip(self):
+        self.seed(1)
+        for i in range(2, 17):
+            self.write(self.smc / f"power{i}_label", "another rail")
+        with patch("probe.read", wraps=probe.read) as read:
+            self.assertEqual(probe.total_power(self.root), self.smc / "power1_input")
+            self.assertEqual(sum(c.args[0].name == "name" for c in read.call_args_list), 1)
+
+    def thread(self, tid, start, voluntary, forced):
+        task = self.root / "proc/31248/task" / str(tid)
+        self.write(task / "stat", f"{tid} (private ) name) S " + "0 "*18 + f"{start} 0 0")
+        self.write(task / "status", f"Name: private-name\nvoluntary_ctxt_switches: {voluntary}\n"
+                   f"nonvoluntary_ctxt_switches: {forced}\n")
+
+    def test_task_counters_are_anonymous_and_optional(self):
+        self.thread(31248, 100, 20, 3)
+        self.thread(31249, 200, 50, 7)
+        own = self.root / "proc/self/status"
+        self.write(own, "voluntary_ctxt_switches: 10")
+        def change(_):
+            self.thread(31248, 100, 25, 5)
+            self.thread(31249, 200, 58, 7)
+            self.write(own, "voluntary_ctxt_switches: 11")
+        with patch("probe.time.sleep", side_effect=change):
+            result = probe.sample(self.root, 20, endpoints_only=True, task_pid=31248)
+        self.assertEqual(result["probe_voluntary_switches"], 1)
+        self.assertEqual(result["task_switches"], dict(threads=2, voluntary=13, nonvoluntary=2))
+        for value in ("private", "31248", "31249", str(self.root)):
+            self.assertNotIn(value, json.dumps(result))
+        self.assertIsNone(self.timed(task_pid=500)["task_switches"])
+
+    def test_task_replacement_reset_and_incomplete_samples_are_unknown(self):
+        self.thread(31248, 100, 20, 3)
+        before = probe.tasks(self.root, 31248)
+        for start, n in [(101, 70), (100, 18), (100, "bad")]:
+            self.thread(31248, start, n, 3)
+            self.assertIsNone(probe.task_delta(before, probe.tasks(self.root, 31248)))
+        self.thread(31248, 100, 20, 3)
+        self.thread(31249, 201, 5, 7)
+        self.assertIsNone(probe.task_delta(before, probe.tasks(self.root, 31248)))
+
+    def test_compare_idle_buffers_all_windows(self):
+        rows = []
+        def sample(root, seconds, **options):
+            self.assertEqual(seconds, 20)
+            rows.append(options["endpoints_only"])
+            return {"endpoints": rows[-1]}
+        with patch("probe.sys.platform", "linux"), patch("probe.sys.argv", ["probe", "--compare-idle"]), \
+                patch("probe.total_power", return_value=self.smc / "power1_input"), \
+                patch("probe.sample", side_effect=sample), patch("builtins.print") as output:
+            output.side_effect = lambda _: self.assertEqual(len(rows), 3)
+            probe.main()
+        self.assertEqual(rows, [False, True, False])
+        self.assertEqual(output.call_count, 3)
 
     def test_unsupported_and_reset_do_not_look_idle(self):
         self.seed(2)

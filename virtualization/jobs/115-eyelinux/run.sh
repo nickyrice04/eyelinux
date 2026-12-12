@@ -10,6 +10,7 @@ work=$(mktemp -d /run/eyelinux.XXXXXXXX)
 chmod 755 "$work"
 uname -sm
 python3 --version
+python3 -I -B -m unittest discover -s native/boot
 python3 -I -B -m unittest discover -s tools/eyelinux
 python3 -I -B -m unittest discover -s tools/eyelinux-hardware
 python3 -I -B tools/eyelinux-hardware/probe.py --seconds 5

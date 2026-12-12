@@ -10,6 +10,8 @@ tmp=$(mktemp -d "$PWD/build/test.XXXXXXXX")
 export TMPDIR="$tmp" CLANG_MODULE_CACHE_PATH="$tmp/modules"
 py=${PYTHON:-python3}
 suite() { "$py" -I -B -m unittest discover -s "$1"; }
+suite native/boot
+for script in native/boot/*.sh native/boot/*.command benchmarks/eyelinux/native.sh; do bash -n "$script"; done
 suite tools/eyelinux
 suite tools/eyelinux-hardware
 suite tools/eyelinux-import

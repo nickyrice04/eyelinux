@@ -9,13 +9,33 @@ intermediates on the GPU and submitting the whole sequence once.
 | `separate` | 5 | 5 | Up, gate, SiLU product, down, weighted sum |
 | `recorded` | 5 | 1 | Same shaders recorded together |
 | `fused` | 3 | 1 | Read activations once for up and gate, write only their activated product |
+| `down-mix` | 2 | 1 | Apply routing weights while projecting down, then reduce once per output channel |
 | `fused-subgroup` | 3 | 1 | Reduce dot products with subgroup arithmetic and one workgroup barrier |
+| `down-mix-subgroup` | 2 | 1 | Combine both fusions with the subgroup reduction |
 
 Every schedule uses a single coherent mapped buffer, preferring device-local memory.
 The [compute barriers](https://docs.vulkan.org/guide/latest/synchronization_examples.html)
-keep intermediates visible across dispatches. The last variant requires
+keep intermediates visible across dispatches. The last two variants require
 [compute subgroup arithmetic](https://docs.vulkan.org/guide/latest/subgroups.html)
-and handles the implementation's subgroup width dynamically. No driver settings change.
+and handle the implementation's subgroup width dynamically. No driver settings change.
+
+## Down projection and routing
+
+Each of the eight experts produces 2,048 outputs. The three-dispatch path
+reduces 16,384 dot products into a 64 KiB array before weighting them. In
+`down-mix`, a group of 64 lanes owns one final output channel. Each lane
+computes eight partial products per expert, applies the corresponding routing
+weight and sums across all eight experts. One final reduction combines the
+lanes. That leaves 2,048 workgroup reductions and removes a dispatch, a
+compute barrier and a 64 KiB write followed by a 64 KiB read per block.
+
+These counts describe the shader. The benchmark still reserves the array to
+support all schedules in one allocation. The candidate must leave every word
+of the omitted scratch arrays at its poison value. Physical memory traffic
+depends on caching. Doing more work per lane exposes fewer parallel groups
+and repeats the routing multiply in each lane. Native timing will determine
+which trade wins. The FP32 summation order changes, so the independent FP64
+comparison still applies.
 
 ## Run offline
 
@@ -47,6 +67,19 @@ directory. The same optional third argument selects verified local weights.
 Native measurements require an ordinary user on J716c, kernel `7.3.0-1-58-ARCH`
 and one matching Apple integrated GPU. The software check emits no timings.
 
+## Reading the comparison
+
+The native batch saves `experts.jsonl` and [checks](../verify.py) the schedule
+set, operation counts, errors and raw samples before writing
+`expert-comparison.json`. The `submission` pair groups the same five shaders under
+one wait. The `gate_fusion` pair compares recorded with fused work at one wait.
+The final pairs compare `down-mix` with `fused` using the same reduction method. `median_speedup` divides the control median by
+the candidate median, so a ratio above one favors the candidate. Check both
+host p95 times as well. These use nearest rank on just 24 samples. A missing
+timestamp facility gives `null` for `gpu_command_speedup`. A software replay
+cannot produce a native comparison. The command leaves the selected engine
+and driver configuration alone.
+
 ## What the numbers mean
 
 Each replay uses 26,738,688 bytes of logical weights and coefficients. Up and gate
@@ -61,14 +94,25 @@ first and checks every materialized stage. Relative L2 must stay at or below
 `5e-5` and maximum absolute error divided by peak reference magnitude at or below
 `2e-4`. The first two schedules must also produce identical final bits.
 
-In the offline ARM64 VM on 2026-12-12, all four schedules passed with Mesa
-`vulkan-swrast` 26.2.4, subgroup width 4 and 64-bit timestamp queries. Maximum
-errors across all checked stages and schedules were as follows.
+## Correctness results
 
-| Input | Relative L2 | Peak error ratio |
-| --- | ---: | ---: |
-| Synthetic | 1.259e-7 | 1.889e-7 |
-| Qwen4-35B-A3B-oQ8e-mtp layer zero | 1.660e-7 | 2.439e-7 |
+On 2026-12-12, [job 115](../../../virtualization/jobs/115-eyelinux/run.sh)
+passed all six schedules on both inputs in the offline ARM64 VM. The software
+device reported Vulkan 1.4.354, subgroup width 4 and 64-bit timestamp queries.
+Each cell gives the maximum error across the checked stages and replays.
+The first three schedules had identical error metrics on each input.
+
+| Schedule | Generated relative L2 | Generated peak ratio | Qwen4 oQ8e layer 0 relative L2 | Qwen4 oQ8e layer 0 peak ratio |
+| --- | ---: | ---: | ---: | ---: |
+| `separate`, `recorded`, `fused` | 1.141e-7 | 1.412e-7 | 1.329e-7 | 1.713e-7 |
+| `down-mix` | 1.143e-7 | 1.120e-7 | 1.340e-7 | 1.119e-7 |
+| `fused-subgroup` | 1.259e-7 | 1.889e-7 | 1.660e-7 | 2.439e-7 |
+| `down-mix-subgroup` | 1.257e-7 | 1.709e-7 | 1.623e-7 | 2.439e-7 |
+
+Both two-dispatch schedules preserved the poison in all three omitted
+intermediates. Native M5 Max latency, power and token parity remain unmeasured.
+
+## Native timing
 
 Native `median_us` covers fence resets, submission and completion over 24 runs in
 rotating order, excluding compilation, loading and validation. When the queue
