@@ -16,6 +16,7 @@ ref=benchmarks/results/macos-2026-12-11-eyelinux
 python3 -I -B tools/eyelinux/survey.py | tee "$out/survey.jsonl"
 verify_run() { python3 -I -B "$b/verify.py" "$1" "$out" "$ref"; }
 verify_run survey
+python3 -I -B tools/eyelinux-hardware/probe.py --seconds 20 | tee "$out/idle.jsonl"
 {
     uname -sr
     cc --version | sed -n 1p
@@ -74,6 +75,8 @@ else
         verify_run survey
         sleep 5
     done
+    bash "$b/vulkan/run.sh" --native "$out/experts" | tee "$out/experts.jsonl"
+    verify_run survey
 fi
 if command -v llama-bench >/dev/null; then
     device=$(timeout -k 5 30 llama-bench --list-devices 2>&1 |

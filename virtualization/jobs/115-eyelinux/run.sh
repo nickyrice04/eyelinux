@@ -11,12 +11,16 @@ chmod 755 "$work"
 uname -sm
 python3 --version
 python3 -I -B -m unittest discover -s tools/eyelinux
+python3 -I -B -m unittest discover -s tools/eyelinux-hardware
+python3 -I -B tools/eyelinux-hardware/probe.py --seconds 5
 python3 -I -B -m unittest discover -s benchmarks/eyelinux
 python3 -I -B benchmarks/eyelinux/games/test_games.py
 python3 -I -B -m unittest discover -s benchmarks/eyelinux/quality
 q=benchmarks/eyelinux/qwen4
 python3 -I -B "$q/test_checkpoint.py"
 python3 -I -B "$q/test_compare.py"
+python3 -I -B "$q/test_branch.py"
+python3 -I -B benchmarks/eyelinux/vulkan/test_layout.py
 python3 -I -B "$q/gather/build.py" "$work/gather"
 python3 -I -B "$q/gather/bench.py" "$work/gather" --reps 5
 python3 -I -B "$q/test_codec.py"
@@ -25,13 +29,14 @@ if test -f "$model/model.safetensors.index.json"; then
     # This read-only guest share tests the reader. It is not an SSD or GPU benchmark.
     python3 -I -B "$q/lexbench.py" "$model" --mode mmap > "$work/mmap.json"
     python3 -I -B "$q/lexbench.py" "$model" --mode pread > "$work/pread.json"
-    python3 -I -B - "$work/mmap.json" "$work/pread.json" <<'PY'
+    python3 -I -B "$q/lexbench.py" "$model" --mode random > "$work/random.json"
+    python3 -I -B - "$work"/{mmap,pread,random}.json <<'PY'
 import json, sys
-a, b = (json.load(open(p)) for p in sys.argv[1:])
-if any(a[k] != b[k] for k in ("revision", "indices_sha256", "logical_bytes", "output_sha256")):
+a, b, c = (json.load(open(p)) for p in sys.argv[1:])
+if any(not a[k] == b[k] == c[k] for k in ("revision", "indices_sha256", "logical_bytes", "output_sha256")):
     raise SystemExit("n-gram storage mismatch")
 PY
-    cat "$work"/{mmap,pread}.json
+    cat "$work"/{mmap,pread,random}.json
     python3 -I -B "$q/gather/bench.py" "$work/gather" --model "$model" --reps 5
 fi
 cc -O2 -DEYELINUX_APPLE benchmarks/src/glbench.c -o "$work/glbench" -lEGL -lOpenGL
@@ -54,6 +59,10 @@ if test -f /usr/include/vulkan/vulkan.h; then
     cc -O3 -Wall -Werror -DEYELINUX_ROUTED -DEYELINUX_CHECK_ONLY benchmarks/src/vkcompute.c -o "$work/routed" -lvulkan -lm
     timeout 60 "$work/routed" "$work/routed.spv"
     echo "Vulkan C compile and software correctness check OK"
+    bash benchmarks/eyelinux/vulkan/run.sh --check "$work/experts"
+    if test -f "$model/model.safetensors.index.json"; then
+        bash benchmarks/eyelinux/vulkan/run.sh --check "$work/experts-real" "$model"
+    fi
 fi
 python3 -I -B tools/eyelinux-visuals/build.py "$work/theme" --package-only
 bash /mnt/job/plymouth/check.sh "$work/theme" "$work"

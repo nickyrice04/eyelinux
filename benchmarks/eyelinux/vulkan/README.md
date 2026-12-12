@@ -81,3 +81,17 @@ The working set can stay warm. Routing and mixture weights are deterministic tes
 inputs. The shared expert, attention, cache, embeddings and token selection are
 outside this test. Use full decoder parity and energy measurements before deciding
 whether to adopt a schedule. These microseconds cannot predict tokens per second.
+
+### Admission check
+
+The first JSON line gives the [storage descriptor limit](https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceLimits.html)
+and [maximum individual allocation](https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceMaintenance3Properties.html)
+in bytes. It also samples the selected coherent heap before allocating the replay
+buffer. A missing [memory budget extension](https://docs.vulkan.org/refpages/latest/refpages/source/VkPhysicalDeviceMemoryBudgetPropertiesEXT.html)
+produces null usage and budget values. A budget can change during execution.
+Compare with [Aurora accounting](../../../tools/eyelinux-hardware/README.md) separately.
+
+The software VM reported a 128 MiB storage range and 2 GiB allocation limit.
+This block fits one binding. The entire 23 GB sparse table would exceed both.
+Take the native device's values before choosing shard sizes. This Vulkan 1.1
+path uses ordinary storage descriptors and no 64-bit indexing extension.

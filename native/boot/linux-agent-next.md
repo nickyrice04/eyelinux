@@ -45,12 +45,17 @@ cd ~/eyelinux && mkdir -p build/eyelinux && (
 internal screen only. Record brightness, refresh mode, charge state, energy settings and
 whether any other applications are busy. No need to change settings to make numbers match.
 If conditions differ, mark the results exploratory. Ask the owner to let the desktop sit for
-two minutes, including the first 65 seconds of the run. The machine must stay awake.
+two minutes, including the first 90 seconds of the run. The machine must stay awake.
 
 **Run once, as the regular desktop user.** No sudo. The runner writes only a new subdirectory
-inside build. It reads selected system state and measures power before waking the GPU. It
-then checks the kit's two CPU and RAM binaries by hash, runs short tests and compiles the
-GL test and, when the headers and tools are available, the two Vulkan tests. It needs about
+inside build. It reads selected system state and measures power before waking the GPU.
+A second [20-second sample](../../tools/eyelinux-hardware/README.md) in `idle.jsonl` records
+interrupts, memory pressure, GPU counters and the limits the running driver actually advertises.
+The runner then checks the kit’s two CPU and RAM binaries by hash, runs short tests and compiles the
+GL test and, when the headers and tools are available, the Vulkan tests.
+The [expert replay](../../benchmarks/eyelinux/vulkan/README.md) uses generated weights.
+It compares separate, grouped and fused dispatches. Subgroup reductions and GPU timestamps
+depend on driver support. The complete suite needs about
 1 GiB free if llama-bench is present. Leave MLX_PYTHON unset for the first pass.
 
 ```bash
@@ -93,8 +98,8 @@ g=$(mktemp -d build/eyelinux-gather.XXXXXXXX) &&
 exists at the Linux path below. The Mac copy stays on macOS. Do not mount another volume,
 transfer or download weights for this task. If absent, record the native SSD trial as skipped.
 If already verified and present, offer this optional read-only comparison after cooldown.
-The two output hashes and index hashes must match each other
-and the [Mac run](../../benchmarks/results/macos-2026-12-11-eyelinux/qwen4/README.md).
+All three readers must agree on output hashes and index hashes
+and match the [Mac run](../../benchmarks/results/macos-2026-12-11-eyelinux/qwen4/README.md).
 Return the first gather, repeat median, fault counts and a match verdict. Record whether the
 table was already cached if known. Do not clear any system cache.
 
@@ -109,7 +114,7 @@ else
 fi
 ```
 
-Only after both checks and the generated test passed, with the verified data present,
+Only after all three readers and the generated test passed, with the verified data present,
 compare the packed reader on the same input. It should return the same bytes.
 
 ```bash
@@ -123,6 +128,9 @@ python3 -I -B "$q/gather/bench.py" "$g" --model "$m" --reps 5
   and mean cores per idle state. Never add overlapping rail values
 - AVD binding, ALS input, sleep modes, matrix extension and feature, available tools
 - CPU FMA rates at 1, 6, 12 and 18 threads, 18-thread STREAM triad, hotspot and cap range
+- `idle.jsonl` GPU admission limits, refusals, interrupts, major faults and stall time if available
+- `experts.jsonl` storage range and heap budget, then host and GPU medians per schedule,
+  relative error and any unavailable features. This is one routed block, measured in microseconds
 - correctness and median times for 4/8 bits at 1/32 lanes, Vulkan FMA and submit time,
   GL renderer, draws, uploads, fill and readback
 - llama.cpp build and backend, prompt 512 and 2048, generation 128 if available. Give a reason for

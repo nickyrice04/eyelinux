@@ -37,6 +37,22 @@ static double us(void) {
     return t.tv_sec*1e6 + t.tv_nsec/1e3;
 }
 
+// The heap size alone overstates how much more memory this process can use.
+// This extension only adds physical-device queries. The budget is a snapshot.
+static int has_budget(VkPhysicalDevice pd) {
+    uint32_t count = 0;
+    VK(vkEnumerateDeviceExtensionProperties(pd, NULL, &count, NULL));
+    if (!count) return 0;
+    VkExtensionProperties *list = calloc(count, sizeof(*list));
+    if (!list) fail("extension list");
+    VK(vkEnumerateDeviceExtensionProperties(pd, NULL, &count, list));
+    int found = 0;
+    for (uint32_t i=0; i<count; ++i)
+        if (!strcmp(list[i].extensionName, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME)) found = 1;
+    free(list);
+    return found;
+}
+
 static void init(struct Context *ctx, int native, int real) {
     VkApplicationInfo app = {.sType=VK_STRUCTURE_TYPE_APPLICATION_INFO, .apiVersion=VK_API_VERSION_1_1};
     VkInstanceCreateInfo ici = {.sType=VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, .pApplicationInfo=&app};
@@ -55,7 +71,10 @@ static void init(struct Context *ctx, int native, int real) {
         }
     }
     if (!pd) fail(native ? "no integrated Apple Vulkan device" : "no software Vulkan device");
-    VkPhysicalDeviceSubgroupProperties sg = {.sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES};
+    VkPhysicalDeviceMaintenance3Properties m3 = {
+        .sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_3_PROPERTIES};
+    VkPhysicalDeviceSubgroupProperties sg = {.sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES,
+        .pNext=&m3};
     VkPhysicalDeviceProperties2 p = {.sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext=&sg};
     vkGetPhysicalDeviceProperties2(pd, &p);
     if (p.properties.apiVersion < VK_API_VERSION_1_1 ||
@@ -92,8 +111,13 @@ static void init(struct Context *ctx, int native, int real) {
     VK(vkCreateBuffer(dev, &bci, NULL, &ctx->buffer));
     VkMemoryRequirements req;
     vkGetBufferMemoryRequirements(dev, ctx->buffer, &req);
-    VkPhysicalDeviceMemoryProperties mp;
-    vkGetPhysicalDeviceMemoryProperties(pd, &mp);
+    int reported = has_budget(pd);
+    VkPhysicalDeviceMemoryBudgetPropertiesEXT budget = {
+        .sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT};
+    VkPhysicalDeviceMemoryProperties2 props = {.sType=VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2,
+        .pNext=reported ? &budget : NULL};
+    vkGetPhysicalDeviceMemoryProperties2(pd, &props);
+    VkPhysicalDeviceMemoryProperties mp = props.memoryProperties;
     VkMemoryPropertyFlags want = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
     uint32_t mt = UINT32_MAX;
     unsigned best = 0;
@@ -105,6 +129,16 @@ static void init(struct Context *ctx, int native, int real) {
         if (score > best) { best = score; mt = i; }
     }
     if (mt == UINT32_MAX) fail("need coherent host-visible memory");
+    uint32_t heap = mp.memoryTypes[mt].heapIndex;
+    printf("{\"bench\":\"expert-memory\",\"storage_range_bytes\":%u,"
+           "\"allocation_limit_bytes\":%llu,\"heap_bytes\":%llu,",
+           p.properties.limits.maxStorageBufferRange, (unsigned long long)m3.maxMemoryAllocationSize,
+           (unsigned long long)mp.memoryHeaps[heap].size);
+    if (reported)
+        printf("\"budget_bytes\":%llu,\"usage_bytes\":%llu}\n",
+               (unsigned long long)budget.heapBudget[heap], (unsigned long long)budget.heapUsage[heap]);
+    else
+        puts("\"budget_bytes\":null,\"usage_bytes\":null}");
     VkMemoryAllocateInfo alloc = {.sType=VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO,
         .allocationSize=req.size, .memoryTypeIndex=mt};
     VK(vkAllocateMemory(dev, &alloc, NULL, &ctx->memory));
