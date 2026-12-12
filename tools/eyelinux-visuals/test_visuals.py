@@ -18,6 +18,7 @@ def load(name):
 
 build = load("build")
 living = load("living")
+ready = load("ready")
 
 
 def chunks(data):
@@ -35,6 +36,18 @@ def chunks(data):
 
 
 class Boot(unittest.TestCase):
+    def test_readiness(self):
+        def display(*names):
+            return {"levels":{"0":[{"namespace":n,"w":700,"h":25} for n in names]}}
+        bar, bg = "omarchy-bar","omarchy-background"
+        self.assertFalse(ready.visible({"left":display(bar),"right":display(bg)},"left"))
+        self.assertFalse(ready.visible({"left":display(bar,"eyelinux-handoff")},"left"))
+        self.assertFalse(ready.visible({},"left"))
+        layers = {"left":display(bar,bg)}
+        self.assertTrue(ready.visible(layers,"left"))
+        layers["left"]["levels"]["0"][1]["w"] = 0
+        self.assertFalse(ready.visible(layers,"left"))
+
     def test_film(self):
         with tempfile.TemporaryDirectory(dir=".") as tmp:
             stage = Path(tmp)
@@ -92,6 +105,14 @@ class Wallpaper(unittest.TestCase):
             living.render([1,2,3,4],None)
         with self.assertRaises(ValueError):
             living.render([1,1,1,1],None)
+
+    def test_decode(self):
+        first = bytes(living.RGB)
+        other = b"X" + first[1:]
+        self.assertEqual(living.verify(first+other+first,3),first)
+        for video in (first*3,first*2,first*2+other):
+            with self.assertRaises(ValueError):
+                living.verify(video,3)
 
     def test_observatory(self):
         with tempfile.TemporaryDirectory(dir=".") as tmp:

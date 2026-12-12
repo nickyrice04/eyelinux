@@ -8,15 +8,17 @@ license=('MIT')
 depends=('python')
 checkdepends=('gcc')
 optdepends=('ffmpeg: export or import motion clips using libx264')
-source=(build.py eyes.c eyelinux.plymouth eyelinux.script preview.html living.py observatory.py test_visuals.py LICENSE)
+source=(build.py eyes.c eyelinux.plymouth eyelinux.script preview.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
 sha256sums=(6e2c5fbeb6773900d2d063471c2d1a790e22afae24ef7945f5166df584cb54aa
             0efc659b947eb6fa13b38c446351d0b2be84d8fb4a7e6105f0e710c9d9520722
             5f31e518430383aeb912ca70cbd508a7b932e142ee3a5fd111fcb4d56e3e6a40
             ff973eee2fb18150ddbc6002cfb67d82e2ee22d03bcdffb485d1bd4e9d3a216f
             87e92a0faf40e0699f17d42e6b5887e6ac4dbc2176f6e5cd6e89bc9be9ebd041
-            435223750678982734d6f17a7cd23edac81cb6d48f4a84618662d5c8cb0d169e
+            b19bd1e2e9578c2223c8da46880918b88122bb611080fe1be2858fb09af8167d
             7769cc1e22289eae3febc73b4cdb335d93f465a896b4f777af0c94b8af44c53f
-            f9ca329d50f878ffd8a7af9d72006eb4971adff26135a3ccc7648af00f2f1932
+            36ed8889506e7c37349bebe581fdbd48b7eb2801c2698594b51bfb2fe499f8f0
+            fa1c9ca42379743d65f1ad93d82aafbb328e63030e0089f307338c42012841db
+            106518fa1ceb23b601faf80e8642af68890249a97910e05453ed324de8ae12e7
             566069bb67afe27dc4dccb4127aca65f0d737755087a1a0db9dad97a582fb9ea)
 
 check() {
@@ -24,7 +26,7 @@ check() {
 }
 
 package() {
-    install -Dm644 -t "$pkgdir/usr/lib/eyelinux-visuals" build.py living.py observatory.py
+    install -Dm644 -t "$pkgdir/usr/lib/eyelinux-visuals" build.py living.py observatory.py Handoff.qml ready.py
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     install -d "$pkgdir/usr/bin"
     cat > "$pkgdir/usr/bin/eyelinux-scene" <<'LAUNCHER'

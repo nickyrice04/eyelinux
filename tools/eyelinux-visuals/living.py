@@ -110,12 +110,19 @@ def ffmpeg(loop, path, count, tmp):
     subprocess.run([*FF,"-f","concat","-safe","1","-i",str(listing),"-c","copy",
                     "-movflags","+faststart",str(path)],check=True,timeout=60)
     # Decode every frame and use the displayed first frame for the still.
-    result = subprocess.run([*FF,"-i",str(path),"-an","-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
+    result = subprocess.run([*FF,"-i",str(path),"-an","-fps_mode","passthrough",
+                             "-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
                             check=True,stdout=subprocess.PIPE,timeout=60)
-    samples = result.stdout
-    if len(samples) != count*RGB or samples[:RGB] != samples[-RGB:]:
+    return verify(result.stdout, count)
+
+
+def verify(samples, count):
+    head = samples[:RGB]
+    if len(samples) != count*RGB or head != samples[-RGB:]:
         raise ValueError("encoded loop failed frame count or seam check")
-    return samples[:RGB]
+    if all(head == samples[i:i+RGB] for i in range(RGB,len(samples)-RGB,RGB)):
+        raise ValueError("no motion survived encoding")
+    return head
 
 
 def macos(loop, path, count, tmp):

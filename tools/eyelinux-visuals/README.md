@@ -38,6 +38,24 @@ every frame. Review caught a clipped crest at frame 74. Reducing the jump by eig
 cleared it. The two contact sheets cover the complete film in reading order. The test decodes the
 frame payloads and compares them against the animation and digest list.
 
+## After the display manager
+
+Plymouth has to release the display before Hyprland can draw. Waiting in Plymouth for a running
+desktop could deadlock boot. [Handoff.qml](Handoff.qml) is an opt-in Quickshell continuation
+for the **user session**. It paints the same hold behind application windows, without taking
+focus, pointer events or screen space. It then fades for 260 ms. The read-only
+[probe](ready.py) requires two consecutive samples of both
+[the Omarchy bar](https://github.com/omacom/omarchy/blob/quattro/shell/plugins/bar/Bar.qml)
+and [its wallpaper layer](https://github.com/omacom/omarchy/blob/quattro/shell/plugins/background/Background.qml)
+with positive geometry on that output. It discards the JSON. A missing shell or hung probe
+cannot leave the cover up beyond the six-second timeout and fade.
+
+With the two packages staged and reviewed on Linux, try a single preview from Hyprland
+with `quickshell --path /usr/lib/eyelinux-visuals/Handoff.qml`. The intended integration
+is an early user autostart entry only after testing. There is no automatic activation.
+A mapped layer is a readiness signal. Verify presentation and the gap across SDDM on camera.
+No part of this helper controls a login prompt.
+
 ## The future v10 trial
 
 **Confirmed in source.** [apply-v10](../usb1-omarchy/ssd/update-v10/apply-v10) copies the v9 kernel
@@ -98,7 +116,7 @@ The runner requests 49 frames at 832 × 480, then fits up to 49 frames to the 96
 Playback retraces the clip once to return to the exact first pose. Choose oscillating subjects
 such as leaves. One-way movement like a train or falling snow would visibly reverse.
 
-The encoder uses Rec. 709, H.264 and no B frames. The body has one keyframe, and the closing sample
+The encoder uses Rec. 709, H.264 and no B frames. The target is one keyframe in the body. The closing sample
 copies the opening keyframe. This deliberate extra sync sample avoids a colour difference between
 two lossy encodes. The tool decodes the finished MP4, checks the frame count and requires
 byte-identical endpoints. Errors leave no partially published theme. The Mac sample can also use
