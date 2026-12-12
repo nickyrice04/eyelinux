@@ -58,6 +58,26 @@ between phases. An absent optional CLI is a reported skip. A Vulkan query error 
 software renderer is a stop. It never requests a frequency change. A screen that sleeps or changes
 brightness invalidates a comparison. Do not run the older automatic CPU ceiling sweep.
 
+**After a successful run**, check only whether the exact verified oQ8e dataset already
+exists at the Linux path below. The Mac copy stays on macOS. Do not mount another volume,
+transfer or download weights for this task. If absent, record the native SSD trial as skipped.
+If already verified and present, offer this optional read-only comparison after cooldown.
+These commands need only Python. The two output hashes and index hashes must match each other
+and the [Mac run](../../benchmarks/results/macos-2026-12-11-eyelinux/qwen4/README.md).
+Return the first gather, repeat median, fault counts and a match verdict. Record whether the
+table was already cached if known. Do not clear any system cache.
+
+```bash
+m=build/eyelinux/Qwen4-35B-A3B-oQ8e-mtp
+if test -f "$m/model.safetensors.index.json"; then
+  python3 -I -B benchmarks/eyelinux/qwen4/residency.py "$m" &&
+  python3 -I -B benchmarks/eyelinux/qwen4/lexbench.py "$m" --mode mmap &&
+  python3 -I -B benchmarks/eyelinux/qwen4/lexbench.py "$m" --mode pread
+else
+  echo "No verified local dataset. Skip the native SSD trial."
+fi
+```
+
 **Return compact notes** with the task ID, checkout revision, start and end UTC times, and
 
 - kernel, graphics versions, power and panel conditions, changed fields and the two module checks
