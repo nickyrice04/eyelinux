@@ -1,4 +1,4 @@
-# Eyelinux · first integrated build
+# Eyelinux · integrated build
 
 December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/research/software-roadmap-2026-12-11.md) · [Next native task](../native/boot/linux-agent-next.md)
 
@@ -6,7 +6,38 @@ December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](https://git
 README is a historical milestone. These experiments leave the working installation and boot
 chain alone. No native performance numbers for this build yet.
 
-## What actually ran
+## December 12 · Stargazer, Qwen4 and desktop idle work
+
+**[Stargazer](../tools/eyelinux-visuals/README.md)** now opens a constellation like
+an eyelid. Seymour catches a star, tosses it over the lettering and winks as it
+settles over the i. The Linux guest exercised all three films and built the packages
+twice. With 640 ms of artificial stalls, the [new film](../tools/eyelinux-visuals/CADENCE.md)
+reached the final pose in 6.026 and 6.022 s. The two refresh-count controls took
+7.634 and 7.582 s. Boot settings are unchanged.
+
+**[Document reuse](../benchmarks/results/macos-2026-12-12-eyelinux/README.md)**
+cut median wall time for four related questions from 6.28 s to 1.92 s on AC,
+including staging. Each of the 36 measured answers matched exactly.
+Two pairs of whole-system energy trials in opposite orders used 66–69% fewer
+joules per correct group than recomputing at the same split. The
+[video analysis and Linux plan](eyelinux-evidence/qwen4-dec12.md) separate
+task latency from published token rates. The opt-in command keeps state within
+one invocation. It does not expose a shared cache to Desk.
+
+**[Vulkan expert block](../benchmarks/eyelinux/vulkan/README.md)** passed the
+CPU oracle with eight actual Qwen4 experts on the software Vulkan device. Grouping
+the five submissions cut host waits from five to one. Fusion brought dispatches
+down to three. The [new hardware probe](../tools/eyelinux-hardware/README.md) pairs
+the GPU's admission counters with pressure and system power. The matched native
+run remains part of the single future Linux session. The SSD trial now includes
+random access advice. The three readers returned the same bytes in the VM.
+
+**[Seymour](https://github.com/nickyrice04/local-llm-harness/commit/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9)**
+now stops avatar ticks outside a visible engine dialog and pauses board polling
+while hidden. In 56 simulated seconds behind another tab, callbacks from these
+timers fell from 87 to zero. Physical wakeups and power savings need measurement.
+
+## December 11 · first integrated build
 
 **Measured on macOS.** [Qwen4 35B oQ8e](../benchmarks/results/macos-2026-12-11-eyelinux/qwen4/README.md)
 generated 70.66 tok/s for one request and 174.36 tok/s across four synchronous lanes,

@@ -23,25 +23,26 @@ cd eyelinux
 ```
 
 For an existing clone, use `git submodule update --init seymour`. Check the
-[desktop guide](https://github.com/nickyrice04/local-llm-harness/blob/95bdb8fdf9db1a2d5a98b5a0d0457fa648ef225d/omarchy/README.md)
+[desktop guide](https://github.com/nickyrice04/local-llm-harness/blob/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/omarchy/README.md)
 before enabling any services. To see the boot film with Python 3 and a C compiler,
 run the following from the root on macOS or Linux. Use a fresh output path.
 
 ```sh
-python3 -I -B tools/eyelinux-visuals/build.py build/parallax
+python3 -I -B tools/eyelinux-visuals/build.py build/stargazer
 ```
 
-Open `build/parallax/preview.html` locally to play or scrub the 126 frames.
-The preview leaves boot settings untouched. Select `--film waddle` with a
-different directory for **One Small Step**.
+Open `build/stargazer/preview.html` locally to play or scrub the 156 frames.
+In **Stargazer**, Seymour catches a star and tosses it into place over the i.
+The preview leaves boot settings untouched. Use a fresh directory and
+`--film parallax` or `--film waddle` to see the earlier films.
 
 ## What lives here
 
 | Area | Source and evidence |
 | --- | --- |
-| Visuals | [Parallax, Observatory and the Plymouth handoff](tools/eyelinux-visuals/README.md) and [timing under stalls](tools/eyelinux-visuals/CADENCE.md) |
+| Visuals | [Stargazer, Observatory and the Plymouth handoff](tools/eyelinux-visuals/README.md) and [timing under stalls](tools/eyelinux-visuals/CADENCE.md) |
 | Local AI | [Qwen4 35B decoder](benchmarks/eyelinux/qwen4/README.md), [SSD-backed n-gram reads](benchmarks/eyelinux/qwen4/gather/README.md), [quality checks](benchmarks/eyelinux/quality/README.md) and [Vulkan tests](benchmarks/eyelinux/README.md) |
-| Desktop | [Seymour source](seymour), [Linux window host](https://github.com/nickyrice04/local-llm-harness/tree/95bdb8fdf9db1a2d5a98b5a0d0457fa648ef225d/omarchy/host) and [Team tools for Claude Desktop and Codex](https://github.com/nickyrice04/local-llm-harness/blob/95bdb8fdf9db1a2d5a98b5a0d0457fa648ef225d/docs/team.md) |
+| Desktop | [Seymour source](seymour), [Linux window host](https://github.com/nickyrice04/local-llm-harness/tree/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/omarchy/host) and [Team tools for Claude Desktop and Codex](https://github.com/nickyrice04/local-llm-harness/blob/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/docs/team.md) |
 | Power and packages | [Idle survey, light sensor and video experiments, update rehearsal](tools/eyelinux/README.md) |
 | Applications | [App importer](tools/eyelinux-import/README.md) and [game frame and energy comparisons](benchmarks/eyelinux/games/README.md) |
 | References | [Hardware-matched sources and study limits](research/eyelinux-evidence/README.md) and [project plan](research/eyelinux-plan.md) |
@@ -55,7 +56,14 @@ The short suite scored 16/20. Changing the prompt split or runtime can change
 generated tokens. The prototype uses at most 2,048 positions, including replies.
 Full native Linux measurements are pending.
 
-The ARM guest exercised both Plymouth films, package builds, mapped model reads,
+[Four questions about one document](benchmarks/results/macos-2026-12-12-eyelinux/README.md)
+took 6.28 s with independent prefill and 1.92 s with explicit reuse on the Mac.
+The [video analysis](research/eyelinux-evidence/qwen4-dec12.md) explains the workload.
+The [Vulkan experiment](benchmarks/eyelinux/vulkan/README.md) checks eight real experts
+against an FP64 reference. [GPU memory planning](tools/eyelinux-hardware/README.md)
+uses limits observed on v10. Both need native performance measurements.
+
+The ARM guest exercised all three Plymouth films, package builds, mapped model reads,
 software Vulkan and a Wayland window with Chromium and two test clients. Real
 desktop accounts and hardware rendering still need verification. Team is opt-in.
 Keep the working system intact during evaluation. No installer runs from this README.

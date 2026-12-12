@@ -76,3 +76,22 @@ no physical display. Native boot progress cadence and power effects remain unkno
 With duplicate final draws removed, including the prompt checks Parallax went from
 130 to 125 draws and One Small Step from 220 to 217. All 342 numbered PNGs rebuilt
 byte for byte against the previous Mac renders.
+
+## Stargazer · December 12
+
+Job 115 ran the new default through Plymouth 26.134.222-3 in an offline ARM64
+Linux VM at 1920 × 1080. The script read 156 numbered PNGs at 960 × 540.
+The uninterrupted pass verified all 151 distinct poses in order, the final
+hold, password and question prompts and clearing. A separate interruption
+at pose 13 detached the output and produced no further draws.
+
+| Schedule | Injected stalls | Final pose target | Reached | Skipped poses |
+| --- | ---: | ---: | ---: | ---: |
+| Refresh count | 640 ms | 6.000 s | 7.634 s | 0 |
+| Elapsed time | 640 ms | 6.000 s | 6.026 s | 17 |
+
+A second run reached the final pose at 7.582 s and 6.022 s respectively.
+Elapsed timing skipped 19 poses on that pass. The last six frames show the same pose.
+The screening MP4 adds a further second so the wordmark is easier to inspect.
+Plymouth can hold the frame or exit when the system asks. There is no six-second
+startup delay requirement.
