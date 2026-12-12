@@ -2,6 +2,11 @@
 
 ## 2026-12-11-eyelinux-v10 · first native measurements
 
+**Batch on hold until the owner chooses a Linux session.** Collect the hardware
+baseline, n-gram checks and desktop prerequisites during that one visit. Use normal
+v10. No separate boot for the film or Desk. The ARM guest already exercised Plymouth
+and three synthetic Wayland clients. Neither test requires changing this installation.
+
 The older Touch ID task is on hold. Leave it, the Secure Enclave, speakers, boot, lid,
 sleep, power controls, device firmware and package configuration untouched. No app or
 model installation, updates, channel changes, external inference, game launches or restarts.
@@ -58,11 +63,35 @@ between phases. An absent optional CLI is a reported skip. A Vulkan query error 
 software renderer is a stop. It never requests a frequency change. A screen that sleeps or changes
 brightness invalidates a comparison. Do not run the older automatic CPU ceiling sweep.
 
-**After a successful run**, check only whether the exact verified oQ8e dataset already
+**After a successful run and cooldown**, record whether the following optional desktop
+components exist. Report names and presence only. Do not launch apps, access accounts,
+edit settings or install missing parts. If a trusted copy of Seymour is already present,
+its `python3 -I -B omarchy/host/start.py` preflight without `--open` also checks permissions.
+
+```bash
+for item in /usr/lib/qt6/bin/qml /usr/lib/qt6/qml/QtWayland/Compositor/qmldir \
+            /usr/bin/chromium /usr/bin/claude-desktop /usr/bin/chatgpt; do
+  if test -r "$item"; then echo "${item##*/} present"; else echo "${item##*/} absent"; fi
+done
+```
+
+If a C compiler and Python development headers are available, build the optional
+[n-gram reader](../../benchmarks/eyelinux/qwen4/gather/README.md) in a fresh private
+directory. The generated test needs no model. Return the Python and native medians,
+byte count and match verdict. A mismatch stops the trial.
+
+```bash
+q=benchmarks/eyelinux/qwen4
+g=$(mktemp -d build/eyelinux-gather.XXXXXXXX) &&
+  python3 -I -B "$q/gather/build.py" "$g" &&
+  python3 -I -B "$q/gather/bench.py" "$g" --reps 5
+```
+
+**Real data, if available.** Check only whether the exact verified oQ8e dataset already
 exists at the Linux path below. The Mac copy stays on macOS. Do not mount another volume,
 transfer or download weights for this task. If absent, record the native SSD trial as skipped.
 If already verified and present, offer this optional read-only comparison after cooldown.
-These commands need only Python. The two output hashes and index hashes must match each other
+The two output hashes and index hashes must match each other
 and the [Mac run](../../benchmarks/results/macos-2026-12-11-eyelinux/qwen4/README.md).
 Return the first gather, repeat median, fault counts and a match verdict. Record whether the
 table was already cached if known. Do not clear any system cache.
@@ -78,6 +107,13 @@ else
 fi
 ```
 
+Only after both checks and the generated test passed, with the verified data present,
+compare the packed reader on the same input. It should return the same bytes.
+
+```bash
+python3 -I -B "$q/gather/bench.py" "$g" --model "$m" --reps 5
+```
+
 **Return compact notes** with the task ID, checkout revision, start and end UTC times, and
 
 - kernel, graphics versions, power and panel conditions, changed fields and the two module checks
@@ -89,6 +125,7 @@ fi
   GL renderer, draws, uploads, fill and readback
 - llama.cpp build and backend, prompt 512 and 2048, generation 128 if available. Give a reason for
   each skipped test. An unmatched engine build stays exploratory
+- Qt Wayland and app availability, n-gram checks, first and repeated access times if available
 
 Use section 5 of [the guide](26b131-linux-agent.md#5-notes-and-logs-for-the-macos-agent) for the owner's
 approved notes transfer only. Do not copy raw logs into notes, include personal paths, devices,

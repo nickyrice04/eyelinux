@@ -9,21 +9,43 @@ chain alone. No native performance numbers for this build yet.
 ## What actually ran
 
 **Measured on macOS.** [Qwen4 35B oQ8e](../benchmarks/results/macos-2026-12-11-eyelinux/qwen4/README.md)
-generated 45.53 tok/s for one request and 173.69 tok/s across four synchronous lanes,
-up from 40.93 and 155.92. Keep the 23.04 GB n-gram table mapped from the SSD. A full
-RAM copy gained only 0.69 tok/s for one request. The model scored 16/20 on the small
+generated 70.66 tok/s for one request and 174.36 tok/s across four synchronous lanes,
+up from 45.53 and 173.69 with queued work alone. Padding the four-row stream gate
+on single-token Metal calls cut whole-system energy per output by about 18% in
+two AC comparisons. Active power rose. Keep the 23.04 GB n-gram table mapped from
+the SSD. Before padding, a full RAM copy gained only 0.69 tok/s for one request.
+The [optional reader](../benchmarks/eyelinux/qwen4/gather/README.md) speeds up
+cached row assembly, with less than 1% observed change in generation.
+The model scored 16/20 on the small
 instruction suite. The same checkpoint answered two live requests through the
-[Seymour preview](https://github.com/nickyrice04/local-llm-harness/blob/4f5e74a/omarchy/README.md)
+[Seymour preview](https://github.com/nickyrice04/local-llm-harness/blob/main/omarchy/README.md)
 with outbound browser requests blocked. The preview is single-user, temporary and text
 only. It clears its own state at shutdown. The immediate next accuracy test is a check
 against an independent engine. Changing the length of the first prefill changed a
 greedy output on the third token. Keep arbitrary prompt reuse disabled.
+In the launcher's own MLX environment, single-request decoding rose from 45.38
+to 69.96 tok/s. The 20 short answers matched across environments. The longer
+synthetic token sequences diverged across runtimes. Compare like versions only.
 
 **Confirmed in an ARM Linux VM.** The reader returned identical bytes to macOS on
 2,048 selected rows of the real model over a read-only share. The native GPU was
-unavailable. [One Small Step](../tools/eyelinux-visuals/README.md) played through
-Plymouth's actual script plugin in memory. The 216 PNGs yielded 213 distinct poses
-in order. The last pose held and both prompt types cleared correctly.
+unavailable. [Parallax and One Small Step](../tools/eyelinux-visuals/README.md)
+played through Plymouth's script plugin in memory. The two full runs verified
+121 and 213 poses respectively, with final holds, password prompts and questions.
+Under 640 ms of artificial stalls, the [elapsed time adjustment](../tools/eyelinux-visuals/CADENCE.md)
+reached the final visible Parallax pose at 4.83 s, against 6.19 s without it.
+A second run gave 4.82 s and 6.24 s. Actual startup time remains unknown.
+
+**Desktop and Team.** The optional Linux host showed three independent Qt clients
+in a single Wayland window in the VM. Tab focus and resizing passed both with
+Desk and with the third pane selected at startup. The installed Chromium also
+rendered Desk inside this host with a synthetic backend and two Qt test clients.
+On macOS, two local MCP test
+clients used the generated Claude and Codex connections. The real 35B answered
+a checklist task. An owner-approved handoff crossed to the other test client
+and returned after separate review. Desktop apps, provider accounts, native
+graphics and sign-in were outside these tests. Keep those checks in the planned
+batch. No additional boot is needed for the VM tests.
 
 ## What changed
 
