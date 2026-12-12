@@ -1,0 +1,39 @@
+#version 450
+// SPDX-License-Identifier: MIT
+// One projection per active expert. MLX affine layout, group size 64.
+// Descriptor holds output, routes, activation vector, scale/bias pairs, then packed weights.
+layout(local_size_x=64) in;
+layout(std430, binding=0) buffer Data { uint d[]; };
+layout(push_constant) uniform Params { uint bits; uint rows; uint lanes; } p;
+shared float partial[64];
+const uint K=2048u;
+const uint EXPERTS=16u;
+const uint ACTIVE=8u;
+
+void main() {
+    uint tid = gl_LocalInvocationID.x;
+    uint lane = tid % p.lanes;
+    uint row = gl_WorkGroupID.x * (64u / p.lanes) + tid / p.lanes;
+    uint routes = ACTIVE * p.rows;
+    uint x = routes + ACTIVE;
+    uint scales = x + K;
+    uint weights = scales + EXPERTS * p.rows * (K / 64u);
+    uint source = d[routes + row / p.rows] * p.rows + row % p.rows;
+    uint pack = 32u / p.bits;
+    float sum = 0;
+    for (uint i = lane; i < K / pack; i += p.lanes) {
+        uint q = d[weights + source * (K / pack) + i];
+        vec2 sb = unpackHalf2x16(d[scales + source * (K / 64u) + i * pack / 64u]);
+        for (uint j = 0; j < pack; ++j) {
+            float w = float(q & ((1u << p.bits) - 1u)) * sb.x + sb.y;
+            sum += w * uintBitsToFloat(d[x + i * pack + j]);
+            q >>= p.bits;
+        }
+    }
+    partial[tid] = sum;
+    for (uint delta = p.lanes / 2; delta > 0; delta /= 2) {
+        barrier();
+        if (lane < delta) partial[tid] += partial[tid + delta];
+    }
+    if (lane == 0) d[row] = floatBitsToUint(partial[tid]);
+}

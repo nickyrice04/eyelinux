@@ -17,6 +17,7 @@ Block layouts follow ggml's documented quantization structs
 value so activations stay finite; all other bytes are pseudo-random.
 """
 import argparse
+import hashlib
 import os
 import struct
 import sys
@@ -180,7 +181,8 @@ def main():
     head = header + b"".join(meta) + b"".join(infos)
     head += b"\0" * ((-len(head)) % align)
 
-    pool = os.urandom(64 << 20)
+    # A stable byte stream across Python versions, architectures and independent runs.
+    pool = hashlib.shake_256(b"ilinux/gguf/fixture-v1").digest(64 << 20)
     d_scale = struct.pack("<e", 0.0005)  # small finite fp16 block scale
     one_f32 = struct.pack("<f", 1.0)
     written = 0
