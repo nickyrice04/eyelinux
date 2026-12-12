@@ -20,8 +20,8 @@ ZOOM = 40
 LAP_PERCENT = 40
 FILMS = {
     "focus": ("focus.c", 201, "Focus",
-              "A pixel eye fills with a violet galaxy. Tiny Seymour vaults over the "
-              "letters of eyelinux to dot the i. The camera enters the black pupil."),
+              "A pixel eye fills with a violet galaxy. A tiny silhouette vaults over "
+              "the letters of eyelinux to dot the i. The camera enters the black pupil."),
     "iris": ("iris.c", 181, "Iris",
              "A white outline fills with a galaxy. Two eyes blink in the lowercase e’s "
              "of eyelinux. The right pupil opens onto a simulated Omarchy desktop."),

@@ -33,7 +33,7 @@ python3 -I -B tools/eyelinux-visuals/build.py build/focus
 
 Open `build/focus/rehearse.html` to try **Focus**. Drag the boot estimate to trace
 a pixel eye. At 40% the outline closes and a violet galaxy fills the iris.
-Tiny Seymour vaults across the letters to dot the i. Select **Pause before zoom**
+A tiny silhouette vaults across the letters to dot the i. Select **Pause before zoom**
 to hold the title, then **Zoom in** to enter the black center of the eye.
 Use `build/focus/preview.html` to inspect all 241 frames. Neither player changes
 startup settings. To see an earlier film, use a fresh directory and add

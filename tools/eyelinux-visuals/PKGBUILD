@@ -1,7 +1,7 @@
 # Source-only build. Copy this folder and repository LICENSE into a fresh VM workdir.
 pkgname=eyelinux-scene
 pkgver=0.1.0
-pkgrel=6
+pkgrel=7
 pkgdesc='Offline living wallpaper and Omarchy theme generator'
 arch=('any')
 license=('MIT')
@@ -9,9 +9,9 @@ depends=('python')
 checkdepends=('gcc')
 optdepends=('ffmpeg: export or import motion clips using libx264')
 source=(build.py focus.c runner.h starlight.h counter.h iris.c outline.h firstlight.c nocturne.c stargazer.c parallax.c eyes.c studio.h letters.h raster.h eyelinux.plymouth eyelinux.script preview.html rehearse.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
-sha256sums=(921fe7b29a673849c33dfe92d06dad2e87135d99397ad9eef1af974f30d53a74
-            ac0e6f6d010bd6260e11d10d72e8e75ef6728c795b67711852809a990331eb10
-            6963f63aec56ebfba197ac853ef2de9f426309b46cd5cdbd50ef240a4fe82294
+sha256sums=(a38168c90b5d35e09bdca1dcf299b61e958836dbf153c35191330f94312f9d6a
+            01f5f45086bb3cdc8389009a7eb4b66827fbe132640cde5d97fa96c8c45561d1
+            56bfbd3203759845eb61e5dac99ca5dbbabba12316423cded6fc2cb0a20f05a7
             1bf36f99167021ae599874a964b268b6e86dcd33f607083e0d31407d7954f103
             c64b4c19a325bbe67d971ef6a43eab8b2d644731837d1dd03288bdd9f3dc3d4d
             f5c64c0ddf6762426f6394496c6113984421962ed4d33bab04ba76e9f61517bd
@@ -27,10 +27,10 @@ sha256sums=(921fe7b29a673849c33dfe92d06dad2e87135d99397ad9eef1af974f30d53a74
             cb5557c36313b5a1b7437eb301b32cc1e0de1f4de7956f83fcdf262b1be55ec7
             c37c62716426503cf141e07afa9933af53def0f8bc09959180aac6d130243f6e
             d932c8c6534285170b97d292e47589442da6ff6f34881887f9bd6cb7951e9cc4
-            5cece29e75e5b0ab270e67e8c01e649b5af706c861bb0b6e1f3587233b038fc0
+            d3c69f02f4e6c3c04a3ff90dcbc80891f8f254b8f287781b5443dce91ef5f3a1
             b19bd1e2e9578c2223c8da46880918b88122bb611080fe1be2858fb09af8167d
             7769cc1e22289eae3febc73b4cdb335d93f465a896b4f777af0c94b8af44c53f
-            d404f44ed9a9c4c0771b442618b8959b1a251ddac91bec5c5c08ac265ad9d14a
+            f7d20208dea2779ab7c4edd2a046e8a99784ae0182c35938ead8ac74d79bf05c
             ee720edb7e4855620605defeed56cf1cb8d8987e8a23f97b5b4d5fe4c56ec0fe
             106518fa1ceb23b601faf80e8642af68890249a97910e05453ed324de8ae12e7
             566069bb67afe27dc4dccb4127aca65f0d737755087a1a0db9dad97a582fb9ea)

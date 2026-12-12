@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
  * A tiny Seymour in a 25 x 22 cell. Local zero is the ground between his
- * feet. Draw the far limbs first, then the face and the near limbs. */
+ * feet. Draw the far limbs first, then the body and the near limbs. */
 #ifndef EYELINUX_RUNNER_H
 #define EYELINUX_RUNNER_H
 
@@ -36,28 +36,28 @@ static inline void runner_limb(runner_cell pic,int x,int y,int u,int v,
 
 /* 0 stand, 1 run, 2 land, 3 leap, 4 tuck, 5 vault, 6 reach, 7 cheer. */
 static inline void runner(int stance,int beat) {
+    // The iris lights the upper rim. Only the pause on the l reveals a face.
     static const unsigned colors[]={
-        0,0x0d102b,0x384486,0x4c5db8,0x637cd6,0x7991ef,0x9bb4ff,
-        0xd4e6ff,0xffc17e,0xffefc0,0xffffff,0xc1ccf9
+        0,0x26233e,0x383453,0x504a70,0x675f8b,0x827aa5,0xa39bc9,0xd6d0f7
     };
-    static const char *const face[]={
-        "..9.....6.....9..",
-        ".98....5666...89.",
-        ".88..7765667..88.",
-        "..8666666666668..",
-        "..7666666666665..",
-        ".766556666655655.",
-        ".666166616661665.",
-        ".61aaa1aaa1aaa15.",
-        "561a1a1a1a1a1a154",
-        "561b1b1b1b1b1b154",
-        "566bbb6bbb6bbb654",
-        "56665666566556554",
-        "56656616661656554",
-        "45566661116555454",
-        ".455666666555544.",
-        "..4455555555544..",
-        "....344444443...."
+    static const char *const body[]={
+        "..6.....6.....6..",
+        ".65....5656...56.",
+        ".55..6665556..55.",
+        "..5665555555665..",
+        "..6555555555555..",
+        ".655544444444555.",
+        ".554444444444445.",
+        ".544444444444444.",
+        "55444444444444444",
+        "54444444444444444",
+        "54444444444444434",
+        "54444444444444334",
+        "54444444444433334",
+        "44444444443333334",
+        ".433333333333333.",
+        "..3333333333333..",
+        "....222222222...."
     };
     /* Tuft height, near and far feet, near and far hands. The hands swing
      * across the belly on passing frames and back on the opposite stride. */
@@ -110,8 +110,9 @@ static inline void runner(int stance,int beat) {
         int x0=(j<11 ? lean : 0)-8;
         int y=stance==5 ? -5-row : top+row;
         for(int i=0;i<17;i++) {
-            int c=face[j][i];
-            if(c!='.') runner_put(pic,x0+i,y,c>='a'?10+c-'a':c-'0');
+            int c=body[j][i];
+            if(stance==0 && j==8 && (i==4 || i==8 || i==12)) c='7';
+            if(c!='.') runner_put(pic,x0+i,y,c-'0');
         }
         row++;
     }

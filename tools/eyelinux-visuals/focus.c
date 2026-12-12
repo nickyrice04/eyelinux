@@ -87,11 +87,11 @@ static void iris(int step) {
 }
 
 static unsigned type(float x,float y,float light) {
-    float opening=ease(frame,91,103)-ease(frame,132,134)+ease(frame,135,138)
-                 -ease(frame,171,173)+ease(frame,174,177);
-    float look=-.94f+1.74f*ease(frame,114,162);
-    if(x<14.5f) return counter(x-7.05f,y-9.79f,light,opening,look,1);
-    if(x>30.6f && x<45.5f) return counter(x-38.07f,y-9.79f,light,opening,look,1);
+    // Keep both lowercase bowls at their original width, with empty counters.
+    if(x<14.5f || (x>30.6f && x<45.5f)) {
+        float center=x<14.5f?7.05f:38.07f;
+        return counter(x-center,y-9.79f,light,0,0,1);
+    }
     if(x>55 && x<61 && y<5) return 0;  // The i is waiting for Seymour.
     return ink(x,y)?pack(mul(white,light)):0;
 }
@@ -154,15 +154,15 @@ static void pose(int stance,int beat,float x,float y,float angle,float size,floa
     }
 }
 
-static void sparks(float x,float y,float age,float power) {
+static void sparks(float x,float y,float age) {
     if(age<0 || age>14) return;
     seed=666;
-    for(int k=0;k<19;k++) {
+    for(int k=0;k<9;k++) {
         float t=age/14, a=rnd()*6.283185f;
-        float v=power*(1.1f+rnd()*1.4f), r=age*v*(1-.27f*t);
+        float v=1.1f+rnd()*1.4f, r=age*v*(1-.27f*t);
         float u=x+r*cosf(a),w=y-r*fabsf(sinf(a))+.08f*age*age;
-        float rad=.9f+rnd()*.88f;
-        spot(u,w,rad,rad,mul(tint(lilac,gold,rnd()),(1-t)*1.72f));
+        float rad=.68f+rnd()*.68f;
+        spot(u,w,rad,rad,mul(tint(lilac,gold,rnd()),1-t));
     }
 }
 
@@ -171,15 +171,15 @@ static void relay(void) {
     float dot=tx(57.91f),dotY=ty(1.03f);
     if(frame>=171) {
         float a=frame-171,t=ease(a,0,6);
-        float r=1.41f*em*zoom*t*(1+.43f*soft((a-6)*.47f));
+        float r=1.41f*em*zoom*t*(1+.20f*soft((a-6)*.47f));
         float y=mix(ty(5.5f),dotY,t);
         unsigned color=pack(tint(gold,white,ease(a,6,20)));
         for(int j=fmaxf(0,(y-r)*scale);j<fminf(height,ceilf((y+r)*scale));j++)
             for(int i=fmaxf(0,(dot-r)*scale);i<fminf(width,ceilf((dot+r)*scale));i++)
                 if(sq((i+.5f)/scale-dot)+sq((j+.5f)/scale-y)<sq(r)) scene[j*width+i]=color;
         float flash=soft((a-5)/2.5f)*ease(a,0,4)*ease(a,19,14);
-        if(flash>0) star(dot,y,3.30f*flash,mul(gold,flash));
-        sparks(dot,y,a-3,1.31f);
+        if(flash>0) star(dot,y,2.10f*flash,mul(gold,flash));
+        sparks(dot,y,a-3);
     }
     if(frame>=177) return;
     /* Land on the first e, push off the right fork of the y, plant
@@ -192,21 +192,22 @@ static void relay(void) {
     while(m<5 && frame>=route[m+1].when) m++;
     int beat=(int)frame-route[m].when;
     float x=tx(route[m].letter),y=ty(route[m].top);
-    float size=1.f,shine=0,angle=0;
+    // Scale the pivot with the sprite so feet and hands still meet the type.
+    const float miniature=.625f, pivot=10*miniature;
+    float size=miniature,shine=0,angle=0;
     int stance=2;
-    if(m>0 && m<5) sparks(x,y,beat,.48f);
     if(m==5) {
         float k=ease(beat,0,6);
         shine=ease(beat,0,4);
-        size=1-k;
-        y=mix(y-10,dotY,k);
+        size*=1-k;
+        y=mix(y-pivot,dotY,k);
     } else {
         int plant=m==0?0:m==4?4:2;
         float t=sat((beat-plant)/(float)(route[m+1].when-route[m].when-plant));
-        if(m==0) size=ease(frame,102,108);
+        if(m==0) size*=ease(frame,102,108);
         float endx=tx(route[m+1].letter);
         x=mix(x,endx,t);
-        y=mix(y,ty(route[m+1].top),t)-4*t*(1-t)*route[m].arc-10;
+        y=mix(y,ty(route[m+1].top),t)-4*t*(1-t)*route[m].arc-pivot;
         if(m==0) stance=t>.82f?6:3;
         if(m==1) {
             if(t==0) stance=beat==0?2:1;
