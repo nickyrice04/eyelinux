@@ -1,0 +1,3 @@
+[submodule "seymour"]
+	path = seymour
+	url = https://github.com/nickyrice04/local-llm-harness.git
