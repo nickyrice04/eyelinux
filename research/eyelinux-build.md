@@ -6,9 +6,20 @@ December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](https://git
 README is a historical milestone. These experiments leave the working installation and boot
 chain alone. No native performance numbers for this build yet.
 
+## December 12 · Nocturne
+
+**[Nocturne](../tools/eyelinux-visuals/README.md)** is the new default for offline
+boot previews. A blue titanium shell curves into two small horns around an inset
+glass face. Seymour follows one passing light and blinks. At 960 × 540 the staged
+theme is 11.74 MB on the Mac, down from 27.56 MB for Stargazer. The closing pose
+arrives at 4.80 seconds. [Plymouth in the guest](../tools/eyelinux-visuals/CADENCE.md#nocturne--december-12)
+verified playback, interruptions, prompt handling and timing under stalls.
+All three previous films are still selectable. The alternate Desk and Waybar
+portraits are a local design study. The installed avatar and real boot are unchanged.
+
 ## December 12 · Stargazer, Qwen4 and desktop idle work
 
-**[Stargazer](../tools/eyelinux-visuals/README.md)** now opens a constellation like
+**[Stargazer](../tools/eyelinux-visuals/README.md)** opens a constellation like
 an eyelid. Seymour catches a star, tosses it over the lettering and winks as it
 settles over the i. The Linux guest exercised all three films and built the packages
 twice. With 640 ms of artificial stalls, the [new film](../tools/eyelinux-visuals/CADENCE.md)

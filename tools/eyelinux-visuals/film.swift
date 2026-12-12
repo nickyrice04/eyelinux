@@ -54,7 +54,26 @@ func finish(_ writer: AVAssetWriter, _ sink: AVAssetWriterInput, _ frames: Int) 
     guard writer.status == .completed else { throw writer.error ?? Failure.output }
 }
 
-@MainActor func encode() async throws {
+// Compare across the whole composition. The optical center may be dark.
+// Both the source and decoder buffers are BGRA, with a variable row stride.
+func luma(_ frame: CVPixelBuffer) throws -> [Int] {
+    guard CVPixelBufferGetPixelFormatType(frame) == kCVPixelFormatType_32BGRA,
+          CVPixelBufferLockBaseAddress(frame, .readOnly) == kCVReturnSuccess else { throw Failure.input }
+    defer { CVPixelBufferUnlockBaseAddress(frame, .readOnly) }
+    guard let bytes = CVPixelBufferGetBaseAddress(frame)?.assumingMemoryBound(to: UInt8.self)
+        else { throw Failure.input }
+    var result = [Int]()
+    for y in stride(from: 4, to: height, by: 8) {
+        let row = bytes + y * CVPixelBufferGetBytesPerRow(frame)
+        for x in stride(from: 4, to: width, by: 8) {
+            let p = row + x * 4
+            result.append((19 * Int(p[0]) + 183 * Int(p[1]) + 54 * Int(p[2])) >> 8)
+        }
+    }
+    return result
+}
+
+@MainActor func encode() async throws -> [Int] {
     let writer = try AVAssetWriter(outputURL: output, fileType: .mp4)
     let sink = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
     let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: sink, sourcePixelBufferAttributes: [
@@ -62,6 +81,7 @@ func finish(_ writer: AVAssetWriter, _ sink: AVAssetWriterInput, _ frames: Int) 
         kCVPixelBufferWidthKey as String: width, kCVPixelBufferHeightKey as String: height
     ])
     try start(writer,sink)
+    var hold = [Int]()
     for i in 0..<count {
         try await waitFor(sink,writer)
         try autoreleasepool {
@@ -80,11 +100,13 @@ func finish(_ writer: AVAssetWriter, _ sink: AVAssetWriterInput, _ frames: Int) 
                                     space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:bitmap)
             context?.draw(image,in:CGRect(x:0,y:0,width:width,height:height))
             CVPixelBufferUnlockBaseAddress(frame,[])
+            if i == frames-1 { hold = try luma(frame) }
             guard context != nil, adaptor.append(frame,withPresentationTime:CMTime(value:Int64(i),timescale:fps))
             else { throw writer.error ?? Failure.output }
         }
     }
     try await finish(writer,sink,count)
+    return hold
 }
 
 func openTrack(_ file: URL) async throws -> (AVAssetReader,AVAssetReaderTrackOutput) {
@@ -110,20 +132,24 @@ func nextFrame(_ source: AVAssetReaderTrackOutput) -> CMSampleBuffer? {
     return nil
 }
 
-func verify() async throws {
+func verify(hold: [Int]) async throws {
     let (reader,source) = try await openTrack(output)
     for i in 0..<count {
         let time = CMTime(value: Int64(i), timescale: fps)
         guard let sample = nextFrame(source), let frame = sample.imageBuffer,
               sample.presentationTimeStamp == time, CVPixelBufferGetWidth(frame) == width,
               CVPixelBufferGetHeight(frame) == height else { throw Failure.decode(#line) }
-        if i == 0 || i == count-1 {
-            // Sample inside the central optic or on Seymour’s forehead.
-            CVPixelBufferLockBaseAddress(frame,.readOnly)
-            defer { CVPixelBufferUnlockBaseAddress(frame,.readOnly) }
-            let offset = CVPixelBufferGetBytesPerRow(frame)*(frames == 126 ? 456 : 300) + 4*(width/2)
-            guard let pixels = CVPixelBufferGetBaseAddress(frame)?.assumingMemoryBound(to: UInt8.self),
-                  (i==0 ? pixels[offset]<8 : pixels[offset]>90) else { throw Failure.mismatch }
+        if i == 0 {
+            guard try luma(frame).allSatisfy({ $0 < 8 }) else { throw Failure.mismatch }
+        } else if i == count-1 {
+            // Allow modest H.264 losses while rejecting a missing or unrelated frame.
+            let decoded = try luma(frame)
+            var error = 0, signal = 0
+            for (a,b) in zip(decoded, hold) {
+                error += (a-b)*(a-b)
+                signal += b*b
+            }
+            guard decoded.count == hold.count, 25 * error < signal else { throw Failure.mismatch }
         }
     }
     guard nextFrame(source)==nil, reader.status == .completed else { throw Failure.decode(#line) }
@@ -131,8 +157,8 @@ func verify() async throws {
 }
 
 do {
-    try await encode()
-    try await verify()
+    let hold = try await encode()
+    try await verify(hold: hold)
 } catch {
     fputs("Local H.264 encoder failed (\(error))\n",stderr)
     exit(1)

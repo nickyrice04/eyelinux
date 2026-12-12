@@ -28,19 +28,20 @@ before enabling any services. To see the boot film with Python 3 and a C compile
 run the following from the root on macOS or Linux. Use a fresh output path.
 
 ```sh
-python3 -I -B tools/eyelinux-visuals/build.py build/stargazer
+python3 -I -B tools/eyelinux-visuals/build.py build/nocturne
 ```
 
-Open `build/stargazer/preview.html` locally to play or scrub the 156 frames.
-In **Stargazer**, Seymour catches a star and tosses it into place over the i.
+Open `build/nocturne/preview.html` locally to play or scrub the 126 frames.
+In **Nocturne**, a point of light passes over a dark glass face. Seymour follows
+it with three eyes, blinks and looks out above the wordmark.
 The preview leaves boot settings untouched. Use a fresh directory and
-`--film parallax` or `--film waddle` to see the earlier films.
+`--film stargazer`, `--film parallax` or `--film waddle` to see the earlier films.
 
 ## What lives here
 
 | Area | Source and evidence |
 | --- | --- |
-| Visuals | [Stargazer, Observatory and the Plymouth handoff](tools/eyelinux-visuals/README.md) and [timing under stalls](tools/eyelinux-visuals/CADENCE.md) |
+| Visuals | [Nocturne, Observatory and the Plymouth handoff](tools/eyelinux-visuals/README.md) and [timing under stalls](tools/eyelinux-visuals/CADENCE.md) |
 | Local AI | [Qwen4 35B decoder](benchmarks/eyelinux/qwen4/README.md), [SSD-backed n-gram reads](benchmarks/eyelinux/qwen4/gather/README.md), [quality checks](benchmarks/eyelinux/quality/README.md) and [Vulkan tests](benchmarks/eyelinux/README.md) |
 | Desktop | [Seymour source](seymour), [Linux window host](https://github.com/nickyrice04/local-llm-harness/tree/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/omarchy/host) and [Team tools for Claude Desktop and Codex](https://github.com/nickyrice04/local-llm-harness/blob/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/docs/team.md) |
 | Power and packages | [Idle survey, light sensor and video experiments, update rehearsal](tools/eyelinux/README.md) |
@@ -63,7 +64,7 @@ The [Vulkan experiment](benchmarks/eyelinux/vulkan/README.md) checks eight real 
 against an FP64 reference. [GPU memory planning](tools/eyelinux-hardware/README.md)
 uses limits observed on v10. Both need native performance measurements.
 
-The ARM guest exercised all three Plymouth films, package builds, mapped model reads,
+The ARM guest exercised all four Plymouth films, package builds, mapped model reads,
 software Vulkan and a Wayland window with Chromium and two test clients. Real
 desktop accounts and hardware rendering still need verification. Team is opt-in.
 Keep the working system intact during evaluation. No installer runs from this README.

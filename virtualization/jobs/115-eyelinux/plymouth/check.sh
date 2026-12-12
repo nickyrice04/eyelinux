@@ -22,7 +22,8 @@ import sys
 film = sys.argv[1]
 theme, out = map(Path,sys.argv[2:])
 title, last = {
-    "stargazer": ("Stargazer",155), "parallax": ("Parallax",125), "waddle": ("One Small Step",215)
+    "nocturne": ("Nocturne",125), "stargazer": ("Stargazer",155),
+    "parallax": ("Parallax",125), "waddle": ("One Small Step",215)
 }[film]
 text = (theme/"eyelinux.plymouth").read_text()
 base = "/usr/share/plymouth/themes/eyelinux"
@@ -58,17 +59,19 @@ PYTHON
     fi
 }
 
-primary=stargazer
+primary=nocturne
 if grep -qx 'Description=One Small Step' "$theme/eyelinux.plymouth"; then
     primary=waddle
 elif grep -qx 'Description=Parallax' "$theme/eyelinux.plymouth"; then
     primary=parallax
+elif grep -qx 'Description=Stargazer' "$theme/eyelinux.plymouth"; then
+    primary=stargazer
 fi
 exercise "$primary" "$theme"
-# The other two trees are private scratch. Only the selected film enters the package.
+# Each alternate uses private scratch. Only the selected film enters the package.
 install -d -m 755 "$scratch/source"
-install -m 644 "${builder%/*}"/{build.py,eyes.c,parallax.c,stargazer.c,studio.h,letters.h,raster.h,eyelinux.script,eyelinux.plymouth} "$scratch/source/"
-for alternate in stargazer parallax waddle; do
+install -m 644 "${builder%/*}"/{build.py,eyes.c,parallax.c,stargazer.c,nocturne.c,studio.h,letters.h,raster.h,eyelinux.script,eyelinux.plymouth} "$scratch/source/"
+for alternate in nocturne stargazer parallax waddle; do
     if [[ "$alternate" == "$primary" ]]; then continue; fi
     tree="$scratch/alternate-$alternate"
     install -d -m 755 -o nobody "$tree"

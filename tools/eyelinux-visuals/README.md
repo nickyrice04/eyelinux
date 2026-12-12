@@ -1,12 +1,14 @@
-# Eyelinux · Stargazer
+# Eyelinux · Nocturne
 
-A star crosses a sleeping eye. The lids open to reveal Seymour perched on the lower
-curve, his feet swinging in the dark. His three eyes wake up one by one. The star
-grazes his hair, bounces into his palm and waits for him to toss it. A tiny wink
-as it lands over the **i** finishes the name.
+One point of light traces the upper lid of an eye in a field of stars.
+Seymour turns to follow it. Three irises open behind a single dark visor.
+He blinks, turns back toward us and holds above the Eyelinux wordmark.
 
-**Stargazer** is the default in the offline builder. **Parallax** keeps the silver
-ribbon and three glass lenses. **One Small Step** keeps the walk, tumble and wave.
+**Nocturne** is the default in the offline builder. It changes the film and
+matching hold only. Existing Desk scenes, menu icons and the installed boot
+theme remain untouched. **Stargazer** keeps the full figure and star toss.
+**Parallax** keeps the silver ribbon and three glass lenses. **One Small Step**
+keeps the walk, tumble and wave.
 Each theme stages just one film and its matching hold. The firmware supplies its own
 logo. Plymouth needs no movie decoder, fonts for the wordmark or character assets.
 
@@ -17,6 +19,7 @@ fresh destination for each build.
 
 ```sh
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/first-look
+python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/stars --film stargazer
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/silver --film parallax
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/alternate --film waddle
 python3 -I -B tools/eyelinux-visuals/test_visuals.py
@@ -28,6 +31,7 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 
 | Selection | Theme | At 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
+| `--film nocturne` | Nocturne | 126 frames · 5.04 s | 121 | 11,743,941 bytes |
 | `--film stargazer` | Stargazer | 156 frames · 6.24 s | 151 | 27,556,406 bytes |
 | `--film parallax` | Parallax | 126 frames · 5.04 s | 121 | 5,494,621 bytes |
 | `--film waddle` | One Small Step | 216 frames · 8.64 s | 213 | 29,880,610 bytes |
@@ -41,16 +45,41 @@ frame count and preview description and supplies `hold.png` for the user session
 
 On a Mac with Swift and access to the built-in H.264 encoder, render from the original
 geometry at 1920 × 1080. [film.swift](film.swift) reads the directory of PNGs and checks
-the movie for resolution, timestamps, opening black, a bright central pixel on the closing
-pose and absence of audio. It keeps the final pose visible for 20 extra frames in Parallax
+the resolution, timestamps and absence of audio on playback. It samples brightness
+on an eight-pixel grid to check the black opening and compare the closing frame to
+the source. It holds the last pose for 20 extra frames in Nocturne and Parallax
 or 25 extra frames in Stargazer and One Small Step. The movies stay outside the boot package.
 
 ```sh
 base=build/eyelinux-visuals
-python3 -I -B tools/eyelinux-visuals/build.py --film stargazer --scale 4 --package-only "$base/master"
+python3 -I -B tools/eyelinux-visuals/build.py --film nocturne --scale 4 --package-only "$base/master"
 swift tools/eyelinux-visuals/film.swift "$base/master/usr/share/plymouth/themes/eyelinux" \
-    "$base/Stargazer.mp4"
+    "$base/Nocturne.mp4"
 ```
+
+## Nocturne · timing and frame review
+
+[nocturne.c](nocturne.c) draws the brow, cheeks and tapered horns as one curved
+surface. The renderer rotates a mesh in three dimensions, tests depth and
+interpolates normals across each triangle. Reflections travel over a satin blue
+shell and a recessed visor. The irises have different hues and share a gaze
+direction. Each lid covers the curved iris as it closes. The quiet nod and blink
+carry the expression. The star field has a fixed seed, with depth-dependent
+motion as the camera pulls back. [letters.h](letters.h) draws the wordmark.
+
+| Frames | Motion |
+| --- | --- |
+| 0–17 | Black gives way to a moving point of light and a narrow reflection at the left temple. |
+| 18–40 | Three lids open two frames apart. The head begins to turn. |
+| 41–66 | The gaze tracks the light across the far horn to the outer corner of the eye. |
+| 67–75 | The three eyes close together at frame 70, then reopen toward the viewer. |
+| 76–119 | The stars recede. The wordmark brightens and the dot over the i picks up a last reflection. |
+| 120–125 | The six identical frames start at 4.80 s. Plymouth can hold the image or release the display at any point. |
+
+The 1080p screening copy has 146 silent frames at 25 fps, including the extra
+0.80 s hold. All 126 numbered frames passed the memory and undefined behavior
+sanitizers at 480 × 270, along with nine selected frames at 1920 × 1080.
+See [the Plymouth playback trial](CADENCE.md#nocturne--december-12).
 
 ## Stargazer · timing and frame review
 
@@ -124,7 +153,7 @@ stroke. Each pixel has four samples. Rebuilding the alternate on the Mac reprodu
 The tests verify checksums, the animated PNG sequence, the themed script and the hold.
 An independent PNG filter decoder compares six poses per film with their raw contact-sheet
 samples. The Stargazer check also verifies that the star sits directly above the stem
-of the i with a visible gap. All three 480 × 270 renders passed AddressSanitizer and
+of the i with a visible gap. All four 480 × 270 renders passed AddressSanitizer and
 UndefinedBehaviorSanitizer. After extracting the shared studio and lettering, all 342
 numbered PNGs from Parallax and One Small Step matched the earlier Mac renders byte for byte.
 

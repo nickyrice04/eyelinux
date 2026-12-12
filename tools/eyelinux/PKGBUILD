@@ -2,7 +2,7 @@
 # Build from a source-only staging directory assembled by job 115.
 pkgname=eyelinux-lab
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 arch=(aarch64)
 pkgdesc='J716c measurements, offline splash, ALS trial and optional update guard'
 license=(MIT)

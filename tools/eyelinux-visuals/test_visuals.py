@@ -68,6 +68,9 @@ class Boot(unittest.TestCase):
         layers["left"]["levels"]["0"][1]["w"] = 0
         self.assertFalse(ready.visible(layers,"left"))
 
+    def test_nocturne(self):
+        self.check_film("nocturne","Nocturne",126,(0,16,41,72,104,125))
+
     def test_stargazer(self):
         self.check_film("stargazer","Stargazer",156,(0,22,54,74,121,155))
 
@@ -80,7 +83,7 @@ class Boot(unittest.TestCase):
     def check_film(self, film, title, count, review):
         with tempfile.TemporaryDirectory(dir=".") as tmp:
             stage = Path(tmp)
-            options = {} if film=="stargazer" else {"film":film}
+            options = {} if film=="nocturne" else {"film":film}
             report = build.build(stage, scale=1, **options)
             self.assertEqual(report["film"],film)
             frames = list((stage / build.THEME).glob("frame-*.png"))
@@ -125,7 +128,9 @@ class Boot(unittest.TestCase):
             self.assertEqual(movie[-1],movie[-2])
             hold = max(i for i,d in enumerate(movie) if d!=movie[-1])+1
             self.assertIn(f"hold = {hold};", screenplay)
-            self.assertEqual(hold, {"stargazer":150, "parallax":120, "waddle":212}[film])
+            self.assertEqual(hold, {"nocturne":120, "stargazer":150, "parallax":120, "waddle":212}[film])
+            if film=="nocturne":
+                self.assertEqual(report["unique"], hold+1)
             self.assertNotEqual(movie[review[-2]],movie[-1])
             with self.assertRaises(ValueError):
                 build.build(stage)

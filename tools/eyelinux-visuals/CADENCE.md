@@ -95,3 +95,20 @@ Elapsed timing skipped 19 poses on that pass. The last six frames show the same 
 The screening MP4 adds a further second so the wordmark is easier to inspect.
 Plymouth can hold the frame or exit when the system asks. There is no six-second
 startup delay requirement.
+
+## Nocturne · December 12
+
+Job 115 ran Plymouth 26.134.222-3 in the offline ARM64 guest with a
+1920 × 1200 memory display. The 960 × 540 theme contained 126 PNGs
+and occupied 11,743,369 bytes. The first visible closing pose was number
+120, at 4.800 s. The uninterrupted pass verified all 121 distinct poses,
+the hold, password entry, question and clear. When the display detached
+at pose 13 the plugin made no further draws.
+
+| Schedule | Injected stalls | Reached the closing pose | Skipped poses |
+| --- | ---: | ---: | ---: |
+| Refresh count | 640 ms | 6.166 s | 0 |
+| Elapsed time | 640 ms | 4.813 s | 15 |
+
+These are two simulated playback trials. Startup time on the laptop
+and the transition to a usable desktop still need a native run.

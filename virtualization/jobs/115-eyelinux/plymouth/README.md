@@ -1,4 +1,4 @@
-# Display-free checks for all three boot films
+# Display-free checks for all four boot films
 
 This is a guest-only check for [the Eyelinux Plymouth theme](../../../../tools/eyelinux-visuals/README.md).
 The check runs from the repository root inside the guest after job 115 stages the selected film.
@@ -10,7 +10,7 @@ bash /mnt/job/plymouth/check.sh "$work/theme" "$work"
 The job's two arguments are the freshly staged package tree and the temporary job workspace.
 It checks the descriptor, frame count and the exact contents of the selected hold file.
 It rewrites the paths in a scratch copy of the descriptor, compiles the display harness
-and runs it as an unprivileged user with a 30 s time limit per full playback. Two more
+and runs it as an unprivileged user with a 30 s time limit per full playback. Three more
 unprivileged builds in scratch cover the remaining films. Only the first theme is packaged.
 There is no Plymouth daemon, display server, package operation, console, bootloader or physical
 display involved.
@@ -21,8 +21,8 @@ display involved.
   executes the original theme script in boot-up mode, using Plymouth's event loop, decoder,
   image and sprite functions.
 * A test implementation of the public pixel-display callbacks redirects drawing into a
-  RAM buffer at 1920 × 1080 for Stargazer, 1600 × 900 for Parallax and 1536 × 864
-  for One Small Step. These sizes
+  RAM buffer at 1920 × 1200 for Nocturne, 1920 × 1080 for Stargazer, 1600 × 900
+  for Parallax and 1536 × 864 for One Small Step. These sizes
   exercise different centering offsets at the same scale. The display functions are local
   to this test process.
   There is no live renderer. Pause and resume are no-ops because nothing is scanned out.

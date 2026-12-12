@@ -14,8 +14,10 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 480, 270
-DEFAULT_FILM = "stargazer"
+DEFAULT_FILM = "nocturne"
 FILMS = {
+    "nocturne": ("nocturne.c", 126, "Nocturne",
+                 "Seymour’s three glass eyes follow a reflection as the Eyelinux wordmark appears"),
     "stargazer": ("stargazer.c", 156, "Stargazer",
                   "Seymour wakes inside an eye of stars and catches the dot for the i in Eyelinux"),
     "parallax": ("parallax.c", 126, "Parallax",

@@ -1,15 +1,16 @@
 # Source-only build. Copy this folder and repository LICENSE into a fresh VM workdir.
 pkgname=eyelinux-scene
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='Offline living wallpaper and Omarchy theme generator'
 arch=('any')
 license=('MIT')
 depends=('python')
 checkdepends=('gcc')
 optdepends=('ffmpeg: export or import motion clips using libx264')
-source=(build.py stargazer.c parallax.c eyes.c studio.h letters.h raster.h eyelinux.plymouth eyelinux.script preview.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
-sha256sums=(4b66e4670405ec20bf9d1ae68d44ecbba91242a2212b6c344582f3383c26b5bd
+source=(build.py nocturne.c stargazer.c parallax.c eyes.c studio.h letters.h raster.h eyelinux.plymouth eyelinux.script preview.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
+sha256sums=(1a14ec6ea927a876c92254bb0b01180e57ec66cb101f6fccd5428fd4707a2e12
+            7fba8333efb521e9d5f2075f6fa152c92f2f485ece6bbcab0c91027d44321248
             10dfebbf3b7e55f844200d3fae3f79afe6681541ce53e84092d4060fe5b24a89
             3bee3b9fb8331bdae1eec450452b6809163527e13b43be88bbd0b1dfbd6ecb5b
             0a97e9bf0f024b9b2a0cc1d3cb060572758296277c0020917d557f21116f09cb
@@ -21,7 +22,7 @@ sha256sums=(4b66e4670405ec20bf9d1ae68d44ecbba91242a2212b6c344582f3383c26b5bd
             ab69e4f002b63a72e024af3ad1eb0209026106bad736cdcc2fc63e895b41b489
             b19bd1e2e9578c2223c8da46880918b88122bb611080fe1be2858fb09af8167d
             7769cc1e22289eae3febc73b4cdb335d93f465a896b4f777af0c94b8af44c53f
-            497d72cf8496222d3fe89d2abaf489f85c9494a0605a760420b0b643f63c0694
+            162ae39c3fcdf7e51dd6ae25ffc8fa36cfee5a575fe064a3cb5b26caefc3d523
             f019a357010bf28ad892b478dbbfece8e35de63e12fdc586bea744e98dd1bc3e
             106518fa1ceb23b601faf80e8642af68890249a97910e05453ed324de8ae12e7
             566069bb67afe27dc4dccb4127aca65f0d737755087a1a0db9dad97a582fb9ea)
