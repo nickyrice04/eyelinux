@@ -1,0 +1,14 @@
+id,date,evidence,source,chip,inches,gpu_cores,ram_gb,ssd_tb,os,hardware_basis,url
+ziskind,2026-04-23,transcript,Alex Ziskind,M5 Max,16,40,128,4,macOS unknown,spoken at 00:44 + 02:12 + 11:58 + 13:57,https://www.youtube.com/watch?v=TYtuV-QO9tU
+fits,2026-12-07,description,Fits In Memory,M5 Max,unknown,40,128,unknown,macOS unknown,128 GB implies 40 cores but display unknown,https://www.youtube.com/watch?v=aQONO8yFQms
+gregory,2026-12-09,description,Samuel Gregory,M5 Max,14,40,128,2,macOS unknown,creator lists smaller chassis,https://www.youtube.com/watch?v=by-qV3QXCyE
+cg,2026-09-28,description,CGAlchemist,M5 Max,16,40,48,unknown,macOS 27.0,creator lists 48 GB,https://www.youtube.com/watch?v=QVIYlYu5WUc
+zollo,2026-03-13,transcript,zollotech,M5 Max,16,40,64,2,macOS 26.3.1,00:00 and 03:12,https://www.youtube.com/watch?v=domDf2PBdBw
+tweakers,2026-04-13,review,Tweakers,M5 Max,16,40,128,2,macOS unknown,Getest row with nano-texture display,https://tweakers.net/reviews/14512/apple-macbook-pro-16-inch-met-m5-max-de-ultieme-ai-config-met-128gb-ram.html
+verge,2026-03-21,review,The Verge,M5 Max,16,40,128,4,macOS unknown,first benchmark table and test-unit description,https://www.theverge.com/tech/898062/apple-macbook-pro-16-m5-max-m1-comparison-review
+llama,2026-03-31,forum,llama.cpp discussion 4167,M5 Max,16,40,128,unknown,macOS unknown,31 March reply under 64 GB post,https://github.com/ggml-org/llama.cpp/discussions/4167
+isochron,2026-12-05,developer,isochron-cloud,M5 Max,16,40,128,unknown,macOS 27.2.1,128 GB implies 40 cores per Apple,https://github.com/isochron-cloud/mlx-local-recipes
+kapitsa,2026-11-05,developer,Kapitsa retest,M5 Max,16,40,128,unknown,macOS 26.4,hardware and runs sections,https://github.com/nace-ai/kapitsa/blob/main/bench/results/2026-11-05-m5-max-35b-cell-39f20c8/README.md
+panel,2026-10-25,developer,Kapitsa panel,M5 Max,16,40,128,unknown,macOS 26.4,header and corrections,https://github.com/nace-ai/kapitsa/blob/main/bench/results/2026-10-25-m5-max/README.md
+splash,2026-09,developer,Splash 1.0,M5 Pro,unknown,16,48,unknown,macOS unknown,release hardware,https://github.com/incoai/splash/blob/main/docs/performance.md
+notebook,2026-08-27,review,Notebookcheck,M5 Max,16,40,48,2,macOS 26,48 GB RAM testing conditions,https://www.notebookcheck.net/Apple-s-fastest-laptop-starts-to-show-its-age-Apple-MacBook-Pro-16-2026-M5-Max-Review.1250821.0.html

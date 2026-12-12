@@ -1,0 +1,84 @@
+source,location,topic,software,workload,metric,value,unit,power,mode,settings
+ziskind,02:58,storage,unknown,Internal 4.5 GB file,copy,10.4,GB/s,unknown,unknown,copy between folders; cache and cloning unknown
+ziskind,03:23,storage,unknown,WebKit source,copy,306,MB/s,unknown,unknown,internal 43 GB tree with over 500k files
+ziskind,07:41,cpu,Python unknown,Mandelbrot,time,11.7,s,unknown,unknown,16000 pixels as spoken; all cores via multiprocessing
+ziskind,08:47,build,XcodeBenchmark unknown,Mixed language build,time,85,s,unknown,unknown,70+ pods; revision unknown
+ziskind,10:06,build,WebKit unknown,WebKit,time,15.3,min,unknown,unknown,clean release build
+ziskind,11:12,build,TypeScript unknown,253-package monorepo,time,42,s,unknown,unknown,cold non-batch build; over 5000 files
+ziskind,13:16,memory,STREAM unknown,Triad,bandwidth,350,GB/s,unknown,unknown,array size and threading unknown
+ziskind,14:31,ai,MLX unknown,Gemma 4 E4B,decode,87,tok/s,unknown,unknown,8.2 GB model; context unknown
+ziskind,15:39,ai,unknown,Qwen3.5-27B,decode,25.1,tok/s,unknown,unknown,4-bit 15 GB; context unknown
+ziskind,16:08,ai,unknown,Qwen3.5-122B,decode,23,tok/s,unknown,unknown,MoE 65 GB; context unknown
+fits,01:15,ai,llama.cpp b13041,Qwen4-35B-A3B,decode,87.4,tok/s,unknown,unknown,code without draft; quant unknown
+fits,02:55,ai,llama.cpp b13041,Qwen4-35B-A3B,decode,125.5,tok/s,unknown,unknown,code with two draft tokens; quant and MTP revision unknown
+fits,04:37,ai,MLX unreleased,Qwen4-35B-A3B,ttft,35.2,s,unknown,unknown,100K-token document; cache unknown
+gregory,description,ai,Splash unknown,Qwen4-35B-A3B,decode,318,tok/s,unknown,unknown,4-bit pricing page; draft details unknown
+gregory,description,ai,llama.cpp unknown,Qwen4-35B-A3B,decode,153,tok/s,unknown,unknown,December 7 MTP enabled; coding
+cg,06:25,ai,MLX unknown,Qwen3.6-35B-A3B,decode,139.7,tok/s,unknown,unknown,4-bit; ÆtheReel 0.16.0
+cg,06:25,ai,MLX unknown,Qwen3.6-35B-A3B,prefill,5109,tok/s,unknown,unknown,4-bit 4K prompt; ÆtheReel 0.16.0
+cg,06:25,ai,llama.cpp Metal unknown,Qwen3.6-35B-A3B,decode,125.1,tok/s,unknown,unknown,4-bit; ÆtheReel 0.16.0
+cg,06:25,ai,llama.cpp Metal unknown,Qwen3.6-35B-A3B,prefill,3014,tok/s,unknown,unknown,4-bit 4K prompt; ÆtheReel 0.16.0
+cg,00:34,video,mlx-serve unknown,MiniMax-H3,energy_min,34,Wh,unknown,unknown,10 clips at 1312x736 24 fps 10s with audio; FL2VA 4-bit 13 steps Spectrum 0.5; meter scope unclear
+cg,00:34,video,mlx-serve unknown,MiniMax-H3,energy_max,44,Wh,unknown,unknown,10 clips at 1312x736 24 fps 10s with audio; FL2VA 4-bit 13 steps Spectrum 0.5; meter scope unclear
+zollo,10:04,video,unknown,4K movie,export,179,s,unknown,unknown,12m38s input; export segmentation enabled
+tweakers,Accutest,battery,browser unknown,Automated browsing,runtime,1048,min,battery,unknown,180 nits 100 Wh nominal until empty; browsing test 2013
+tweakers,Cyberpunk table,games,Cyberpunk 2077 unknown,Cyberpunk 2077,fps,29.7,fps,unknown,unknown,3456x2160 Ultra without RT before MetalFX
+tweakers,Cyberpunk table,games,Cyberpunk 2077 unknown,Cyberpunk 2077,fps,14.2,fps,unknown,unknown,3456x2160 Ultra with RT before MetalFX
+tweakers,paragraph below Cyberpunk table,games,Cyberpunk 2077 unknown,Cyberpunk 2077,fps,63,fps,unknown,unknown,MetalFX Performance; RT and render scale unclear
+tweakers,paragraph below Cyberpunk table,games,Cyberpunk 2077 unknown,Cyberpunk 2077,generated_fps,103,fps,unknown,unknown,MetalFX Performance with frame generation; RT unclear
+tweakers,Pharaoh table,games,Total War Pharaoh unknown,Total War Pharaoh,fps,64.6,fps,unknown,unknown,1920x1080 Medium; no vsync or limit
+tweakers,Pharaoh table,games,Total War Pharaoh unknown,Total War Pharaoh,fps,55.9,fps,unknown,unknown,1920x1080 Ultra; no vsync or limit
+tweakers,Pharaoh table,games,Total War Pharaoh unknown,Total War Pharaoh,fps,63.0,fps,unknown,unknown,2560x1440 Medium; no vsync or limit
+tweakers,Pharaoh table,games,Total War Pharaoh unknown,Total War Pharaoh,fps,55.0,fps,unknown,unknown,2560x1440 Ultra; no vsync or limit
+tweakers,Geekbench 6,cpu,Geekbench 6,CPU,single,4315,points,unknown,unknown,test average
+tweakers,Geekbench 6,cpu,Geekbench 6,CPU,multi,29300,points,unknown,unknown,test average
+tweakers,Cinebench 24,cpu,Cinebench 24,CPU,single,201,points,unknown,unknown,test average
+tweakers,Cinebench 24,cpu,Cinebench 24,CPU,multi,2175,points,unknown,unknown,test average
+tweakers,DaVinci Resolve,video,PugetBench 1.x,Resolve,score,12341,points,unknown,unknown,Basic
+tweakers,DaVinci Resolve,video,PugetBench 1.x,Resolve,score,12927,points,unknown,unknown,Standard
+tweakers,DaVinci Resolve,video,PugetBench 1.x,Resolve,score,10673,points,unknown,unknown,Extended
+tweakers,Razendsnelle ssd,storage,Magic Disk Benchmark unknown,Sequential SSD,read,18.4,GB/s,unknown,unknown,block size unknown
+tweakers,Razendsnelle ssd,storage,Magic Disk Benchmark unknown,Sequential SSD,write,9.3,GB/s,unknown,unknown,block size unknown
+tweakers,Nieuwe AI-tests,ai,llama.cpp unknown,Qwen3.5-9B,decode,65,tok/s,unknown,unknown,Q4_K_M empty context
+tweakers,Nieuwe AI-tests,ai,llama.cpp unknown,Qwen3-Coder-Next,decode,60,tok/s,unknown,unknown,Q8_0 82.2 GB starting rate
+tweakers,Nieuwe AI-tests,ai,llama.cpp unknown,Qwen3-Coder-Next,decode,37,tok/s,unknown,unknown,Q8_0 82.2 GB at 90000 tokens
+verge,benchmark table,cpu,Geekbench 6,CPU,single,4330,points,unknown,unknown,defaults unknown
+verge,benchmark table,cpu,Geekbench 6,CPU,multi,29143,points,unknown,unknown,defaults unknown
+verge,benchmark table,gpu,Geekbench 6,GPU,score,145613,points,unknown,unknown,OpenCL
+verge,benchmark table,gpu,Geekbench 6,GPU,score,227435,points,unknown,unknown,Metal
+verge,benchmark table,cpu,Cinebench 2026,CPU,single,734,points,unknown,unknown,defaults unknown
+verge,benchmark table,cpu,Cinebench 2026,CPU,multi,8952,points,unknown,unknown,defaults unknown
+verge,benchmark table,video,PugetBench 2.0.0+,Premiere Pro,score,154829,points,unknown,unknown,profile unknown
+verge,benchmark table,video,PugetBench 2.0.0+,Resolve,score,124942,points,unknown,unknown,profile unknown
+verge,benchmark table,video,Premiere unknown,4K project,export,70,s,unknown,unknown,source project and encoder unknown
+verge,benchmark table,render,Blender unknown,Classroom,time,15,s,unknown,unknown,renderer and scene revision unknown
+verge,benchmark table,storage,unknown,Sequential SSD,read,13638.91,MB/s,unknown,unknown,sustained read
+verge,benchmark table,storage,unknown,Sequential SSD,write,17814.19,MB/s,unknown,unknown,sustained write
+llama,Mar 31 reply,ai,llama.cpp 1550 8e672ef,Llama 7B,prefill,1032.18,tok/s,unknown,unknown,F16 Metal ngl99 pp512 ±1.34
+llama,Mar 31 reply,ai,llama.cpp 1550 8e672ef,Llama 7B,decode,38.06,tok/s,unknown,unknown,F16 Metal ngl99 tg128 ±0.04
+llama,Mar 31 reply,ai,llama.cpp 1550 8e672ef,Llama 7B,prefill,1054.83,tok/s,unknown,unknown,Q8_0 Metal ngl99 pp512 ±0.70
+llama,Mar 31 reply,ai,llama.cpp 1550 8e672ef,Llama 7B,decode,65.11,tok/s,unknown,unknown,Q8_0 Metal ngl99 tg128 ±0.07
+llama,Mar 31 reply,ai,llama.cpp 1550 8e672ef,Llama 7B,prefill,990.53,tok/s,unknown,unknown,Q4_0 Metal ngl99 pp512 ±0.44
+llama,Mar 31 reply,ai,llama.cpp 1550 8e672ef,Llama 7B,decode,104.03,tok/s,unknown,unknown,Q4_0 Metal ngl99 tg128 ±0.09
+isochron,Which Qwen4 build,ai,mlx-lm 9e1accb,Qwen4-35B-A3B,decode,80,tok/s,unknown,unknown,mlx-community 4bit-text; mlx_lm.generate 600 tokens once
+isochron,Which Qwen4 build,ai,mlx-lm 9e1accb,Qwen4-35B-A3B,peak_memory,31.5,GB,unknown,unknown,mlx-community 4bit-text; mlx_lm.generate 600 tokens once
+isochron,README and bench.py,ai,mlx-lm 9e1accb,Qwen4-35B-A3B,first_delta,0.9,s,unknown,unknown,6bit server; includes reasoning; T=0 cap600; Kimi loaded too
+isochron,README and bench.py,ai,mlx-lm 9e1accb,Qwen4-35B-A3B,stream_rate,60,chunks/s,unknown,unknown,6bit server; SSE deltas including reasoning; T=0 cap600; Kimi loaded too
+kapitsa,old against new,ai,Kapitsa 39f20c8,Qwen3.6-35B-A3B,prefill,6539,tok/s,AC,high,4-bit KFlash 4K median of 3; 120s gaps
+kapitsa,old against new,ai,Kapitsa 39f20c8,Qwen3.6-35B-A3B,prefill,6046,tok/s,AC,high,4-bit KFlash 16K median of 3; 120s gaps
+kapitsa,old against new,ai,Kapitsa 39f20c8,Qwen3.6-35B-A3B,decode,351,tok/s,AC,high,4-bit KFlash 512 coding T=0.6 median of 3; range 326.1-353.3
+kapitsa,old against new,ai,Kapitsa 39f20c8,Qwen3.6-35B-A3B,decode,368.5,tok/s,AC,high,4-bit KFlash 512 coding greedy median of 3; range 368.4-375.1
+kapitsa,old against new,ai,Kapitsa 39f20c8,Qwen3.6-35B-A3B,cached_ttft,0.04,s,AC,high,4-bit KFlash 4K follow-up
+kapitsa,old against new,ai,Kapitsa 39f20c8,Qwen3.6-35B-A3B,cached_ttft,0.05,s,AC,high,4-bit KFlash 16K follow-up
+panel,Qwen3.6 rows,ai,Splash 1.4.0,Qwen3.6-35B-A3B,prefill,6386,tok/s,AC,unknown,4-bit DFlash2 4K; session downloads
+panel,Qwen3.6 rows,ai,Splash 1.4.0,Qwen3.6-35B-A3B,prefill,5607,tok/s,AC,unknown,4-bit DFlash2 16K; session downloads
+panel,Qwen3.6 rows,ai,Splash 1.4.0,Qwen3.6-35B-A3B,decode,281.5,tok/s,AC,unknown,4-bit DFlash2 512 coding T=0.6 range 262.8-318.8; session downloads
+panel,Qwen3.6 rows,ai,Splash 1.4.0,Qwen3.6-35B-A3B,cached_ttft,0.07,s,AC,unknown,4-bit DFlash2 4K follow-up; session downloads
+splash,1.0 table,ai,Splash 1.0,Qwen3.6-35B-A3B,decode,210,tok/s,unknown,unknown,selected short SPEED-Bench code HTTP reasoning cap1024
+splash,1.0 table,ai,Splash 1.0,Qwen3.6-35B-A3B,aggregate_decode,357,tok/s,unknown,unknown,4 concurrent short SPEED-Bench code HTTP reasoning cap1024
+splash,1.0 table,ai,Splash 1.0,Qwen3.6-35B-A3B,prefill,2011,tok/s,unknown,unknown,32K SPEED-Bench code HTTP reasoning cap1024
+splash,1.0 table,ai,Splash 1.0,Qwen3.6-35B-A3B,cached_ttft,0.123,s,unknown,unknown,32K replay SPEED-Bench code HTTP reasoning cap1024
+notebook,Power consumption,battery,unknown,Idle,power,5.68,W,unknown,high,internal panel 150 nits; source measurement method differs from battery discharge
+notebook,Power consumption,games,Cyberpunk 2077 unknown,Cyberpunk 2077,power,128.9,W,unknown,high,1920x1080 Ultra FSR off 150 nits
+notebook,Gaming,games,Cyberpunk 2077 unknown,Cyberpunk 2077,fps,102.8,fps,unknown,high,1920x1080 Ultra FSR off
+notebook,Gaming,games,Cyberpunk 2077 unknown,Cyberpunk 2077,fps,63.1,fps,unknown,high,2560x1440 Ultra FSR off
