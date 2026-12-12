@@ -38,6 +38,13 @@ every frame. Review caught a clipped crest at frame 74. Reducing the jump by eig
 cleared it. The two contact sheets cover the complete film in reading order. The test decodes the
 frame payloads and compares them against the animation and digest list.
 
+**Measured in the ARM Linux VM, December 11.** [Job 115's display test](../../virtualization/jobs/115-eyelinux/plymouth/)
+ran the staged script with the installed Plymouth 26.134.222-3 Script plugin on a 1600 × 900 RAM
+display. It matched all 108 ordered poses across 114 PNGs in 118 draw calls, held the final pose,
+drew synthetic password and question prompts, and cleared each. Consecutive identical pictures
+count as one pose. A pose that returns after a wink counts again, explaining the difference from
+105 unique pictures. All 114 PNGs in the guest-built package matched the Mac PNGs byte for byte.
+
 ## After the display manager
 
 Plymouth has to release the display before Hyprland can draw. Waiting in Plymouth for a running
@@ -64,8 +71,8 @@ arguments verbatim in `stage2_for`. Its quiet variant only suppresses Aura outpu
 Nothing here runs a boot updater, changes the theme selection, writes EFI files or replaces
 Omarchy's defaults.
 
-1. In the VM, test the staged theme with Plymouth's script plugin, including a question and a
-   password, an interrupted start and a change of display size. Verify the font in the image.
+1. Before a hardware trial, test an interrupted start and a change of display size in the VM.
+   Verify prompt fonts and keyboard input with the actual startup image.
    Playback advances every second refresh callback. The [Plymouth script API](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
    documents up to 50 callbacks per second. Wall time can vary.
 2. For a separately approved trial, prepare an isolated candidate in the existing v10 **one-time**
@@ -79,8 +86,8 @@ Omarchy's defaults.
    Check for flashes, missed prompts, blocked input, boot delays and logs on the display.
    A failed trial stays unpromoted. Confirm automatic fallback with the owner.
 
-**Unknown.** This is rendered and staged offline. Plymouth execution, actual refresh rate,
-early boot silence and a seamless handoff through SDDM into Hyprland need native evidence.
+**Unknown on v10.** Actual refresh rate, early boot silence and a seamless handoff through
+SDDM into Hyprland still need native evidence. The VM never took over a real display.
 
 ## Living themes
 
@@ -140,7 +147,15 @@ generator never selects a theme or overwrites an existing directory.
 **Measured on macOS.** The supplied Swift encoder produced a 458,048-byte MP4 at 960 × 600
 and 12 fps. The verifier decoded 73 samples, checked that motion was present and matched the
 first and last RGB buffers byte for byte. The clip lasts 6.083 s. These results use the
-procedural sample. Model inference and FFmpeg export still need a run on Linux.
+procedural sample.
+
+**Measured in the ARM Linux VM, December 11.** Job 115 extracted the built `eyelinux-scene`
+package to a temporary directory and ran its Python entry point as an unprivileged user.
+With FFmpeg 9.0.2 and libx264, Observatory produced a 231,748-byte MP4 with 73 frames. Passing
+that movie back through the local video adapter produced a 264,357-byte MP4 with 97 frames.
+Both runs used 960 × 600 at 12 fps. The decoder verified movement, frame count and byte-identical
+first and last RGB frames in each clip. These sizes depend on the encoder. Neither run exercised
+Wan model inference or measured the native decoder's power draw.
 
 **Unknown on v10.** The older installed Omarchy development build may show only the PNG. No update
 is needed for the static fallback. Verify unplug, animation toggle, lock and power use under that

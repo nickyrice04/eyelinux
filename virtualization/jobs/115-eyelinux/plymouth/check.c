@@ -1,0 +1,153 @@
+/* SPDX-License-Identifier: MIT
+ * A headless unit test for Plymouth's installed Script plugin, not a boot.
+ * The test executable supplies the pixel-display boundary. Script evaluation,
+ * PNG loading, the event loop, drawing and the pixel buffer are Plymouth's.
+ */
+#include <dlfcn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ply-boot-splash-plugin.h>
+#include <ply-image.h>
+
+enum { W=1600, H=900, FW=960, FH=464, FRAMES=114 };
+typedef ply_boot_splash_plugin_interface_t *(*plugin_entry)(void);
+static ply_boot_splash_plugin_interface_t *api;
+static ply_boot_splash_plugin_t *splash;
+static ply_pixel_buffer_t *canvas;
+static ply_pixel_display_draw_handler_t paint;
+static void *paint_data;
+static uint64_t expected[FRAMES];
+static unsigned matched, count, draws, phase, polls;
+
+/* This opaque handle is only passed back to our display functions. */
+static struct _ply_pixel_display { int unused; } display;
+
+unsigned long ply_pixel_display_get_width(ply_pixel_display_t *d) { (void)d; return W; }
+unsigned long ply_pixel_display_get_height(ply_pixel_display_t *d) { (void)d; return H; }
+int ply_pixel_display_get_device_scale(ply_pixel_display_t *d) { (void)d; return 1; }
+void ply_pixel_display_pause_updates(ply_pixel_display_t *d) { (void)d; }
+void ply_pixel_display_unpause_updates(ply_pixel_display_t *d) { (void)d; }
+
+void ply_pixel_display_set_draw_handler(ply_pixel_display_t *d,
+                                        ply_pixel_display_draw_handler_t fn, void *data) {
+    (void)d;
+    paint = fn;
+    paint_data = data;
+}
+
+/* Compare the entire centred rectangle, ignoring the destination alpha. */
+static uint64_t fingerprint(const uint32_t *p, int stride) {
+    uint64_t v = UINT64_C(14695981039346656037);
+    for (int y=0; y<FH; ++y) {
+        for (int x=0; x<FW; ++x)
+            v = (v ^ (p[y*stride+x] & 0xffffff)) * UINT64_C(1099511628211);
+    }
+    return v;
+}
+
+static uint64_t current(void) {
+    return fingerprint(ply_pixel_buffer_get_argb32_data(canvas) + W*((H-FH)/2)+(W-FW)/2, W);
+}
+
+void ply_pixel_display_draw_area(ply_pixel_display_t *d, int x, int y, int w, int h) {
+    if (!paint || w <= 0 || h <= 0) return;
+    paint(paint_data,canvas,x,y,w,h,d);
+    draws++;
+    if (matched < count && current() == expected[matched]) matched++;
+}
+
+static void reference(const char *theme) {
+    for (int i=0;i<FRAMES;i++) {
+        char path[4096];
+        int size = snprintf(path,sizeof path,"%s/frame-%d.png",theme,i);
+        if (size<=0 || size >= (int)sizeof path) exit(2);
+        ply_image_t *image = ply_image_new(path);
+        if (!image || !ply_image_load(image) || ply_image_get_width(image)!=FW ||
+            ply_image_get_height(image)!=FH) {
+            fprintf(stderr,"cannot decode reference frame %d\n",i);
+            exit(2);
+        }
+        uint64_t value = fingerprint(ply_image_get_data(image),FW);
+        if (!count || value!=expected[count-1]) expected[count++] = value;
+        ply_image_free(image);
+    }
+    /* The initial black canvas can be drawn before the first script refresh. */
+    if (count<90 || current()!=expected[0]) exit(2);
+    matched = 1;
+}
+
+static bool has_prompt(void) {
+    const uint32_t *pixels = ply_pixel_buffer_get_argb32_data(canvas);
+    for (int i=W*((H+FH)/2); i<W*H; ++i)
+        if (pixels[i] & 0xffffff) return true;
+    return false;
+}
+
+static void inspect_canvas(void *unused, ply_event_loop_t *loop) {
+    (void)unused;
+    bool final = current()==expected[count-1];
+    bool prompt = has_prompt();
+    if (++polls > 55 || (phase && !final)) goto fail;
+    switch (phase) {
+        case 0:
+            if (matched==count && final && !prompt) phase++;
+            break;
+        case 1: /* The last frame survived another 200 ms of real callbacks. */
+            if (!api->display_password || !api->display_question || !api->display_normal) goto fail;
+            api->display_password(splash,"Test",3);
+            phase++;
+            break;
+        case 2:
+            if (!prompt) goto fail;
+            api->display_normal(splash);
+            phase++;
+            break;
+        case 3:
+            if (prompt) goto fail;
+            api->display_question(splash,"Test","OK");
+            phase++;
+            break;
+        case 4:
+            if (!prompt) goto fail;
+            api->display_normal(splash);
+            phase++;
+            break;
+        case 5:
+            if (prompt) goto fail;
+            printf("Plymouth script passed: %u/%u ordered poses from %d PNGs, %u draws, hold, password, question, clear\n",
+                   matched,count,FRAMES,draws);
+            ply_event_loop_exit(loop,0);
+            return;
+    }
+    ply_event_loop_watch_for_timeout(loop,0.2,inspect_canvas,NULL);
+    return;
+fail:
+    fprintf(stderr,"Plymouth script failed phase=%u matched=%u/%u draws=%u final=%d prompt=%d\n",
+            phase,matched,count,draws,final,prompt);
+    ply_event_loop_exit(loop,1);
+}
+
+int main(int argc, char **argv) {
+    if (argc!=3) return 2;
+    void *module = dlopen("/usr/lib/plymouth/script.so",RTLD_NOW | RTLD_LOCAL);
+    if (!module) { fprintf(stderr,"%s\n",dlerror()); return 2; }
+    plugin_entry entry = (plugin_entry)dlsym(module,"ply_boot_splash_plugin_get_interface");
+    if (!entry || !(api=entry())) return 2;
+    ply_event_loop_t *loop = ply_event_loop_get_default();
+    ply_key_file_t *key = ply_key_file_new(argv[1]);
+    if (!key || !ply_key_file_load(key)) return 2;
+    canvas = ply_pixel_buffer_new(W,H);
+    if (!canvas) return 2;
+    reference(argv[2]);
+    splash = api->create_plugin(key);
+    if (!splash) return 2;
+    api->add_pixel_display(splash,&display);
+    ply_buffer_t *boot = ply_buffer_new();
+    if (!api->show_splash_screen(splash,loop,boot,PLY_BOOT_SPLASH_MODE_BOOT_UP)) {
+        fprintf(stderr,"Plymouth declined to show the script theme\n");
+        return 1;
+    }
+    ply_event_loop_watch_for_timeout(loop,0.2,inspect_canvas,NULL);
+    return ply_event_loop_run(loop);
+}
