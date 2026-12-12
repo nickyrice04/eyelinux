@@ -14,11 +14,14 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 480, 270
-DEFAULT_FILM = "iris"
+DEFAULT_FILM = "focus"
 SESSION = Path("usr/share/eyelinux/iris")
 ZOOM = 40
 LAP_PERCENT = 40
 FILMS = {
+    "focus": ("focus.c", 201, "Focus",
+              "A pixel eye fills with a violet galaxy. Tiny Seymour vaults over the "
+              "letters of eyelinux to dot the i. The camera enters the black pupil."),
     "iris": ("iris.c", 181, "Iris",
              "A white outline fills with a galaxy. Two eyes blink in the lowercase e’s "
              "of eyelinux. The right pupil opens onto a simulated Omarchy desktop."),
@@ -80,7 +83,7 @@ def backdrop(w, h):
         yield b"".join(row[x:x+3] for x in xs)
 
 
-def render(exe, out, scale, count, preview, iris, desktop):
+def render(exe, out, scale, count, preview, film, desktop):
     """Yield boot frames, then optional composites. Keep the live zoom separate."""
     w, h = WIDTH*scale, HEIGHT*scale
     with subprocess.Popen([exe, str(scale), "--png-rows"], stdout=subprocess.PIPE) as process:
@@ -90,7 +93,7 @@ def render(exe, out, scale, count, preview, iris, desktop):
             yield rgb, process.stdout.read((3*w+1)*h)
         if process.stdout.read(1) or process.wait():
             raise ValueError("unexpected boot frame count or encoder failure")
-    if not iris:
+    if film not in ("iris","focus"):
         return
     sprites = out/SESSION
     sprites.mkdir(parents=True)
@@ -101,7 +104,7 @@ def render(exe, out, scale, count, preview, iris, desktop):
                 if desktop.stat().st_size != w*h*3:
                     raise ValueError(f"expected a {w} × {h} RGB24 desktop")
                 data.write(desktop.read_bytes())
-            else:
+            elif film=="iris":
                 data.writelines(backdrop(w,h))
             data.seek(0)
         flag = "--screening" if preview else "--session"
@@ -115,6 +118,8 @@ def render(exe, out, scale, count, preview, iris, desktop):
                 if preview:
                     pixels = process.stdout.read(3*w*h)
                     filtered = process.stdout.read((3*w+1)*h)
+                    if film=="focus" and bool(pixels.strip(b"\0"))!=(step<ZOOM):
+                        raise ValueError(f"unexpected blank or incomplete pupil at {step}")
                     if step:
                         yield pixels, filtered
                     elif pixels!=rgb:
@@ -125,11 +130,11 @@ def render(exe, out, scale, count, preview, iris, desktop):
 
 def build(out, scale=2, preview=True, film=DEFAULT_FILM, desktop=None):
     source, count, title, description = FILMS[film]
-    iris = film=="iris"
-    if desktop and not (iris and preview):
+    zoom = film in ("iris","focus")
+    if desktop and not (film=="iris" and preview):
         raise ValueError("a sample desktop is only used for Iris previews")
-    lap = 65 if iris or film=="firstlight" else 0
-    total = count + (ZOOM if iris and preview else 0)
+    lap = 65 if zoom or film=="firstlight" else 0
+    total = count + (ZOOM if zoom and preview else 0)
     w, h = WIDTH*scale, HEIGHT*scale
 
     def stage(name, hold=None):
@@ -139,7 +144,7 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM, desktop=None):
             text.replace("@TITLE@", title).replace("@ALT@", description)
             .replace("@LAST@", str((total if page else count)-1))
             .replace("@BOOT_LAST@", str(count-1))
-            .replace("@LAST_DIR@", "session" if iris else THEME.as_posix())
+            .replace("@LAST_DIR@", "session" if zoom else THEME.as_posix())
             .replace("@HOLD@", str(hold))
             .replace("@LAP@", str(lap)).replace("@PERCENT@", str(LAP_PERCENT))
             .replace("@FRACTION@", f"{LAP_PERCENT / 100:.2f}")
@@ -160,7 +165,7 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM, desktop=None):
                         "-o", exe, "-lm"], check=True, env={**os.environ, "TMPDIR": str(Path(temp).resolve())})
         if preview:
             movie = bytearray(header(w,h) + chunk(b"acTL",struct.pack(">II",total,0)))
-        stream = render(exe,out,scale,count,preview,iris,desktop)
+        stream = render(exe,out,scale,count,preview,film,desktop)
         for i,(rgb,rows) in enumerate(stream):
             if len(rows)!=(w*3+1)*h or rows[::w*3+1]!=bytes([4])*h:
                 raise ValueError(f"bad filtered rows at frame {i}")
@@ -201,7 +206,7 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM, desktop=None):
         stage("preview.html")
         if lap:
             stage("rehearse.html", hold)
-    return {"film":film, "frames":count, "session_frames":ZOOM+1 if iris else 0, "unique":len(hashes), "size":[w,h],
+    return {"film":film, "frames":count, "session_frames":ZOOM+1 if zoom else 0, "unique":len(hashes), "size":[w,h],
             "theme_bytes":sum(p.stat().st_size for p in theme.iterdir())}
 
 

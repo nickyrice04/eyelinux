@@ -14,16 +14,25 @@ let input = URL(fileURLWithPath: argv[1], isDirectory: true)
 let output = URL(fileURLWithPath: argv[2])
 let width = 1920, height = 1080, fps: Int32 = 25
 enum Failure: Error { case input, output, timedOut, decode(Int), mismatch }
-// Passing a preview build lets the screening continue into the desktop.
+// Passing a preview build lets the screening continue through the zoom.
 // A directory of boot frames alone still works for the earlier films.
 let theme = input.appendingPathComponent("usr/share/plymouth/themes/eyelinux")
 let boot = FileManager.default.fileExists(atPath: theme.path) ? theme : input
 let session = input.appendingPathComponent("session")
 let bootCount = try FileManager.default.contentsOfDirectory(atPath: boot.path)
     .filter { $0.hasPrefix("frame-") && $0.hasSuffix(".png") }.count
-let frames = bootCount == 181 ? bootCount + 40 : bootCount
-guard [126, 156, 201, 216, 221].contains(frames) else { throw Failure.input }
-let count = frames + (frames == 126 ? 20 : 25)
+// Focus and First Light both have 201 boot frames. Focus needs a full
+// session sequence even though its last picture is completely black.
+let descriptor = try? String(contentsOf: boot.appendingPathComponent("eyelinux.plymouth"), encoding: .utf8)
+let focus = descriptor?.split(whereSeparator: \.isNewline).contains("Description=Focus") == true
+guard [126, 156, 181, 201, 216].contains(bootCount), !focus || bootCount == 201 else { throw Failure.input }
+let frames = bootCount + (focus || bootCount == 181 ? 40 : 0)
+for i in bootCount..<frames {
+    guard FileManager.default.fileExists(atPath: session.appendingPathComponent("frame-\(i).png").path)
+    else { throw Failure.input }
+}
+let count = frames + (focus ? 10 : frames == 126 ? 20 : 25)
+let referenceIndex = focus ? bootCount-1 : frames-1
 guard !FileManager.default.fileExists(atPath: output.path) else { throw Failure.output }
 let settings: [String: Any] = [
     AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
@@ -106,7 +115,13 @@ func luma(_ frame: CVPixelBuffer) throws -> [Int] {
                                     space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:bitmap)
             context?.draw(image,in:CGRect(x:0,y:0,width:width,height:height))
             CVPixelBufferUnlockBaseAddress(frame,[])
-            if i == frames-1 { hold = try luma(frame) }
+            if i == referenceIndex {
+                hold = try luma(frame)
+                guard hold.filter({ $0 > 40 }).count > 100 else { throw Failure.mismatch }
+            }
+            if focus && i == frames-1 {
+                guard try luma(frame).allSatisfy({ $0 == 0 }) else { throw Failure.mismatch }
+            }
             guard context != nil, adaptor.append(frame,withPresentationTime:CMTime(value:Int64(i),timescale:fps))
             else { throw writer.error ?? Failure.output }
         }
@@ -145,9 +160,9 @@ func verify(hold: [Int]) async throws {
         guard let sample = nextFrame(source), let frame = sample.imageBuffer,
               sample.presentationTimeStamp == time, CVPixelBufferGetWidth(frame) == width,
               CVPixelBufferGetHeight(frame) == height else { throw Failure.decode(#line) }
-        if i == 0 {
+        if i == 0 || (focus && i >= frames-1) {
             guard try luma(frame).allSatisfy({ $0 < 8 }) else { throw Failure.mismatch }
-        } else if i == count-1 {
+        } else if i == (focus ? referenceIndex : count-1) {
             // Allow modest H.264 losses while rejecting a missing or unrelated frame.
             let decoded = try luma(frame)
             var error = 0, signal = 0

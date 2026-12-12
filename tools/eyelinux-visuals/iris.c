@@ -7,31 +7,12 @@ enum { N=181 };
 static int session(int preview);
 #include "outline.h"
 
-/* The e is also the eyelid. All distances here are in type units. The
- * counter keeps a fine black border between the eye and the letter. */
+#include "counter.h"
+
 static const float em=2.16f, baseline=197.0f;
 static const float left=7.05f, right=38.07f, middle=55.28f;
-static const float pupilX=.80f, pupilY=-.35f, radius=2.19f;
+static const float pupilX=.80f, pupilY=-.35f;
 static float opening,look,zoom,eyeX,eyeY;
-
-static unsigned letter_e(float x,float y,float light) {
-    float b=y-2.96f;
-    if(sq(x/7.06f)+sq(b/7.89f)>1) return 0;
-    if(b>-.86f) {
-        // Lower bowl and crossbar stay fixed through the blink.
-        if(b>.80f && ((sq(x/5.06f)+sq(b/6.01f)<1) ||
-            (x>0 && b<3.4f+.05f*x))) return 0;
-    } else if(sq(x/5.18f)+sq(b/6.16f)<1) {
-        float floor=1.55f;
-        float top=2.96f-5.52f*sqrtf(fmaxf(0,1-sq(x/4.59f)));
-        if(y>=floor || y<mix(floor,top,opening)) return 0;
-        float dx=x-look,dy=y-pupilY;
-        // Single, upper-right catchlight in a solid black pupil.
-        if(dx*dx+dy*dy<radius*radius && sq(dx-.86f)+sq(dy+.87f)>sq(.68f*ease(zoom,24,11)))
-            return 0;
-    }
-    return pack(mul(white,light));
-}
 
 static void title(float frame) {
     if(frame<=103) return;
@@ -50,8 +31,8 @@ static void title(float frame) {
         for(int i=i0;i<i1;i++) {
             float x=((i+.5f)/scale-x0)/units;
             unsigned col;
-            if(x<14.5f) col=letter_e(x-left,y,light);
-            else if(x>30.6f && x<45.5f) col=letter_e(x-right,y,light);
+            if(x<14.5f) col=counter(x-left,y,light,opening,look,zoom);
+            else if(x>30.6f && x<45.5f) col=counter(x-right,y,light,opening,look,zoom);
             else col=ink(x,y+9.79f)?pack(mul(white,light)):0;
             if(col) scene[j*width+i]=col;
         }

@@ -2,7 +2,7 @@
 # Build from a source-only staging directory assembled by job 115.
 pkgname=eyelinux-lab
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 arch=(aarch64)
 pkgdesc='J716c measurements, offline splash, ALS trial and optional update guard'
 license=(MIT)
@@ -17,7 +17,7 @@ package() {
     install -Dm644 "$startdir"/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     cp -r "$startdir/theme/usr/share/plymouth" "$pkgdir/usr/share/"
     # Only Quickshell uses these images. Keep them out of the initramfs theme.
-    if grep -qx 'Description=Iris' "$startdir/theme/usr/share/plymouth/themes/eyelinux/eyelinux.plymouth"; then
+    if grep -Eqx 'Description=(Focus|Iris)' "$startdir/theme/usr/share/plymouth/themes/eyelinux/eyelinux.plymouth"; then
         install -Dm644 "$startdir/theme/usr/share/eyelinux/iris"/zoom-{0..40}.png \
             -t "$pkgdir/usr/share/eyelinux/iris"
     fi

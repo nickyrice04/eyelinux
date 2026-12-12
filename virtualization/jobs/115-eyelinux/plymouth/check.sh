@@ -16,7 +16,7 @@ cd "$scratch"
 exercise() {
     local film=$1 staged=$2 descriptor="$scratch/$1.plymouth"
     local -a full=(full)
-    if [[ "$film" == iris ]]; then
+    if [[ "$film" == focus || "$film" == iris ]]; then
         full+=("${staged%/plymouth/themes/eyelinux}/eyelinux/iris")
     fi
     # Resolve both theme paths against the staged files, leaving the original alone.
@@ -26,6 +26,7 @@ import sys
 film = sys.argv[1]
 theme, out = map(Path,sys.argv[2:])
 title, last = {
+    "focus": ("Focus",200),
     "iris": ("Iris",180), "firstlight": ("First Light",200),
     "nocturne": ("Nocturne",125), "stargazer": ("Stargazer",155),
     "parallax": ("Parallax",125), "waddle": ("One Small Step",215)
@@ -41,23 +42,23 @@ if (theme/"hold.png").read_bytes() != (theme/f"frame-{last}.png").read_bytes():
 if any(theme.rglob("zoom-*.png")):
     raise SystemExit("the session zoom must stay outside the Plymouth theme")
 session = theme.parents[2]/"eyelinux"/"iris"
-if film == "iris":
+if film in ("focus","iris"):
     images = list(session.iterdir())
     if {item.name for item in images} != {f"zoom-{i}.png" for i in range(41)}:
-        raise SystemExit("wrong Iris session files")
+        raise SystemExit(f"wrong {title} session files")
     for item in images:
         with item.open("rb") as source:
             header = source.read(26)
         if header[:8] != b"\x89PNG\r\n\x1a\n" or header[24:26] != bytes((8,6)):
             raise SystemExit(f"expected an 8-bit RGBA PNG at {item}")
 elif session.exists():
-    raise SystemExit("unexpected Iris zoom for a different film")
+    raise SystemExit(f"unexpected session zoom for {title}")
 out.write_text(text.replace(base,str(theme)))
 PY
     if [[ "$film" == "$primary" ]]; then
         runuser -u nobody -- env HOME="$scratch" timeout 15 ./check "$descriptor" "$staged" "$film" interrupt
     fi
-    if [[ "$film" == iris || "$film" == firstlight ]]; then
+    if [[ "$film" == focus || "$film" == iris || "$film" == firstlight ]]; then
         runuser -u nobody -- env HOME="$scratch" timeout 15 ./check "$descriptor" "$staged" "$film" trace
     fi
     runuser -u nobody -- env HOME="$scratch" timeout 30 ./check "$descriptor" "$staged" "$film" "${full[@]}"
@@ -81,8 +82,10 @@ PYTHON
     fi
 }
 
-primary=iris
-if grep -qx 'Description=First Light' "$theme/eyelinux.plymouth"; then
+primary=focus
+if grep -qx 'Description=Iris' "$theme/eyelinux.plymouth"; then
+    primary=iris
+elif grep -qx 'Description=First Light' "$theme/eyelinux.plymouth"; then
     primary=firstlight
 elif grep -qx 'Description=Nocturne' "$theme/eyelinux.plymouth"; then
     primary=nocturne
@@ -96,8 +99,8 @@ fi
 exercise "$primary" "$theme"
 # Each alternate uses private scratch. Only the selected film enters the package.
 install -d -m 755 "$scratch/source"
-install -m 644 "${builder%/*}"/{build.py,eyes.c,parallax.c,stargazer.c,nocturne.c,firstlight.c,iris.c,*.h,eyelinux.script,eyelinux.plymouth} "$scratch/source/"
-for alternate in iris firstlight nocturne stargazer parallax waddle; do
+install -m 644 "${builder%/*}"/{build.py,eyes.c,parallax.c,stargazer.c,nocturne.c,firstlight.c,iris.c,focus.c,*.h,eyelinux.script,eyelinux.plymouth} "$scratch/source/"
+for alternate in focus iris firstlight nocturne stargazer parallax waddle; do
     if [[ "$alternate" == "$primary" ]]; then continue; fi
     tree="$scratch/alternate-$alternate"
     install -d -m 755 -o nobody "$tree"

@@ -6,10 +6,19 @@ December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](https://git
 README is a historical milestone. These experiments leave the working installation and boot
 chain alone. No native performance numbers for this build yet.
 
+## December 12 · Focus
+
+**[Focus](../tools/eyelinux-visuals/README.md)** is the default staged theme.
+It draws a pixel eye around a violet iris. A miniature Seymour vaults across
+the title and dots the i. The optional session zoom ends on opaque black
+inside the pupil. The [guest trial](../tools/eyelinux-visuals/CADENCE.md#focus--december-12)
+verified the title hold, all 41 zoom images and the black exit. Native login
+timing remains unmeasured. No startup settings changed.
+
 ## December 12 · Iris
 
-**[Iris](../tools/eyelinux-visuals/README.md)** is the default for new previews
-and staged themes. Seymour keeps the galaxy inside his outline. The two e’s
+**[Iris](../tools/eyelinux-visuals/README.md)** remains available with
+`--film iris`. Seymour keeps the galaxy inside his outline. The two e’s
 blink in the lowercase wordmark. Plymouth holds this title until the display
 manager takes over. When enabled in the user session, the optional Quickshell
 transition waits for Omarchy's bar and wallpaper, then zooms through the second

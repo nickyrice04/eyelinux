@@ -128,15 +128,19 @@ const play=find('#play'), restart=find('#restart'), expand=find('#expand'), stag
 const slider=find('#progress'), seek=find('.seek'), output=find('output'), canvas=find('canvas');
 const ctx=canvas.getContext('2d',{alpha:false});
 const lap=@LAP@, end=@HOLD@, tickMs=20, durationTicks=325, lapPercent=@PERCENT@;
-const bootLast=@BOOT_LAST@, lastFrame=@LAST@, hasDesktop=lastFrame>bootLast;
-const finalPose=hasDesktop?lastFrame:end, hold=find('#hold'), phase=find('#phase');
-if(hasDesktop){
+const bootLast=@BOOT_LAST@, lastFrame=@LAST@, hasZoom=lastFrame>bootLast;
+const finalPose=hasZoom?lastFrame:end, hold=find('#hold'), phase=find('#phase');
+const focusFilm='@TITLE@'==='Focus';
+if(hasZoom){
   find('#holdControl').hidden=false;
-  find('#hint').textContent='Trace the outline to @PERCENT@%. The right eye opens onto a simulated Omarchy desktop.';
+  find('#hint').textContent=focusFilm
+    ? 'Trace the eye to @PERCENT@%. Watch Seymour dot the i before the zoom into the pupil.'
+    : 'Trace the outline to @PERCENT@%. The right eye opens onto a simulated Omarchy desktop.';
 }
 const cache=new Map();
 let desired=-1, painted=-1, tick=0, cursor=0, pose=0, target=0, reportTick=0, closed=-1;
 let waiting=false, playing=false, dragging=false, failed=false, task=0, last=0, left=0;
+let poster=false;
 
 // Keep only the current local PNG and two successors. The canvas holds the
 // previous picture until its replacement is decoded, even during fast seeks.
@@ -145,7 +149,7 @@ function display(){
   slider.value=String(percent);
   output.value=percent+'%';
   seek.style.setProperty('--pos',100*cursor/durationTicks+'%');
-  const label=pose>bootLast?'Desktop simulation':waiting?'Title held':'Boot simulation';
+  const label=pose>bootLast?(focusFilm?'Pupil zoom':'Desktop simulation'):waiting?'Title held':'Boot simulation';
   if(phase.textContent!==label) phase.textContent=label;
   if(desired===pose || failed) return;
   desired=pose;
@@ -203,9 +207,9 @@ function update(now){
     const previous=pose;
     step();left-=tickMs;
     if(pose===lap && tick===closed){left=0;break}
-    // The desktop takes over after bootLast. Discard time spent waiting so
+    // The zoom starts after bootLast. Discard time spent waiting so
     // the user always sees the entire zoom when they release the title.
-    if(hasDesktop && hold.checked && previous<bootLast && pose===bootLast){
+    if(hasZoom && hold.checked && previous<bootLast && pose===bootLast){
       waiting=true;left=0;break;
     }
   }
@@ -224,22 +228,22 @@ function setPlay(value){
 function reposition(percent){
   cursor=percent*durationTicks/100;
   pose=target=Math.floor(percent*lap/lapPercent);
-  tick=reportTick=left=0;closed=-1;waiting=false;
+  tick=reportTick=left=0;closed=-1;waiting=false;poster=false;
   display();
 }
 function begin(){
   reposition(0);setPlay(true);
 }
 function toggle(){
-  if(pose===finalPose) begin();
+  if(pose===finalPose || poster) begin();
   else setPlay(!playing);
 }
 hold.onchange=()=>{
   if(waiting && !hold.checked){setPlay(true);return}
-  // Also let viewers replay just the last transition from the desktop.
+  // Also let viewers replay just the last transition.
   if(hold.checked && pose>=bootLast){
     cursor=durationTicks;tick=2*bootLast;closed=2*lap;left=0;
-    pose=bootLast;waiting=true;
+    pose=bootLast;waiting=true;poster=false;
     display();setPlay(false);
   }
 };
@@ -258,7 +262,7 @@ slider.oninput=()=>{
     reposition(value);
     setPlay(playing);
   }else{
-    if(pose===finalPose) reposition(0);
+    if(pose===finalPose || poster) reposition(0);
     cursor=value*durationTicks/100;
     display();
     if(!playing && !waiting) setPlay(true);
@@ -281,7 +285,11 @@ expand.onclick=async()=>{
   }catch{expand.hidden=true}
 };
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
-if(reduced.matches){pose=finalPose;cursor=durationTicks;display();setPlay(false)}
+if(reduced.matches){
+  poster=focusFilm;
+  pose=poster?bootLast:finalPose;
+  cursor=durationTicks;display();setPlay(false);
+}
 else begin();
 </script>
 </body>

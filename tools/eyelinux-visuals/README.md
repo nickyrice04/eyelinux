@@ -1,12 +1,13 @@
-# Eyelinux · Iris
+# Eyelinux · Focus
 
-A white line traces Seymour on black. When the line closes, a violet galaxy
-fills the silhouette and stays there. The title rises below his feet. Two
-eyes in the lowercase e’s blink twice, then the camera moves through the
-right pupil to reveal the desktop.
+A white outline traces a pixel eye on black. A violet galaxy fills the iris.
+Grains of light spill down to form the lowercase title. A tiny Seymour flips
+over the y, vaults off the second e and leaps from the l to dot the i.
+The camera moves straight into the pupil until the screen is black.
 
-**Iris** is the default in the offline builder. Existing Desk scenes,
-menu icons and the installed boot theme remain untouched. **First Light**
+**Focus** is the default in the offline builder. Existing Desk scenes,
+menu icons and the installed boot theme remain untouched. **Iris** keeps the
+galaxy inside Seymour and the desktop reveal through the second e. **First Light**
 keeps the three eyes made of stardust on Seymour's face. **Nocturne** follows a
 reflection on a glass visor. **Stargazer** keeps the full figure and star toss.
 **Parallax** keeps the silver ribbon and three glass lenses. **One Small Step**
@@ -21,6 +22,7 @@ fresh destination for each build.
 
 ```sh
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/first-look
+python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/iris --film iris
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/dust --film firstlight
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/glass --film nocturne
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/stars --film stargazer
@@ -29,18 +31,20 @@ python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/alternate -
 python3 -I -B tools/eyelinux-visuals/test_visuals.py
 ```
 
-Open `rehearse.html` in an Iris or First Light build to simulate startup. Set progress
+Open `rehearse.html` in a Focus, Iris or First Light build to simulate startup. Set progress
 to 20% for half a lap or 40% to trigger the full reveal. Dragging back below
 40% lets you try it again. The live theme ignores backward estimates.
-In Iris, **Pause before zoom** holds the title. **Zoom in** continues into
-the simulated desktop. Checking the box again at the end replays just that part.
+In Focus and Iris, **Pause before zoom** holds the title. **Zoom in** continues
+to the final frame. Check the box again at the end to replay just the zoom.
 
 Open `preview.html` in any output directory. Play, pause and scrub with the slider or
-arrow keys. Reduced motion starts on the final pose. The player reads the same PNGs as
+arrow keys. Reduced motion shows the title in Focus and the last pose in the
+other films. The player reads the same boot PNGs as
 Plymouth. A looping animated PNG, numbered contact sheets and a digest list accompany it.
 
 | Selection | Theme | Plymouth at 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
+| `--film focus` | Focus | 201 frames · 8.04 s | 196 | 8,469,131 bytes |
 | `--film iris` | Iris | 181 frames · 7.24 s | 176 | 13,634,205 bytes |
 | `--film firstlight` | First Light | 201 frames · 8.04 s | 196 | 14,256,116 bytes |
 | `--film nocturne` | Nocturne | 126 frames · 5.04 s | 121 | 11,745,156 bytes |
@@ -50,8 +54,9 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 
 Scale factors 1 to 4 give widths of 480, 960, 1440 and 1920 pixels. Use the default scale 2
 for boot. `--package-only` stages the theme under `usr/share/plymouth/themes/eyelinux/`.
-Iris also stages 2,887,440 bytes of user-session sprites at scale 2 under
-`usr/share/eyelinux/iris/`. These images stay outside the boot theme.
+Focus and Iris also stage 41 user-session sprites under `usr/share/eyelinux/iris/`.
+At scale 2 these occupy 10,748,416 bytes for Focus and 2,887,440 bytes for Iris.
+Only the selected film goes into the package. The sprites stay outside the boot theme.
 The files in this source directory are templates. The builder fills in the film title,
 frame count and preview description and supplies `hold.png` for the user session.
 
@@ -60,15 +65,39 @@ frame count and preview description and supplies `hold.png` for the user session
 On a Mac with Swift and access to the built-in H.264 encoder, render from the original
 geometry at 1920 × 1080. [film.swift](film.swift) reads the directory of PNGs and checks
 the resolution, timestamps and absence of audio on playback. It samples brightness
-on an eight-pixel grid to check the black opening and compare the closing frame to
-the source. It holds the last pose for 20 extra frames in Nocturne and Parallax
+on an eight-pixel grid to check the black opening and compare a reference pose to
+the source. For Focus it checks the dotted title and all eleven black frames
+at the end, including ten extra frames. It holds the last pose for 20 extra frames in Nocturne and Parallax
 or 25 extra frames in Iris, First Light, Stargazer and One Small Step. The movies stay outside the boot package.
 
 ```sh
 base=build/eyelinux-visuals
-python3 -I -B tools/eyelinux-visuals/build.py --film iris --scale 4 "$base/master"
-swift tools/eyelinux-visuals/film.swift "$base/master" "$base/Iris.mp4"
+python3 -I -B tools/eyelinux-visuals/build.py --film focus --scale 4 "$base/master"
+swift tools/eyelinux-visuals/film.swift "$base/master" "$base/Focus.mp4"
 ```
+
+## Focus · timing and frame review
+
+The current Seymour [sidebar symbol](https://github.com/nickyrice04/local-llm-harness/blob/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/frontend/src/symbol.ts)
+uses a pointed lens. The [pixel icon](https://github.com/nickyrice04/local-llm-harness/blob/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/frontend/src/icons.ts)
+has a stepped eye, iris and pupil. [focus.c](focus.c) draws an original
+69-column eye with a black center. The angular outline, moving star field
+and [tiny articulated sprite](runner.h) are rendered at the requested size.
+The two little eyes in the title follow Seymour.
+
+| Preview frames | Motion |
+| --- | --- |
+| 0–65 | A bright point starts at the left corner. It follows the upper lid, turns and closes the lower lid. |
+| 66–106 | A violet galaxy fills the iris. The eye rises and stardust collects in the letters below. |
+| 107–141 | Seymour lands on the first e, flips to the right fork of the y and plants a hand on the second e. |
+| 142–171 | He vaults onto the l, springs up and lands on the undotted i. |
+| 172–200 | A small gold flash settles into a white dot. The title holds from frame 195. |
+| 201–240 | The camera centers on the main pupil and accelerates until black reaches the corners. |
+
+The preview uses the 201 boot frames and 40 further zoom frames. The first
+session sprite matches the boot hold exactly and appears only once at the
+join. The silent MP4 runs 10.04 s. Frame 240 is opaque black and matches
+the opening pixel for pixel. See the [guest trial](CADENCE.md#focus--december-12).
 
 ## Iris · timing and frame review
 
@@ -209,12 +238,14 @@ stroke. Each pixel has four samples. Rebuilding the alternate on the Mac reprodu
 
 **Measured on macOS.** The build rejects edge clipping and blank frames after the opening.
 The tests verify checksums, the animated PNG sequence, the themed script and the hold.
-An independent PNG filter decoder compares ten poses from each outline film and
-six from each earlier film with their contact sheets. A flood fill checks that the outline
+An independent PNG filter decoder compares twelve Focus poses, ten from each
+of Iris and First Light and six from each earlier film with their contact sheets.
+The Focus checks track the sprite across the letters, the dot above the i and
+the black pupil. A flood fill checks that the outline
 closes before purple appears. Other checks cover both blinks, the monochrome face
 in First Light, both pupils and their highlights in Iris, the alpha transition
 and the gap between Stargazer's star and the stem of the i.
-All six 480 × 270 renders passed AddressSanitizer and
+All seven 480 × 270 renders passed AddressSanitizer and
 UndefinedBehaviorSanitizer. After extracting the shared studio and lettering, all 342
 numbered PNGs from Parallax and One Small Step matched the earlier Mac renders byte for byte.
 
@@ -246,10 +277,11 @@ focus, pointer events or screen space. The read-only
 and [its wallpaper layer](https://github.com/omacom/omarchy/blob/quattro/shell/plugins/background/Background.qml)
 with positive geometry on that output. It discards the JSON.
 
-On success, the Iris bridge follows a 1.60 s clock with three asynchronous image
+On success, Focus and Iris follow a 1.60 s clock with three asynchronous image
 slots. Frame 0 matches the boot hold. The image grows to cover the output before
-the black matte disappears at frame 26. The pupil then becomes transparent,
-showing the real wallpaper. Frame 40 is clear across the entire display.
+the black matte disappears at frame 26. In Focus all 41 images are opaque.
+The last one fills the display with black before the panel fades away.
+In Iris the pupil becomes transparent, showing the real wallpaper.
 Missing sprites, an older film or a probe failure trigger a 260 ms fade.
 An independent six-second timer starts that fade even if the probe hangs.
 

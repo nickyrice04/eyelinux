@@ -99,7 +99,7 @@ static void reference(const char *theme) {
         uint64_t value = fingerprint(ply_image_get_data(image),FW);
         if (!count || value!=expected[count-1]) expected[count++] = value;
         ply_image_free(image);
-        /* Both outline films end in six identical frames. Every earlier
+        /* All outline films end in six identical frames. Every earlier
          * transition has to move, including the two blinks in Iris. */
         if (outlined && count!=(unsigned)(i<frames-6 ? i+1 : frames-5)) {
             fprintf(stderr,"unexpected outline film hold at frame %d, distinct poses %u\n",i,count);
@@ -113,7 +113,7 @@ static void reference(const char *theme) {
 
 /* The session images live outside the boot theme. Decode these without
  * drawing them through Plymouth or requiring an active compositor. */
-static void check_zoom(const char *dir) {
+static void check_zoom(const char *dir, bool focus) {
     for (int i=0;i<=40;i++) {
         ply_image_t *image=load_frame(dir,"zoom",i);
         const uint32_t *pixels=ply_image_get_data(image);
@@ -121,18 +121,25 @@ static void check_zoom(const char *dir) {
             fprintf(stderr,"the first zoom frame differs from the Plymouth hold\n");
             exit(2);
         }
-        if (i==0 || i==40) {
-            unsigned alpha=i==0 ? 255 : 0;
+        /* Focus pushes all the way into a black pupil. Only Iris lets
+         * the desktop show through the final session image. */
+        if (focus || i==0 || i==40) {
+            unsigned alpha=(focus || i==0) ? 255 : 0;
             for (int j=0;j<FW*FH;j++) {
                 if ((pixels[j]>>24)!=alpha) {
                     fprintf(stderr,"wrong opacity at zoom frame %d, pixel %d\n",i,j);
+                    exit(2);
+                }
+                if (focus && i==40 && (pixels[j] & 0xffffff)) {
+                    fprintf(stderr,"nonblack Focus exit at pixel %d\n",j);
                     exit(2);
                 }
             }
         }
         ply_image_free(image);
     }
-    puts("Iris session images passed: 41 PNGs, opaque matching hold, clear exit");
+    puts(focus ? "Focus session images passed: 41 opaque PNGs, matching hold, black exit"
+               : "Iris session images passed: 41 PNGs, opaque matching hold, clear exit");
 }
 
 static bool has_prompt(void) {
@@ -291,10 +298,11 @@ fail:
 
 int main(int argc, char **argv) {
     if (argc!=5 && argc!=6) return 2;
+    bool focus=!strcmp(argv[3],"focus");
     bool iris=!strcmp(argv[3],"iris");
     bool full=!strcmp(argv[4],"full");
-    if (argc!=(iris && full ? 6 : 5)) return 2;
-    outlined=iris || !strcmp(argv[3],"firstlight");
+    if (argc!=((focus || iris) && full ? 6 : 5)) return 2;
+    outlined=focus || iris || !strcmp(argv[3],"firstlight");
     if (outlined) {
         frames=iris ? 181 : 201;
         W=1920;
@@ -328,7 +336,7 @@ int main(int argc, char **argv) {
     canvas = ply_pixel_buffer_new(W,H);
     if (!canvas) return 2;
     reference(argv[2]);
-    if (argc==6) check_zoom(argv[5]);
+    if (argc==6) check_zoom(argv[5],focus);
     splash = api->create_plugin(key);
     if (!splash) return 2;
     api->add_pixel_display(splash,&display);

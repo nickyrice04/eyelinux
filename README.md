@@ -28,23 +28,23 @@ before enabling any services. To see the boot film with Python 3 and a C compile
 run the following from the root on macOS or Linux. Use a fresh output path.
 
 ```sh
-python3 -I -B tools/eyelinux-visuals/build.py build/iris
+python3 -I -B tools/eyelinux-visuals/build.py build/focus
 ```
 
-Open `build/iris/rehearse.html` to try **Iris**. Drag the boot estimate to trace
-Seymour's silhouette. At 40% the line closes and a violet galaxy fills the figure.
-Two eyes in the lowercase e’s blink twice. Select **Pause before zoom** to hold
-the title, then **Zoom in** to enter a simulated desktop through the right pupil.
-Use `build/iris/preview.html` to inspect all 221 frames. Neither player changes
+Open `build/focus/rehearse.html` to try **Focus**. Drag the boot estimate to trace
+a pixel eye. At 40% the outline closes and a violet galaxy fills the iris.
+Tiny Seymour vaults across the letters to dot the i. Select **Pause before zoom**
+to hold the title, then **Zoom in** to enter the black center of the eye.
+Use `build/focus/preview.html` to inspect all 241 frames. Neither player changes
 startup settings. To see an earlier film, use a fresh directory and add
-`--film firstlight`, `--film nocturne`, `--film stargazer`, `--film parallax` or
+`--film iris`, `--film firstlight`, `--film nocturne`, `--film stargazer`, `--film parallax` or
 `--film waddle`.
 
 ## What lives here
 
 | Area | Source and evidence |
 | --- | --- |
-| Visuals | [Iris, Observatory and the Plymouth handoff](tools/eyelinux-visuals/README.md) and [timing under stalls](tools/eyelinux-visuals/CADENCE.md) |
+| Visuals | [Focus, Observatory and the Plymouth handoff](tools/eyelinux-visuals/README.md) and [timing under stalls](tools/eyelinux-visuals/CADENCE.md) |
 | Local AI | [Qwen4 35B decoder](benchmarks/eyelinux/qwen4/README.md), [SSD-backed n-gram reads](benchmarks/eyelinux/qwen4/gather/README.md), [quality checks](benchmarks/eyelinux/quality/README.md) and [Vulkan tests](benchmarks/eyelinux/README.md) |
 | Desktop | [Seymour source](seymour), [Linux window host](https://github.com/nickyrice04/local-llm-harness/tree/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/omarchy/host) and [Team tools for Claude Desktop and Codex](https://github.com/nickyrice04/local-llm-harness/blob/c4a9ec9af904c77ad7ac4f5b21b06b79d0cf12b9/docs/team.md) |
 | Power and packages | [Idle survey, light sensor and video experiments, update rehearsal](tools/eyelinux/README.md) |
@@ -67,7 +67,7 @@ The [Vulkan experiment](benchmarks/eyelinux/vulkan/README.md) checks eight real 
 against an FP64 reference. [GPU memory planning](tools/eyelinux-hardware/README.md)
 uses limits observed on v10. Both need native performance measurements.
 
-The ARM guest exercised all six Plymouth films, package builds, mapped model reads,
+The ARM guest exercised all seven Plymouth films, package builds, mapped model reads,
 software Vulkan and a Wayland window with Chromium and two test clients. Real
 desktop accounts and hardware rendering still need verification. Team is opt-in.
 Keep the working system intact during evaluation. No installer runs from this README.

@@ -86,6 +86,9 @@ class Boot(unittest.TestCase):
         layers["left"]["levels"]["0"][1]["w"] = 0
         self.assertFalse(ready.visible(layers,"left"))
 
+    def test_focus(self):
+        self.check_film("focus","Focus",201,(0,26,65,95,115,129,141,156,165,171,176,200))
+
     def test_iris(self):
         self.check_film("iris","Iris",181,(0,26,65,95,132,139,148,157,165,180))
 
@@ -108,9 +111,11 @@ class Boot(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=".") as tmp:
             stage = Path(tmp)
             iris = film=="iris"
-            traced = iris or film=="firstlight"
-            total = count+40 if iris else count
-            options = {} if iris else {"film":film}
+            focus = film=="focus"
+            zoom = iris or focus
+            traced = zoom or film=="firstlight"
+            total = count+40 if zoom else count
+            options = {} if focus else {"film":film}
             report = build.build(stage, scale=1, **options)
             self.assertEqual(report["film"],film)
             frames = list((stage / build.THEME).glob("frame-*.png"))
@@ -147,8 +152,8 @@ class Boot(unittest.TestCase):
                 self.assertEqual(digest, hashlib.sha256(data).hexdigest())
                 self.assertEqual(movie[i],dict(chunks(data))[b"IDAT"])
                 self.assertEqual(len(zlib.decompress(movie[i])), (3*480+1)*270)
-            self.assertEqual((stage/build.SESSION).is_dir(),iris)
-            if iris:
+            self.assertEqual((stage/build.SESSION).is_dir(),zoom)
+            if zoom:
                 sprites = stage/build.SESSION
                 self.assertEqual(len(list(sprites.glob("zoom-*.png"))),41)
                 # PNG Sub encodes each alpha as a difference from its left neighbor.
@@ -159,10 +164,21 @@ class Boot(unittest.TestCase):
                     self.assertEqual(len(raw),270*1921)
                     row = raw[135*1921:136*1921]
                     self.assertEqual(row[0],1)
-                    self.assertEqual(sum(row[4:965:4])%256,255 if n<=26 else 0)
-                    self.assertEqual(row[4],0 if n==40 else 255)
-                self.assertNotEqual(movie[180],movie[-1])
-                self.assertEqual(len(movie),221)
+                    self.assertEqual(sum(row[4:965:4])%256,255 if focus or n<=26 else 0)
+                    self.assertEqual(row[4],0 if iris and n==40 else 255)
+                    if focus and n==40:
+                        # Sub filter on an opaque black row. All RGB samples
+                        # are zero and every alpha after the first repeats.
+                        self.assertEqual(raw,(bytes([1,0,0,0,255])+bytes(479*4))*270)
+                self.assertNotEqual(movie[count-1],movie[-1])
+                self.assertEqual(len(movie),total)
+                if focus:
+                    self.assertEqual(movie[0],movie[-1])
+                    self.assertNotEqual(movie[-2],movie[-1])
+                    for n in (220,232,239):
+                        rows = unpaeth(zlib.decompress(movie[n]),480,270)
+                        self.assertFalse(any(rows[135][3*230:3*250]))
+                        self.assertTrue(any(b"".join(rows)))
                 movie = movie[:count]
             outline_pixels = 0
             for i in review:
@@ -181,6 +197,28 @@ class Boot(unittest.TestCase):
                     if i==95:
                         purple = sum(b > g+24 and r > g+8 for r,g,b in struct.iter_unpack("BBB",rgb))
                         self.assertGreater(purple,100)
+                    if focus and i>=115:
+                        # The iris stays luminous around a clear, black center.
+                        self.assertFalse(any(rows[76][3*232:3*248]))
+                        ring = b"".join(row[3*190:3*290] for row in rows[26:126])
+                        self.assertGreater(sum(b>g+24 for r,g,b in struct.iter_unpack(
+                            "BBB",ring)),1800)
+                        # Check the small blue sprite at each contact and at
+                        # the apex of the last jump. Skip the white letters.
+                        at = {115:(129,196),129:(176,198),141:(200,196),
+                              156:(229,184),165:(246,169),171:(246,198)}
+                        if i in at:
+                            x,y = at[i]
+                            box = b"".join(r[3*(x-12):3*(x+12)] for r in rows[y-22:y])
+                            self.assertGreater(sum(b>g+15 for r,g,b in
+                                                   struct.iter_unpack("BBB",box)),55)
+                        if i in (115,129,141):
+                            self.assertLess(max(rows[187][3*244:3*248]),10)
+                        if i in (176,200):
+                            self.assertGreater(min(rows[187][3*246:3*247]),120)
+                        if i==200:
+                            self.assertFalse(any(rows[194][3*244:3*248]))
+                            self.assertGreater(min(rows[201][3*246:3*247]),230)
                     if iris and i>=132:
                         # Galaxy stays above the wordmark. The two e counters
                         # are monochrome and close twice without moving the type.
@@ -198,7 +236,7 @@ class Boot(unittest.TestCase):
                                 if i==180:
                                     self.assertEqual(rows[197][3*(cx+1)],0)
                                     self.assertEqual(rows[194][3*(cx+3)],255)
-                    if not iris and i in (125,131,139,146,151):
+                    if film=="firstlight" and i in (125,131,139,146,151):
                         # Three open eyes, two synchronized blinks and a full reopening.
                         for x in (192,225,258):
                             bright = sum(v>=192 for row in rows[103:141] for v in row[3*x:3*(x+30):3])
@@ -206,7 +244,7 @@ class Boot(unittest.TestCase):
                                 self.assertLess(bright,150)
                             else:
                                 self.assertGreater(bright,300)
-                    if not iris and i==count-1:
+                    if film=="firstlight" and i==count-1:
                         # The last three contact sheet cells must be black.
                         for y in range(405,540):
                             start = y*(1440*3+1) + 1 + 720*3
@@ -226,7 +264,7 @@ class Boot(unittest.TestCase):
             self.assertEqual(movie[-1],movie[-2])
             hold = max(i for i,d in enumerate(movie) if d!=movie[-1])+1
             self.assertIn(f"hold = {hold};", screenplay)
-            self.assertEqual(hold, {"iris":175, "firstlight":195, "nocturne":120, "stargazer":150,
+            self.assertEqual(hold, {"focus":195, "iris":175, "firstlight":195, "nocturne":120, "stargazer":150,
                                     "parallax":120, "waddle":212}[film])
             if traced or film=="nocturne":
                 self.assertEqual(report["unique"], hold+1)

@@ -23,23 +23,25 @@ input{flex:1;min-width:0;accent-color:#c2d6ea}output{color:#bbcce0;font-variant-
 </footer>
 <script>
 const $=s=>document.querySelector(s), scrub=$('input'), play=$('button');
-const bootLast=@BOOT_LAST@, simulation=$('#simulation');
-let timer, n=@LAST@;
-simulation.hidden=n<=bootLast;
+const bootLast=@BOOT_LAST@, simulation=$('#simulation'), focusFilm='@TITLE@'==='Focus';
+let timer, n=@LAST@, poster=focusFilm;
+simulation.hidden=focusFilm || n<=bootLast;
 function frame(i){
-  n=i; simulation.hidden=n<=bootLast;
+  n=i; simulation.hidden=focusFilm || n<=bootLast;
   $('img').src=(n>bootLast?'session':'usr/share/plymouth/themes/eyelinux')+'/frame-'+i+'.png';
   scrub.value=i; $('output').textContent=String(i).padStart(3,'0')+' / @LAST@';
 }
 function stop(){clearInterval(timer);timer=null;play.textContent=n===@LAST@?'Replay':'Play'}
 function start(){
   if(timer){stop();return}
-  if(n===@LAST@)frame(0);
+  if(poster || n===@LAST@)frame(0);
+  poster=false;
   play.textContent='Pause';
   timer=setInterval(()=>{frame(n+1);if(n===@LAST@)stop()},40)
 }
 play.onclick=start;
-scrub.oninput=()=>{frame(+scrub.value);stop()};
+scrub.oninput=()=>{poster=false;frame(+scrub.value);stop()};
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+else if(focusFilm){frame(bootLast);play.textContent='Play'}
 </script>
 </html>

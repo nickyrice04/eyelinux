@@ -38,7 +38,7 @@ This is a timing observation on the Mac. No wattage or visual smoothness was mea
 ## First Light · progress and time
 
 The [Plymouth callback](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
-provides both boot age in seconds and a fraction between zero and one. For Iris
+provides both boot age in seconds and a fraction between zero and one. For Focus, Iris
 and First Light, the [theme](eyelinux.script) maps the first **40%** to the 65 steps of the
 outline. It uses the integer part of `65 × min(1, fraction / 0.40)`. Each refresh
 advances by at most one step toward the latest target. Startup estimates can
@@ -50,7 +50,7 @@ startup continues. A full lap does **not** signal desktop readiness. Once frame
 65 has been shown, the script anchors the remaining transitions to a new clock
 origin. A linear 6.50-second progress estimate gives the preview's 2.60-second
 lap. At 25 fps Iris needs 110 more steps to reach the title hold at 7.00 s.
-First Light needs 130 more steps to reach its hold at 7.80 s. A different
+Focus and First Light need 130 more steps to reach their hold at 7.80 s. A different
 estimate gives a different lap time.
 
 With no reports, refresh alone plays the nominal timeline. If the target stays
@@ -183,3 +183,25 @@ decoded all 41 user-session images. The first was opaque and matched the last bo
 pose. The last was entirely transparent. The separate 1.60 s zoom starts after
 the desktop probe succeeds in the user session. The table measures only Plymouth.
 There is no native measurement of the login gap or desktop readiness yet.
+
+## Focus · December 12
+
+Job 115 used Plymouth 26.134.222-3 in the ARM64 guest with a 1920 × 1200
+memory display. The 960 × 540 Focus boot theme occupied 8,469,118 bytes.
+The full run matched all 196 distinct poses from 201 files and verified
+the title hold and synthetic prompts. Removing the display at pose 14
+stopped drawing. A backward progress report did not undo the outline,
+and a jump to 95% still showed the complete eye before the first violet fill.
+
+| Schedule | Injected stalls | First title hold | Skipped poses |
+| --- | ---: | ---: | ---: |
+| Refresh count | 640 ms | 9.118 s | 0 |
+| Boot estimate and elapsed time | 640 ms | 7.837 s | 8 |
+
+The [session check](../../virtualization/jobs/115-eyelinux/plymouth/README.md#focus-session-frames)
+verified the color and opacity of the first and last zoom frames and the
+opacity of every intervening pixel. All 41 images are opaque. Frame 0
+matches the dotted title. Frame 40 is entirely black. The film ends there.
+The optional user-session layer then fades away over 260 ms. This table
+ends at the Plymouth title hold and excludes login and the 1.60 s zoom.
+Live playback across login remains unmeasured.
