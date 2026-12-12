@@ -23,6 +23,25 @@ systemd-run --quiet --wait --pipe -p "BindReadOnlyPaths=$a/theme:$a/check" \
     /usr/bin/cmp "$a/check/hold.png" "$a/theme/hold.png"
 cc -O2 -Wall -Wextra -Werror -std=gnu11 -rdynamic /mnt/job/check.c -o "$a/check-film" \
    $(pkg-config --cflags --libs ply-splash-core ply-splash-graphics) -ldl
-runuser -u nobody -- env HOME=/run timeout 30 "$a/check-film" \
-    "$a/theme/omarchy.plymouth" "$a/theme" focus full "$a/iris"
+# Keep the checker's reference reads separate from the plugin under test.
+cp "$a/theme"/frame-*.png "$a/check/"
+systemctl show -p ExecStartPre --value plymouth-start.service |grep -q 'touch -a -d @1'
+for mode in interrupt full; do
+    args=()
+    if [[ $mode == full ]]; then args+=("$a/iris"); fi
+    /usr/bin/bash -c '/usr/bin/touch -a -d @1 -- /run/eyelinux/theme/frame-*.png'
+    systemd-run --quiet --wait --pipe -p "BindReadOnlyPaths=$a/theme:$a/check-bind" \
+        /usr/bin/runuser -u nobody -- env HOME=/run timeout 30 "$a/check-film" \
+        "$a/theme/omarchy.plymouth" "$a/check" focus "$mode" "${args[@]}"
+    python3 -I -B - "$a" "$mode" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0,sys.argv[1])
+import ready
+n = ready.resume_pose(Path(sys.argv[1]) / "theme")
+print("Focus",sys.argv[2],"resume pose",n)
+assert (9 <= n < 65) if sys.argv[2] == "interrupt" else (n == 195)
+PY
+done
+bash /mnt/job/guest-qt.sh
 echo 'Focus trial guest passed'

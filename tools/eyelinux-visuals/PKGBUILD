@@ -1,7 +1,7 @@
 # Source-only build. Copy this folder and repository LICENSE into a fresh VM workdir.
 pkgname=eyelinux-scene
 pkgver=0.1.0
-pkgrel=10
+pkgrel=11
 pkgdesc='Offline living wallpaper and Omarchy theme generator'
 arch=('any')
 license=('MIT')
@@ -31,8 +31,8 @@ sha256sums=(931df26ae3f1ac9f43aa4fd8beb7c3ea8a12415ea8623202986b069e870cf72e
             b19bd1e2e9578c2223c8da46880918b88122bb611080fe1be2858fb09af8167d
             7769cc1e22289eae3febc73b4cdb335d93f465a896b4f777af0c94b8af44c53f
             3db30103aaeba2f47698c4af852f2a1944a8c3f7b36b185ff8802b4627455bcd
-            dc97a6aa01355641661d8438aef7d0f58cfbc8623244565923a3fa1bb3dbc7b4
-            5dfa76c654dd3b9df2ca8965324ed01b472f93ca72fe6e0c3341b3497e316c10
+            303162fd4cc5c3c0212dd5507a193a71102c46887badcd8f388fbe0c5c79e9de
+            9f16fd47c05d059600ec420836cb0c84fb63af983eda9c0de92638ab17a39056
             566069bb67afe27dc4dccb4127aca65f0d737755087a1a0db9dad97a582fb9ea)
 
 check() {

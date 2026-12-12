@@ -2,9 +2,29 @@
 """Bounded, read-only Hyprland probe for the post-login splash bridge."""
 import json
 import math
+import os
+from pathlib import Path
 import subprocess
 import sys
 import time
+
+
+def resume_pose(theme):
+    """Return the last contiguous PNG read by Plymouth in this boot's tmpfs.
+
+    ExecStartPre sets access times to 1s. The unused five duplicate frames
+    must still have that value. Reject missing, preloaded or ambiguous data.
+    This is a decode boundary, not evidence of a physical screen refresh.
+    """
+    try:
+        consumed = [(theme / f"frame-{n}.png").stat().st_atime_ns != 1_000_000_000
+                    for n in range(201)]
+    except OSError:
+        return 0
+    count = sum(consumed)
+    if count > 196 or not all(consumed[:count]):
+        return 0
+    return max(0, count - 1)
 
 
 def positive(value):
@@ -86,4 +106,6 @@ def wait(screen, notify=None):
 
 
 if __name__ == "__main__":
+    if os.getenv("EYELINUX_FOCUS") == "1":
+        print("resume", resume_pose(Path(__file__).parent / "theme"), flush=True)
     sys.exit(wait(sys.argv[1], lambda: print("bar", flush=True)) if len(sys.argv) == 2 else 2)

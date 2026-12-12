@@ -18,6 +18,7 @@ import focus
 
 ROOT = focus.HERE.parents[1]
 MARK = 'aura-try'
+RETIRED = 'focus1-spent'
 ESP_SIZE = 2 << 30
 MIN_FREE = 128 << 20
 DISKUTIL = '/usr/sbin/diskutil'
@@ -31,6 +32,11 @@ def note(message):
     print(message, flush=True)
     if '--lab' in sys.argv:
         fd = os.open(LAB_STATE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'w') as out:
+            print(message, file=out)
+    elif sys.argv[1:] == ['arm'] and (ROOT/'build/focus-trial').is_dir():
+        fd = os.open(ROOT/'build/focus-trial/focus2-state',
+                     os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
         with os.fdopen(fd, 'w') as out:
             print(message, file=out)
 
@@ -67,13 +73,18 @@ def status(esp):
         return 'clear'
     if data == focus.MARKER:
         return 'armed'
+    if data == focus.FIRST_SPENT:
+        return 'first-spent'
     if data == focus.MARKER.replace(b'armed',b'spent',1):
         return 'spent'
     raise ValueError('Another trial or an unrecognized marker exists. Left untouched.')
 
 
-def plan(esp, files):
-    require(status(esp) == 'clear', 'Trial marker present. No replacement allowed.')
+def plan(esp, files, expected='clear'):
+    require(expected in ('clear', 'first-spent') and status(esp) == expected,
+            'Trial marker present or changed. No replacement allowed.')
+    if expected == 'first-spent':
+        require(not os.path.lexists(esp/RETIRED), 'Previous marker backup already exists')
     needed = {}
     for name,data in files.items():
         old = read(esp/name,64<<20,optional=True)
@@ -85,13 +96,19 @@ def plan(esp, files):
     return needed
 
 
-def arm(esp, files, publish):
-    for name,data in plan(esp,files).items():
+def arm(esp, files, publish, expected='clear', move=None):
+    require(expected != 'first-spent' or move is not None, 'Cannot archive the previous marker')
+    for name,data in plan(esp,files,expected).items():
         publish(esp/name,data)
     # Never put a marker in place for incomplete, changed or unverified files.
     for name,data in files.items():
         require(read(esp/name,len(data)) == data,'Candidate readback failed: ' + name)
-    require(status(esp) == 'clear','Marker changed during staging')
+    require(status(esp) == expected,'Marker changed during staging')
+    if expected == 'first-spent':
+        require(not os.path.lexists(esp/RETIRED),'Previous marker backup appeared')
+        move(esp/MARK, esp/RETIRED)
+        require(read(esp/RETIRED,512) == focus.FIRST_SPENT, 'Previous marker backup failed')
+    require(status(esp) == 'clear','Marker present before publication')
     publish(esp/MARK,focus.MARKER)
     require(status(esp) == 'armed','Could not verify marker. Check status before startup.')
 
@@ -170,6 +187,11 @@ def mounted(readonly):
             parent.rmdir()
 
 
+def move_aside(source, dest):
+    sudo('/bin/mv','-n',str(source),str(dest))
+    os.sync()
+
+
 def publish(path, data):
     # Exclusive creation, verify, sync, then no-clobber rename on the same filesystem.
     # A partial write cannot replace the default or be mistaken for an armed marker.
@@ -178,8 +200,7 @@ def publish(path, data):
     sudo('/bin/sh','-c','set -C; /bin/cat > "$1"','focus',str(tmp),data=data)
     require(read(tmp,len(data))==data,'Temporary file verification failed')
     os.sync()
-    sudo('/bin/mv','-n',str(tmp),str(path))
-    os.sync()
+    move_aside(tmp, path)
     require(not os.path.lexists(tmp) and read(path,len(data))==data,'Final file verification failed')
 
 
@@ -213,7 +234,7 @@ def main():
             if state=='armed':
                 verified(esp,files)
             else:
-                plan(esp,files)
+                plan(esp,files,state)
                 print('Verified v10, quiet start, fallback, orange artwork and space.')
         if opt.action=='cancel':
             require(state=='armed','No armed Focus trial. Nothing removed.')
@@ -228,7 +249,7 @@ def main():
         if opt.action=='arm':
             require((files_for(esp,film) | extra)==files,'Installed boot files changed. Stop.')
             note('Staging separate files and verifying before the one-start marker.')
-            arm(esp,files,publish)
+            arm(esp,files,publish,state,move_aside)
         else:
             cancel(esp,lambda p:sudo('/bin/rm',str(p)))
             os.sync()
@@ -236,6 +257,9 @@ def main():
         note('Checking the armed trial on a fresh read-only mount.')
         with mounted(readonly=True) as esp:
             verified(esp,files)
+            require(files_for(esp,film) | extra == files,'Changed v10 after staging')
+            if state == 'first-spent':
+                require(read(esp/RETIRED,512) == focus.FIRST_SPENT, 'Missing previous marker backup')
         note('One Focus start armed and verified. EFI unmounted.' if not extra else
              'One Focus start and encrypted lab verified. EFI unmounted.')
     else:

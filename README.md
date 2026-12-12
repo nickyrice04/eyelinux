@@ -49,6 +49,7 @@ keeps normal v10 as the default and leaves real display timing for the native ba
 | Area | Source and evidence |
 | --- | --- |
 | Visuals | [Focus, Observatory and the Plymouth handoff](tools/eyelinux-visuals/README.md) and [timing under stalls](tools/eyelinux-visuals/CADENCE.md) |
+| Input and sound | [Temporary trackpad comparisons](tools/trackpad/README.md) and [idle buzz checks](tools/audio/README.md) |
 | Local AI | [Qwen4 35B decoder](benchmarks/eyelinux/qwen4/README.md), [SSD-backed n-gram reads](benchmarks/eyelinux/qwen4/gather/README.md), [quality checks](benchmarks/eyelinux/quality/README.md) and [Vulkan tests](benchmarks/eyelinux/README.md) |
 | Desktop | [Seymour source](seymour), [Linux window host](https://github.com/nickyrice04/local-llm-harness/tree/deebd0af10a79742cbdbb2b4bf77c68c4765159f/omarchy/host) and [Team tools for Claude Desktop and Codex](https://github.com/nickyrice04/local-llm-harness/blob/deebd0af10a79742cbdbb2b4bf77c68c4765159f/docs/team.md) |
 | Power and packages | [Idle survey, light sensor and video experiments, update rehearsal](tools/eyelinux/README.md) |

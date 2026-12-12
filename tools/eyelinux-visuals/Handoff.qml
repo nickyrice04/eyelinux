@@ -21,6 +21,8 @@ ShellRoot {
     property real sparkleTime: 0
     property real leadIn: 0
     property real clock: 0
+    property int pose: focusFilm ? -1 : 195
+    property real elapsedPose: 0
     property int shown: 0
     property int finalFrames: 0
     property real finalTime: 0
@@ -36,6 +38,7 @@ ShellRoot {
     onDesktopReadyChanged: if (desktopReady) milestone("ready")
     onZoomingChanged: if (zooming) milestone("zoom")
     onShownChanged: if (shown === last) milestone("black")
+    onPoseChanged: if (focusFilm && pose === 195) milestone("title")
     onFinishedChanged: if (finished) milestone(interrupted ? "interrupted" : shown === last ? "reveal" : "fallback")
 
     function interrupt() {
@@ -64,6 +67,30 @@ ShellRoot {
     function available(n) {
         const slot = pool.itemAt(n % 3)
         return slot && slot.frame === n && slot.status === Image.Ready
+    }
+
+    // Quickshell used to start at the dotted title even when login cut
+    // Plymouth off mid-outline. Continue from the last decoded image.
+    function opening(seconds) {
+        if (pose === 195) return false
+        if (!desktopReady || pose < 0) {
+            // Keep the pen tip alive until the desktop cover has gone. Never
+            // spend Seymour's jumps behind Omarchy's opaque startup layer.
+            sparkleTime += Math.min(seconds, 0.08)
+            return true
+        }
+        const current = strip.itemAt(pose % 4)
+        const next = strip.itemAt((pose + 1) % 4)
+        if (!current || current.status !== Image.Ready || current.frame !== pose) return true
+        // Recover gently through the outline. Keep the original 25 fps
+        // throughout Seymour's jumps. Do not skip a landing after a stall.
+        const rate = 25 + 9 * Math.max(0, Math.min(1, (102 - pose) / 37))
+        elapsedPose = Math.min(1.99, elapsedPose + Math.min(seconds, 0.05) * rate)
+        if (elapsedPose >= 1 && next && next.frame === pose + 1 && next.status === Image.Ready) {
+            elapsedPose -= 1
+            pose++
+        }
+        return true
     }
 
     // Use render callbacks for the camera, with the original 25 poses/s.
@@ -113,7 +140,7 @@ ShellRoot {
 
         FrameAnimation {
             running: !root.finished && mark.status === Image.Ready
-            onTriggered: root.advance(frameTime)
+            onTriggered: if (!root.opening(frameTime)) root.advance(frameTime)
         }
 
         Item {
@@ -138,7 +165,7 @@ ShellRoot {
                 anchors.centerIn: parent
                 source: "file:///usr/share/plymouth/themes/eyelinux/hold.png"
                 fillMode: Image.PreserveAspectFit
-                visible: root.shown === 0
+                visible: root.pose === 195 && root.shown === 0
                 width: stage.span
                 height: width * 540 / 960
                 onStatusChanged: if (status === Image.Error) root.finished = true
@@ -159,6 +186,45 @@ ShellRoot {
                         opacity: 0.88 * pulse * pulse * Math.max(0, 1 - root.leadIn / 0.20)
                     }
                 }
+            }
+
+            // Do not open any frame until the read boundary is captured.
+            Repeater {
+                id: strip
+                model: root.pose >= 0 && root.pose < 195 ? 4 : 0
+                delegate: Image {
+                    required property int index
+                    readonly property int frame: index + 4 * Math.ceil((root.pose - index) / 4)
+                    anchors.centerIn: parent
+                    width: stage.span
+                    height: width * 9 / 16
+                    visible: root.pose === frame && status === Image.Ready
+                    asynchronous: true
+                    cache: false
+                    source: frame <= 195 ? "file:///usr/share/plymouth/themes/eyelinux/frame-" + frame + ".png" : ""
+                    onStatusChanged: if (status === Image.Error) root.finished = true
+                }
+            }
+
+            // Same stepped curve and upward shift as the opening in focus.c.
+            // While login settles, leave one moving glint on the drawn stroke.
+            Image {
+                visible: root.pose >= 0 && root.pose < 195 && !root.desktopReady
+                source: "file:///usr/share/plymouth/themes/eyelinux/glint.png"
+                readonly property real phase: root.sparkleTime * Math.PI * 1.6
+                readonly property real shift: Math.max(0, Math.min(1, (root.pose - 74) / 33))
+                readonly property real lift: shift * shift * (3 - 2 * shift)
+                readonly property real cell: 3.25 - 0.25 * lift
+                readonly property int k: Math.max(0, Math.floor(136 * Math.min(1, root.pose / 65))
+                                                    - Math.round(2 * (1 + Math.cos(phase))))
+                readonly property int col: k <= 68 ? k - 34 : 102 - k
+                readonly property int row: (k <= 68 ? -1 : 1) * Math.round(19 * (1 - col * col / 1156))
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: cell * col * stage.span / 480
+                anchors.verticalCenterOffset: (cell * row - 59 * lift) * stage.span / 480
+                width: 16 * stage.span / 480
+                height: width
+                opacity: 0.55 - 0.38 * Math.cos(phase)
             }
 
             // Preload 1, 2 and 3 while the hold is on screen. Move only
@@ -188,6 +254,11 @@ ShellRoot {
         onStarted: root.probedOutput = root.output
         stdout: SplitParser {
             onRead: function(line) {
+                if (root.pose === -1 && /^resume [0-9]{1,3}$/.test(line)) {
+                    const n = Number(line.split(" ")[1])
+                    root.pose = n <= 195 ? n : 0
+                    console.log("EYELINUX_FOCUS resume " + root.pose)
+                }
                 if (line === "bar" && !root.finished) root.barMapped = true
             }
         }
@@ -198,6 +269,7 @@ ShellRoot {
             else if (exitCode !== 0 || exitStatus !== 0)
                 root.finished = true
             else {
+                if (root.pose < 0) root.pose = 0
                 root.barMapped = true
                 root.desktopReady = true
             }
@@ -205,8 +277,8 @@ ShellRoot {
     }
     Timer {
         // Independent of frame callbacks, asset decoding and probe success.
-        // Five seconds for discovery, 200 ms pre-roll, 1.6 s camera plus slack.
-        interval: 7500
+        // Room for a complete continuation even when no early pose was read.
+        interval: root.focusFilm ? 14750 : 7500
         running: !root.finished
         onTriggered: root.finished = true
     }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>org.eyelinux.idle-sound</string>
+  <key>CFBundleName</key><string>Eyelinux Idle Sound Check</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Measure four frequency bins during a ten-second idle noise check. No audio is saved.</string>
+</dict>
+</plist>

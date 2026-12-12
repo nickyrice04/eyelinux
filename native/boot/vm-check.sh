@@ -14,6 +14,7 @@ mkdir "$run/job"
 python3 -I -B native/boot/vm_focus.py "$1" "$2" "$run/guest.gz"
 cp virtualization/jobs/115-eyelinux/plymouth/check.c "$run/job/"
 cp native/boot/guest-test.sh "$run/job/run.sh"
+cp native/boot/guest-qt.sh "$run/job/"
 owner="focus-${run##*/}-$$"
 "$lock" acquire vm "$owner" 'Focus trial on VirtIO'
 trap '"$lock" release vm "$owner"' EXIT

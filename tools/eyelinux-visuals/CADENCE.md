@@ -20,8 +20,11 @@ and fading over a 2.4 s cycle. They share one small translucent sprite. At
 960 × 540 the sprite is 32 × 32. A prompt hides all glints. Neither a long wait
 at 98% nor a reported 100% starts the zoom. Only the graphical session can
 decide when the desktop is ready. See the [one-start trial](../../native/boot/README.md).
-The desktop can still take over before the entire film has played. A blocked
-renderer cannot paint, so absolute timing depends on the actual refresh rate.
+On a fast boot the second trial reads the last contiguous image consumed by
+Plymouth. A small glint moves near the tip of the outline until the desktop
+is unobstructed. Playback resumes at that image, eases from 34 to 25 poses
+per second during the iris fill and retains 25 throughout the jumps. Actual
+timing depends on refresh and decoding. Applications and prompts take priority.
 
 Use **Pause before zoom** in the Focus browser rehearsal to simulate a long
 98% wait. **Zoom in** simulates the desktop signal. The final 100% reading

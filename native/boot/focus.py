@@ -10,6 +10,7 @@ import io
 from pathlib import Path
 import re
 import stat
+from early import logo_record
 
 HERE = Path(__file__).resolve().parent
 VISUALS = HERE.parents[1] / 'tools/eyelinux-visuals'
@@ -25,8 +26,9 @@ HEAD = 3899392
 QUIET = 'e214d29d55785954776fa59843502c88261259d1843768a28000d5f59cfa5b99'
 VERBOSE = '9212c5b3e78e7d9ce3899f69226fdf30e03cc8818155b4746ce7e9a18adc2f58'
 V9 = '17a03caf6d8f59b25f3fa7fd36e36e8a83abe63f4fac7e6a4d3717904995903e'
-TRIAL = 'aurora/stage2-focus.bin'
-IMAGE = 'aurora/focus.cpio.gz'
+TRIAL = 'aurora/stage2-focus2.bin'
+IMAGE = 'aurora/focus2.cpio.gz'
+FIRST_SPENT = b'spent\naurora/stage2-focus.bin\n'
 MARKER = b'armed\n' + TRIAL.encode() + b'\n'
 SWITCH = b'exec switch_root /new_root /usr/lib/systemd/systemd\n'
 HOOK = b'( . /focus/init.sh ) || echo "Focus unavailable, continuing v10" > /dev/kmsg\n'
@@ -37,7 +39,7 @@ LINE = re.compile(rb'(boot=' + ID + rb';aurora/v10/Image\.gz;aurora/v10/t6050-j7
                   + rb'(root=PARTUUID=' + ID + rb' rootflags=subvol=@,noatime,compress=zstd\n)')
 # Keep the real console for exceptional paths. No forced login, mode change or delay.
 FOCUS_ARGS = (b'console=tty0 rdinit=/focus-init rw quiet splash loglevel=3 panic=0 arm64.nomte '
-              b'systemd.show_status=false eyelinux.focus=1 ')
+              b'logo.nologo plymouth.use-simpledrm systemd.show_status=false eyelinux.focus=1 ')
 
 
 def require(ok, message):
@@ -64,7 +66,7 @@ def trial_stage(current, quiet, rescue):
     require(match, 'Unexpected v10 boot lines')
     old = current[HEAD:].replace(b'aurora/v10/', b'aurora/v9/').replace(b'j716c-j716s', b'j716c')
     require(digest(rescue[:HEAD]) == V9 and rescue[HEAD:] == old, 'Unexpected v9 rescue copy')
-    return (quiet[:HEAD] + match[1] + IMAGE.encode() + b'\nchosen.bootargs='
+    return (quiet[:HEAD] + logo_record() + match[1] + IMAGE.encode() + b'\nchosen.bootargs='
             + FOCUS_ARGS + match[2])
 
 
@@ -91,6 +93,9 @@ def payload(stage):
     # Only Plymouth's service namespace sees the trial descriptor and zero delay.
     files['plymouthd.conf'] = b'[Daemon]\nTheme=omarchy\nShowDelay=0\n'
     files['splash.conf'] = b"""[Service]
+# Reset only the private tmpfs copies. A read by Plymouth marks the pose.
+# A missing touch or noatime mount simply starts the continuation at zero.
+ExecStartPre=-/usr/bin/bash -c '/usr/bin/touch -a -d @1 -- /run/eyelinux/theme/frame-*.png'
 BindReadOnlyPaths=/run/eyelinux/plymouthd.conf:/etc/plymouth/plymouthd.conf
 BindReadOnlyPaths=/run/eyelinux/theme:/usr/share/plymouth/themes/omarchy
 """
@@ -108,7 +113,7 @@ PartOf=graphical-session.target
 Type=exec
 Environment=EYELINUX_FOCUS=1
 ExecStart=/usr/bin/quickshell --path /run/eyelinux/Handoff.qml
-RuntimeMaxSec=9
+RuntimeMaxSec=16
 TimeoutStopSec=1
 Restart=no
 """

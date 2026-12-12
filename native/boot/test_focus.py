@@ -54,7 +54,8 @@ class Trial(unittest.TestCase):
 
     def test_preserves_boot_target_and_original_init(self):
         expected = self.lines.replace(b'aurora/v10/initramfs.cpio.gz', focus.IMAGE.encode())
-        self.assertEqual(self.files[focus.TRIAL], b'Q' + expected.replace(focus.ARGS, focus.FOCUS_ARGS))
+        self.assertEqual(self.files[focus.TRIAL],
+                         b'Q' + focus.logo_record() + expected.replace(focus.ARGS, focus.FOCUS_ARGS))
         raw = gzip.decompress(self.files[focus.IMAGE])
         self.assertTrue(raw.startswith(self.init))
         self.assertEqual(len(raw) % 512, 0)
@@ -87,13 +88,45 @@ class Trial(unittest.TestCase):
     def test_marker_last_cancel_then_reuse_verified_files(self):
         stage.arm(self.esp, self.files, self.publish)
         self.assertEqual(self.writes, [focus.IMAGE, focus.TRIAL, stage.MARK])
-        self.assertEqual(self.marker.read_bytes(), b'armed\naurora/stage2-focus.bin\n')
+        self.assertEqual(self.marker.read_bytes(), b'armed\naurora/stage2-focus2.bin\n')
         stage.cancel(self.esp, Path.unlink)
         self.assertEqual(stage.status(self.esp), 'clear')
         self.writes.clear()
         stage.arm(self.esp, self.files, self.publish)
         self.assertEqual(self.writes, [stage.MARK])
         self.assertEqual(self.default.read_bytes(), b'V' + self.lines)
+
+    def test_first_spent_archived_only_after_full_verification(self):
+        self.marker.write_bytes(focus.FIRST_SPENT)
+        with self.assertRaises(ValueError):
+            stage.arm(self.esp, self.files, self.publish)
+        self.assertFalse(self.writes)
+        def archive(src, dst):
+            self.assertEqual(self.writes, [focus.IMAGE, focus.TRIAL])
+            self.assertEqual(src.read_bytes(), focus.FIRST_SPENT)
+            src.rename(dst)
+        state = stage.status(self.esp)
+        self.assertEqual(state, 'first-spent')
+        stage.arm(self.esp, self.files, self.publish, state, archive)
+        stage.verified(self.esp, self.files)
+        self.assertEqual((self.esp/stage.RETIRED).read_bytes(), focus.FIRST_SPENT)
+        self.assertEqual(self.writes[-1], stage.MARK)
+
+    def test_first_spent_collision_and_race(self):
+        self.marker.write_bytes(focus.FIRST_SPENT)
+        backup = self.esp/stage.RETIRED
+        backup.write_bytes(b'existing')
+        with self.assertRaises(ValueError):
+            stage.plan(self.esp, self.files, 'first-spent')
+        self.assertEqual(backup.read_bytes(), b'existing')
+        backup.unlink()
+        def race(path, data):
+            self.publish(path, data)
+            self.marker.write_bytes(b'armed\nother\n')
+        with self.assertRaises(ValueError):
+            stage.arm(self.esp, self.files, race, 'first-spent', Path.rename)
+        self.assertEqual(self.marker.read_bytes(), b'armed\nother\n')
+        self.assertFalse(backup.exists())
 
     def test_no_replacement_or_foreign_cancellation(self):
         for data in (b'armed\nother\n', b'partial', focus.MARKER.replace(b'armed', b'spent'),

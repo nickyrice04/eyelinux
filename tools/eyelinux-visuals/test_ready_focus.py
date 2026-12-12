@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Offline tests for the user-session handoff. No compositor or account needed."""
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -25,6 +27,24 @@ def display(width=1728, cover=None):
 
 
 class Readiness(unittest.TestCase):
+    def test_resume_rejects_ambiguous_reads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            theme = Path(tmp)
+            files = [theme / f"frame-{i}.png" for i in range(201)]
+            for file in files:
+                file.touch()
+                os.utime(file, (1, 1))
+            self.assertEqual(ready.resume_pose(theme), 0)
+            for n, file in enumerate(files):
+                os.utime(file, (2, 1))
+                if n in (9, 65, 80, 117, 165, 195, 196, 200):
+                    self.assertEqual(ready.resume_pose(theme), n if n <= 195 else 0)
+            for file in files[196:] + [files[64]]:
+                os.utime(file, (1, 1))
+            self.assertEqual(ready.resume_pose(theme), 0)
+            files[0].unlink()
+            self.assertEqual(ready.resume_pose(theme), 0)
+
     def test_intro_covers_share_wallpaper_namespace(self):
         self.assertTrue(ready.visible(display(), "left"))
         for level in ("1", "3"):
@@ -105,16 +125,21 @@ class Camera(unittest.TestCase):
     def test_render_clock(self):
         # Run the QML functions themselves with only the texture status mocked.
         qml = (HERE / "Handoff.qml").read_text()
-        functions = "\n".join(re.findall(r"^    function (?:available|advance)\(.*?^    }",
+        functions = "\n".join(re.findall(r"^    function (?:available|advance|opening)\(.*?^    }",
                                          qml, re.MULTILINE | re.DOTALL))
-        formula = re.search(r"readonly property int frame: (.+)", qml)[1]
+        opening_formula, formula = re.findall(r"readonly property int frame: (.+)", qml)
         simulation = """
 const assert = require("node:assert/strict")
 const Image = { Ready: 1 }
 let delayed = new Set()
 let finished, zooming, desktopReady, leadIn, sparkleTime, shown, clock, finalFrames, finalTime
 const last = 40
-const root = { get shown() { return shown } }
+let pose, elapsedPose
+const root = { get shown() { return shown }, get pose() { return pose } }
+const strip = { itemAt(index) {
+    const frame = OPENING_NUMBER
+    return {frame, status: delayed.has(frame) ? 0 : 1}
+} }
 const pool = { itemAt(index) {
     const frame = FRAME_NUMBER
     return {frame, status: delayed.has(frame) ? 0 : 1}
@@ -125,6 +150,26 @@ function reset() {
     delayed.clear()
 }
 for (const hz of [30, 60, 120]) {
+    for (const cut of [0, 9, 65, 90, 105, 114, 150, 171, 177, 194, 195]) {
+        reset()
+        pose = cut
+        elapsedPose = 0
+        for (let i = 0; i < hz * 2; i++) opening(1/hz)
+        assert(pose === cut)
+        desktopReady = true
+        delayed.add(cut + 1)
+        opening(.4)
+        assert(pose === cut)
+        delayed.clear()
+        let seconds = 0
+        const sequence = [pose]
+        while (seconds < 9 && opening(1/hz)) {
+            if (pose !== sequence.at(-1)) sequence.push(pose)
+            seconds += 1/hz
+        }
+        assert.deepEqual(sequence, Array.from({length: 196 - cut}, (_, i) => cut+i))
+        assert(seconds < 8 && !zooming)
+    }
     reset()
     for (let i = 0; i < hz * 4; i++) advance(1/hz)
     assert(sparkleTime > 3.99 && shown === 0 && !zooming)
@@ -165,7 +210,7 @@ assert(shown === last && !finished)
 finished = true
 advance(.5)
 assert(finalFrames === 0)
-""".replace("FRAME_NUMBER", formula)
+""".replace("FRAME_NUMBER", formula).replace("OPENING_NUMBER", opening_formula)
         subprocess.run(["node", "-"], input=functions + simulation, text=True, check=True, timeout=5)
 
 

@@ -14,8 +14,19 @@ REFERENCE = Path(__file__).resolve().parents[1] / "results/macos-2026-12-11-eyel
 def vulkan(folder):
     """The control is MoltenVK on macOS. Separate these tests from direct Metal."""
     values = {}
+    capabilities = []
     for name in ("routed", "vkcompute"):
         info, *rows = read(folder / (name + ".jsonl"))
+        # vkcompute.c emits one extra header when built with newer Vulkan headers.
+        matrix = None
+        if info["bench"] == "matrix-info":
+            require(set(info) == {"bench", "extension", "feature"} and
+                    type(info["extension"]) is bool and type(info["feature"]) is bool and
+                    (info["extension"] or not info["feature"]) and rows,
+                    "invalid cooperative matrix metadata")
+            matrix = (info["extension"], info["feature"])
+            info = rows.pop(0)
+        capabilities.append(matrix)
         require(info["bench"] == "vkcompute-info" and "Apple" in info["device"],
                 "expected Apple GPU")
         require(all(row["bench"] == name for row in rows), "unexpected Vulkan test")
@@ -36,6 +47,7 @@ def vulkan(folder):
             require(submit["p50_us"] <= submit["p90_us"], "invalid submission distribution")
             for p in ("p50", "p90"):
                 values["vk submit wait " + p] = (submit[p + "_us"], "us")
+    require(capabilities[0] == capabilities[1], "Vulkan probes disagree about cooperative matrices")
     return values
 
 

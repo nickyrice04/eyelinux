@@ -11,6 +11,11 @@ export TMPDIR="$tmp" CLANG_MODULE_CACHE_PATH="$tmp/modules"
 py=${PYTHON:-python3}
 suite() { "$py" -I -B -m unittest discover -s "$1"; }
 suite native/boot
+suite tools/trackpad
+suite tools/audio
+bash -n tools/audio/Compare.command
+cc -O2 -Wall -Werror tools/audio/test_narrow.c -o "$tmp/audio-test" -lm
+"$tmp/audio-test"
 for script in native/boot/*.sh native/boot/*.command benchmarks/eyelinux/native.sh; do bash -n "$script"; done
 suite tools/eyelinux
 suite tools/eyelinux-hardware

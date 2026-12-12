@@ -60,3 +60,22 @@ class Parity(unittest.TestCase):
             self.write("gpu-gl", [self.gl[0], dict(self.gl[1], **change), *self.gl[2:]])
             with self.assertRaises(ValueError):
                 compare(self.folder)
+
+    def test_matrix_header_pair(self):
+        for ext, feature in [(True, True), (True, False), (False, False)]:
+            header = dict(bench="matrix-info", extension=ext, feature=feature)
+            for name in ("vkcompute", "routed"):
+                self.write(name, [header, *read(REFERENCE / (name + ".jsonl"))])
+            self.assertEqual(len(compare(self.folder)["metrics"]), 12)
+
+    def test_reject_bad_matrix_headers(self):
+        ok = dict(bench="matrix-info", extension=True, feature=True)
+        self.write("vkcompute", [ok, *read(REFERENCE / "vkcompute.jsonl")])
+        rows = read(REFERENCE / "routed.jsonl")
+        for bad in (rows, [ok], [ok, ok, *rows], [rows[0], ok, *rows[1:]],
+                    *([dict(ok, **change), *rows] for change in (
+                        dict(feature=False), dict(extension=False), dict(extension=1),
+                        dict(feature=1), dict(extra=True)))):
+            self.write("routed", bad)
+            with self.assertRaises(ValueError):
+                compare(self.folder)
