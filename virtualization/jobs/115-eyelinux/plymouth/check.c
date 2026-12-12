@@ -11,9 +11,9 @@
 #include <ply-boot-splash-plugin.h>
 #include <ply-image.h>
 
-enum { FW=960, FH=540, MAX_FRAMES=216 };
+enum { FW=960, FH=540, MAX_FRAMES=216, LAP=65 };
 static int W=1600, H=900, frames=126;
-static bool interrupt, delayed, paced;
+static bool interrupt, delayed, paced, firstlight;
 static double started, arrived;
 static unsigned skipped, pauses;
 
@@ -71,7 +71,8 @@ void ply_pixel_display_draw_area(ply_pixel_display_t *d, int x, int y, int w, in
     unsigned next=matched;
     /* The timed trial can skip late poses. The full checks require every
      * reference pose in order and are deliberately independent of this. */
-    if (paced) while (next<count && expected[next]!=frame) next++;
+    if (paced && (!firstlight || matched>LAP))
+        while (next<count && expected[next]!=frame) next++;
     if (next<count && expected[next]==frame) {
         skipped+=next-matched;
         matched=next+1;
@@ -96,6 +97,7 @@ static void reference(const char *theme) {
     }
     /* The initial black canvas can be drawn before the first script refresh. */
     if (count+10<(unsigned)frames || current()!=expected[0]) exit(2);
+    if (firstlight && count!=196) exit(2);
     matched = 1;
 }
 
@@ -112,16 +114,77 @@ static void sample_clock(void *unused, ply_event_loop_t *loop) {
     (void)unused;
     if (arrived) return;
     double elapsed=now()-started;
-    if ((pauses==0 && elapsed>=1.2) || (pauses==1 && elapsed>=2.8)) {
+    if ((pauses==0 && elapsed>=1.2) || (pauses==1 && elapsed>=(firstlight?4.0:2.8))) {
         struct timespec delay={.tv_nsec=320000000};
         if (nanosleep(&delay,NULL)) exit(2);
         pauses++;
         elapsed=now()-started;
     }
-    /* The boot age is unrelated to the age of the animation. A constant
-     * percentage makes misuse of that second argument visible. */
-    if (paced) api->on_boot_progress(splash,71.0+elapsed,0.51);
+    /* First Light reaches 40% at 2.60 s. The other films are time-only. */
+    if (paced) {
+        double fraction=firstlight ? (elapsed<6.5 ? elapsed/6.5 : 1.0) : 0.51;
+        api->on_boot_progress(splash,71.0+elapsed,fraction);
+    }
     ply_event_loop_watch_for_timeout(loop,0.04,sample_clock,NULL);
+}
+
+/* Observe rendered pixels, independent of the theme's script variables. */
+static void sample_fraction(void *unused, ply_event_loop_t *loop) {
+    (void)unused;
+    static double changed;
+    double elapsed=now()-started;
+    unsigned pose=matched-1;
+    double fraction=0.081;
+    if (current()!=expected[pose]) goto fail;
+    switch (phase) {
+        case 0:
+            if (pose>13) goto fail;
+            if (pose==13) {
+                changed=elapsed;
+                phase++;
+            }
+            break;
+        case 1: /* Regression must neither unwind nor advance the trace. */
+            if (pose!=13) goto fail;
+            fraction=0.01;
+            if (elapsed-changed>=0.32) {
+                fraction=0.201;
+                changed=elapsed;
+                phase++;
+            }
+            break;
+        case 2:
+            if (pose>32) goto fail;
+            fraction=0.201;
+            if (pose==32) phase++;
+            break;
+        case 3: /* Repeated estimates must allow the one-second fallback. */
+            fraction=0.201;
+            if (pose<32 || (pose>32 && elapsed-changed<0.90)) goto fail;
+            if (pose>=35) {
+                if (elapsed-changed>2.0) goto fail;
+                fraction=0.95;
+                phase++;
+            }
+            break;
+        case 4:
+            /* matched advances only on consecutive fingerprints, so the
+             * high estimate must paint the closed outline before the fill. */
+            fraction=0.01;
+            if (pose>LAP) {
+                printf("Plymouth trace passed: 8.1%% -> 13, regression held, "
+                       "20.1%% -> 32, stale fallback, 95%% -> closed pose %d before fill\n",LAP);
+                ply_event_loop_exit(loop,0);
+                return;
+            }
+            break;
+    }
+    api->on_boot_progress(splash,71.0+elapsed,fraction);
+    ply_event_loop_watch_for_timeout(loop,0.04,sample_fraction,NULL);
+    return;
+fail:
+    fprintf(stderr,"Plymouth trace failed phase=%u pose=%u elapsed=%.3f\n",phase,pose,elapsed);
+    ply_event_loop_exit(loop,1);
 }
 
 static void inspect_canvas(void *unused, ply_event_loop_t *loop) {
@@ -194,7 +257,12 @@ fail:
 
 int main(int argc, char **argv) {
     if (argc!=5) return 2;
-    if (!strcmp(argv[3],"waddle")) {
+    firstlight=!strcmp(argv[3],"firstlight");
+    if (firstlight) {
+        frames=201;
+        W=1920;
+        H=1200;
+    } else if (!strcmp(argv[3],"waddle")) {
         frames=216;
         W=1536;
         H=864;
@@ -209,8 +277,9 @@ int main(int argc, char **argv) {
     } else if (strcmp(argv[3],"parallax")) return 2;
     interrupt=!strcmp(argv[4],"interrupt");
     paced=!strcmp(argv[4],"elapsed");
+    bool trace=firstlight && !strcmp(argv[4],"trace");
     delayed=paced || !strcmp(argv[4],"refresh");
-    if (!interrupt && !delayed && strcmp(argv[4],"full")) return 2;
+    if (!interrupt && !delayed && !trace && strcmp(argv[4],"full")) return 2;
     printf("Testing %s at %d x %d (%s)\n",argv[3],W,H,argv[4]);
     void *module = dlopen("/usr/lib/plymouth/script.so",RTLD_NOW | RTLD_LOCAL);
     if (!module) { fprintf(stderr,"%s\n",dlerror()); return 2; }
@@ -231,8 +300,9 @@ int main(int argc, char **argv) {
         fprintf(stderr,"Plymouth declined to show the script theme\n");
         return 1;
     }
-    if (paced && !api->on_boot_progress) return 2;
+    if ((paced || trace) && !api->on_boot_progress) return 2;
     if (delayed) sample_clock(NULL,loop);
-    ply_event_loop_watch_for_timeout(loop,0.2,inspect_canvas,NULL);
+    if (trace) sample_fraction(NULL,loop);
+    else ply_event_loop_watch_for_timeout(loop,0.2,inspect_canvas,NULL);
     return ply_event_loop_run(loop);
 }

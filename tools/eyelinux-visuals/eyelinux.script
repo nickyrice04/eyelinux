@@ -6,13 +6,20 @@ logo = Sprite ();
 prompt = Sprite ();
 last = @LAST@;
 hold = @HOLD@;
+lap = @LAP@;
+target = -1;
+target_tick = 0;
+lap_tick = -1;
 first_time = -1;
 first_tick = 0;
 tick = 0;
 shown = -1;
 wide = 0;
 tall = 0;
-if (Plymouth.GetMode () != "boot") tick = 2 * last;
+if (Plymouth.GetMode () != "boot") {
+    lap = 0;
+    tick = 2 * last;
+}
 
 # Duration is in seconds since boot. Anchor at the first sample, then use
 # elapsed time as a lower bound after a delayed callback. Repeated or stale
@@ -22,14 +29,38 @@ fun progress (seconds, fraction) {
     if (first_time < 0) {
         first_time = seconds;
         first_tick = tick;
-        return;
     }
     due = first_tick + Math.Int (50 * (seconds - first_time));
-    if (due > tick) tick = Math.Min (2 * last, due);
+    if (due > tick) tick = due;
+
+    # First Light reserves the tail of startup for the galaxy and face.
+    # Only an advancing, valid estimate can move the outline's target.
+    if (lap > 0 && lap_tick < 0 && fraction >= 0 && fraction <= 1) {
+        next_pose = Math.Int (lap * Math.Min (1, fraction / @FRACTION@));
+        if (next_pose > target && next_pose >= shown) {
+            target = next_pose;
+            target_tick = tick;
+        }
+    }
 }
 fun refresh () {
     index = Math.Min (hold, Math.Int (tick / 2));
-    if (tick < 2 * last) tick++;
+    if (lap > 0) {
+        if (lap_tick < 0) {
+            # With no reports the normal 25 fps clock draws the whole lap.
+            # After one second at the same target, continue from there.
+            if (target >= 0) {
+                extra = Math.Int (Math.Max (0, tick - target_tick - 50) / 2);
+                index = Math.Max (shown, target + extra);
+            }
+            # Even a late high estimate must trace the contour and show
+            # the closed silhouette before any of the fill is visible.
+            index = Math.Min (lap, Math.Min (shown + 1, index));
+        } else {
+            index = Math.Min (hold, lap + Math.Int ((tick - lap_tick) / 2));
+        }
+    }
+    if (shown < hold) tick++;
     if (index == shown && wide == Window.GetWidth () && tall == Window.GetHeight ()) return;
     wide = Window.GetWidth ();
     tall = Window.GetHeight ();
@@ -42,6 +73,7 @@ fun refresh () {
     logo.SetPosition (Math.Int ((wide - pic.GetWidth ()) / 2),
                       Math.Int ((tall - pic.GetHeight ()) / 2), 0);
     shown = index;
+    if (lap > 0 && lap_tick < 0 && shown == lap) lap_tick = tick - 1;
 }
 
 # Let exceptional boots ask a real question instead of hiding a prompt.

@@ -16,7 +16,7 @@ let width = 1920, height = 1080, fps: Int32 = 25
 enum Failure: Error { case input, output, timedOut, decode(Int), mismatch }
 let frames = try FileManager.default.contentsOfDirectory(atPath: input.path)
     .filter { $0.hasPrefix("frame-") && $0.hasSuffix(".png") }.count
-guard frames == 156 || frames == 126 || frames == 216 else { throw Failure.input }
+guard [126, 156, 201, 216].contains(frames) else { throw Failure.input }
 let count = frames + (frames == 126 ? 20 : 25)
 guard !FileManager.default.fileExists(atPath: output.path) else { throw Failure.output }
 let settings: [String: Any] = [

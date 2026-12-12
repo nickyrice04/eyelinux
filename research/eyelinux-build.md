@@ -6,10 +6,21 @@ December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](https://git
 README is a historical milestone. These experiments leave the working installation and boot
 chain alone. No native performance numbers for this build yet.
 
+## December 12 · First Light
+
+**[First Light](../tools/eyelinux-visuals/README.md)** is the default for new
+previews and staged themes. A white line follows the boot estimate around a
+standing pixel portrait of Seymour. The first 40% draws the outline. The
+galaxy, three eyes, double blink and title then run on their own clock.
+The [Plymouth test](../tools/eyelinux-visuals/CADENCE.md#first-light--december-12)
+checked all 196 poses, progress jumps and stalls in the ARM guest. Use
+`rehearse.html` in a preview build to try different boot estimates locally.
+The installed boot theme, Desk and Waybar stay unchanged.
+
 ## December 12 · Nocturne
 
-**[Nocturne](../tools/eyelinux-visuals/README.md)** is the new default for offline
-boot previews. A blue titanium shell curves into two small horns around an inset
+**[Nocturne](../tools/eyelinux-visuals/README.md)** remains available with
+`--film nocturne`. A blue titanium shell curves into two small horns around an inset
 glass face. Seymour follows one passing light and blinks. At 960 × 540 the staged
 theme is 11.74 MB on the Mac, down from 27.56 MB for Stargazer. The closing pose
 arrives at 4.80 seconds. [Plymouth in the guest](../tools/eyelinux-visuals/CADENCE.md#nocturne--december-12)

@@ -35,13 +35,38 @@ step between presentation timestamps were each 8.333 ms. The largest timestamp s
 one. A callback count advanced one step while nearly nineteen nominal periods elapsed.
 This is a timing observation on the Mac. No wattage or visual smoothness was measured.
 
-## Original Linux implementation
+## First Light · progress and time
+
+The [Plymouth callback](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
+provides both boot age in seconds and a fraction between zero and one. For First
+Light, the [theme](eyelinux.script) maps the first **40%** to the 65 steps of the
+outline. It uses the integer part of `65 × min(1, fraction / 0.40)`. Each refresh
+advances by at most one step toward the latest target. Startup estimates can
+jump forward, stall or retreat. The contour never goes backwards. It must reach
+the complete outline before the first purple frame.
+
+The 40% threshold is a design choice to leave time for the eyes and title while
+startup continues. A full lap does **not** signal desktop readiness. Once frame
+65 has been shown, the script anchors the remaining 130 transitions to a new
+clock origin. At 25 fps the final pose arrives 5.20 seconds later. A linear
+6.50-second progress estimate gives the preview's 2.60-second lap and 7.80-second
+target for the first held frame. A different estimate gives a different lap time.
+
+With no reports, refresh alone plays the nominal timeline. If the target stays
+unchanged for one second the outline continues from there at 25 fps. Progress
+behind the displayed pose cannot rewind it or repeatedly reset that timeout.
+The display manager can still take over at any point. The film never blocks
+startup. The [guest test](../../virtualization/jobs/115-eyelinux/plymouth/README.md#outline-progress)
+uses synthetic fractions to exercise these paths without changing a boot setting.
+
+## Time-only films
 
 The [Plymouth script API](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
 provides refresh notifications and a separate boot progress callback whose first argument
 is elapsed boot time. The [theme](eyelinux.script) anchors the first time sample to the
 current film position. A late update advances straight to the due pose. Repeated or older
-samples cannot rewind the film. The percentage does not control animation or handoff.
+samples cannot rewind the film. For One Small Step, Parallax, Stargazer and Nocturne
+the percentage does not control animation or handoff.
 This keeps a late splash start from jumping immediately to the end of the film.
 
 The existing two-refresh fallback handles absent progress samples. A long gap **before**
@@ -112,3 +137,28 @@ at pose 13 the plugin made no further draws.
 
 These are two simulated playback trials. Startup time on the laptop
 and the transition to a usable desktop still need a native run.
+
+## First Light · December 12
+
+Two runs of [job 115](../../virtualization/jobs/115-eyelinux/plymouth/README.md)
+used Plymouth 26.134.222-3 on an ARM64 guest with a 1920 × 1200 memory
+display. The 960 × 540 theme occupied 14,256,179 bytes. With no progress
+reports, the script showed all 196 distinct poses in order, held the last
+one and handled synthetic password, question and clear events. A separate
+interruption test detached the display during the outline. Drawing stopped.
+
+The progress trial compared the displayed pixels to the source frames.
+An estimate of 8.1% drew pose 13. A retreat to 1% left it there. At 20.1%
+the contour reached pose 32, then advanced after one second without a new
+target. A jump to 95% still showed pose 65 before any violet fill.
+
+| Schedule | Injected stalls per run | First hold, run 1 | First hold, run 2 | Skipped poses per run |
+| --- | ---: | ---: | ---: | ---: |
+| Refresh count | 640 ms | 9.096 s | 9.098 s | 0 |
+| Boot estimate and elapsed time | 640 ms | 7.835 s | 7.827 s | 8 |
+
+Both timed trials stalled the event loop for 320 ms during the outline and
+320 ms during the reveal. All 65 outline steps remained visible. The eight
+skipped poses occurred after closure. These timings measure guest playback
+with a synthetic startup estimate. Native startup and display handoff are
+still unmeasured.

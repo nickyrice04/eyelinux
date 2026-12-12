@@ -1,4 +1,4 @@
-# Display-free checks for all four boot films
+# Display-free checks for all five boot films
 
 This is a guest-only check for [the Eyelinux Plymouth theme](../../../../tools/eyelinux-visuals/README.md).
 The check runs from the repository root inside the guest after job 115 stages the selected film.
@@ -10,7 +10,7 @@ bash /mnt/job/plymouth/check.sh "$work/theme" "$work"
 The job's two arguments are the freshly staged package tree and the temporary job workspace.
 It checks the descriptor, frame count and the exact contents of the selected hold file.
 It rewrites the paths in a scratch copy of the descriptor, compiles the display harness
-and runs it as an unprivileged user with a 30 s time limit per full playback. Three more
+and runs it as an unprivileged user with a 30 s time limit per full playback. Four more
 unprivileged builds in scratch cover the remaining films. Only the first theme is packaged.
 There is no Plymouth daemon, display server, package operation, console, bootloader or physical
 display involved.
@@ -21,7 +21,7 @@ display involved.
   executes the original theme script in boot-up mode, using Plymouth's event loop, decoder,
   image and sprite functions.
 * A test implementation of the public pixel-display callbacks redirects drawing into a
-  RAM buffer at 1920 × 1200 for Nocturne, 1920 × 1080 for Stargazer, 1600 × 900
+  RAM buffer at 1920 × 1200 for First Light and Nocturne, 1920 × 1080 for Stargazer, 1600 × 900
   for Parallax and 1536 × 864 for One Small Step. These sizes
   exercise different centering offsets at the same scale. The display functions are local
   to this test process.
@@ -36,12 +36,26 @@ display involved.
   and a question using synthetic strings, checking that each paints and clears below the mark.
   It handles no user input and stores no image data.
 
+## Outline progress
+
+The First Light trace trial feeds estimates and boot age to Plymouth and compares the
+visible frame with the numbered PNGs. At 8.1% the outline must reach pose 13. A retreat
+to 1% must leave it there for 320 ms. At 20.1% the trace must advance to pose 32,
+then resume on its own after about one second of repeated estimates. A sudden rise to
+95% followed by a drop to 1% must still pass through pose 65, the complete outline,
+before the first frame of fill. The separate full run supplies no progress estimates
+and requires all 196 distinct poses in order.
+
 ## Cadence check
 
 Two more runs of the selected film deliberately stall the process event loop for 320 ms
 twice. Both start from the same staged files. The control plays with refresh alone.
 The second run sends elapsed seconds via the plugin's boot progress interface at a
-requested 40 ms interval. Only that run can skip expired poses. The timer starts just
+requested 40 ms interval. First Light receives a linear estimate reaching 40% at
+2.60 s and 100% at 6.50 s. Its stalls start at 1.20 s during tracing and 4.00 s during
+the finale. The other films receive a constant 51% estimate, with stalls at 1.20 s
+and 2.80 s. Only the second run can skip expired poses and the outline always has to
+play in order. The timer starts just
 before showing the splash and stops on the first matching draw of the final image.
 The [timing note](../../../../tools/eyelinux-visuals/CADENCE.md) covers the measurements,
 the fallback and the distinction between a held image and the movie's nominal duration.

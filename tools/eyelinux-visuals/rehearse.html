@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file:">
+<title>First Light · Eyelinux boot simulation</title>
+<style>
+:root{color-scheme:dark;--paper:#f5f4fa;--dim:#aaa7b5;--lavender:#c6a9ff;--rail:#33313b;--gap:clamp(18px,4.2vw,74px);font:15px/1.4 system-ui,-apple-system,sans-serif;background:#000;color:var(--paper)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;min-height:310px}
+header,.transport,.readout,.head,.seek,.end,button,a{display:flex;align-items:center}
+header{padding:max(18px,env(safe-area-inset-top)) var(--gap) 0;justify-content:space-between;gap:12px}
+.head{gap:14px}
+h1{font-size:20px;font-weight:560;letter-spacing:-.045em;margin:0;white-space:nowrap}
+.brand{width:36px;color:var(--lavender)}
+header small{font:500 11px/1.4 ui-monospace,SFMono-Regular,monospace;letter-spacing:.105em;text-transform:uppercase;color:var(--dim)}
+main{position:relative;overflow:hidden;background:#000;display:grid;place-items:center;min-height:0}
+main:fullscreen{width:100%;height:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:contain}
+#error{position:relative;color:var(--paper);max-width:40ch;margin:18px}
+footer{width:min(1140px,100%);justify-self:center;padding:8px var(--gap) max(28px,env(safe-area-inset-bottom))}
+.transport{gap:clamp(14px,2.3vw,36px)}
+button,a{font:inherit;color:inherit;text-decoration:none;border:0;justify-content:center;cursor:pointer;transition:background .15s,color .15s}
+button{padding:0;background:none}
+button:focus-visible,a:focus-visible,.seek:has(input:focus-visible){outline:2px solid var(--lavender);outline-offset:4px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+button svg{width:20px;height:20px}
+#play{min-width:106px;border-radius:100px;gap:9px;font-size:14px;font-weight:550;background:var(--paper);color:#0e0c13;padding:0 20px;height:44px}
+#play svg{width:14px;fill:currentColor}
+#play:hover{background:#ddcaff}
+#play:disabled{opacity:.55;cursor:default}
+#play[data-playing="yes"] .resume,#play[data-playing="no"] .pause{display:none}
+.end{gap:6px}
+.icon{width:40px;height:40px;border-radius:50%;color:#d1cfdb}
+.icon:hover{background:#1d1b23;color:#fff}
+.track{flex:1;min-width:0}
+.readout{justify-content:space-between;font-size:13px;font-weight:510;color:#e6e5ed}
+output{font-variant-numeric:tabular-nums;font-size:13px;color:var(--lavender)}
+.seek{--pos:0%;position:relative;isolation:isolate;height:32px;margin:0 -7px -8px;border-radius:4px}
+.groove{position:absolute;left:7px;right:7px;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--paper),var(--lavender) 40%,#a886f6 100%) no-repeat,var(--rail);background-size:var(--pos) 100%}
+.groove:before{content:"";width:2px;height:12px;border-radius:4px;position:absolute;top:-4px;left:calc(40% - 1px);background:var(--lavender);box-shadow:0 0 0 2px #000}
+.groove:after{content:"";background:var(--paper);box-shadow:0 0 0 2px #000;position:absolute;height:14px;width:14px;border-radius:100%;left:calc(var(--pos) - 7px);top:-5px}
+input{position:relative;z-index:1;opacity:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer;touch-action:pan-y}
+.caption{border-top:1px solid #222127;margin-top:23px;padding-top:16px;display:flex;justify-content:space-between;align-items:baseline;gap:14px;color:var(--dim);font-size:13px}
+.caption p{margin:0;line-height:1.52}
+a{white-space:nowrap;color:var(--lavender);gap:7px}
+a svg{width:14px;height:14px}
+a:hover{text-decoration:underline}
+[hidden]{display:none!important}
+@media(max-width:630px){
+  .transport{display:grid;grid-template-columns:1fr auto;gap:14px}
+  .track{grid-column:1/-1;grid-row:1}
+  #play{justify-self:start}
+  .end{gap:12px}
+  .caption{display:grid;font-size:12px;gap:8px;margin-top:14px;padding-top:12px}
+  a{justify-self:start}
+  h1{font-size:18px}
+  .head{gap:9px}
+  .brand{width:29px}
+  header small{font-size:10px}
+  footer{padding-bottom:max(15px,env(safe-area-inset-bottom))}
+}
+@media(max-height:550px){
+  header{padding-top:7px}
+  h1{font-size:15px}
+  footer{padding:0 var(--gap) 12px}
+  .caption{display:none}
+  .transport{display:flex;gap:10px}
+  .end{gap:0}
+  #play{min-width:84px;height:36px;padding:0 10px;font-size:13px}
+  .icon{width:32px}
+  .readout,output{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){button,a{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <svg class="brand" viewBox="0 0 40 22" role="img" aria-label="Eyelinux">
+      <path d="M1.5 11Q20-8 38.5 11Q20 30 1.5 11Z"/>
+      <g stroke="none" fill="currentColor"><circle cx="12.5" cy="11" r="2"/><circle cx="20" cy="11" r="2.5"/><circle cx="27.5" cy="11" r="2"/></g>
+    </svg>
+    <h1>First Light</h1>
+  </div>
+  <small>Boot simulation</small>
+</header>
+<main id="stage">
+  <canvas width="@WIDTH@" height="@HEIGHT@" role="img" aria-label="Seymour appears in white pixels. A violet galaxy fills his outline and stardust forms three eyes. He blinks twice before the Eyelinux wordmark appears."></canvas>
+  <p id="error" role="alert" hidden></p>
+</main>
+<footer>
+  <div class="transport">
+    <button id="play" data-playing="no" aria-keyshortcuts="Space" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path class="resume" d="M3 2L14 8 3 14Z"/><path class="pause" d="M3 2H6V14H3ZM10 2H13V14H10Z"/></svg>
+      <span>Play</span>
+    </button>
+    <div class="track">
+      <div class="readout"><label for="progress">Boot progress</label><output for="progress" aria-live="off">0%</output></div>
+      <div class="seek">
+        <div class="groove"></div>
+        <input type="range" id="progress" value="0" min="0" max="100" step="1" aria-describedby="hint">
+      </div>
+    </div>
+    <div class="end">
+      <button id="restart" class="icon" title="Restart simulation" aria-label="Restart simulation" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4V10H10M4.3 10a8 8 0 1 1 1.1 6.5"/></svg>
+      </button>
+      <button id="expand" class="icon" title="Watch full screen" aria-label="Watch full screen" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="caption">
+    <p id="hint">Drag to trace the outline. At @PERCENT@% the loop closes and the galaxy appears.</p>
+    <a href="preview.html">Frame by frame<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8H13M8 3L13 8 8 13"/></svg></a>
+  </div>
+</footer>
+<script>
+'use strict';
+const find=selector=>document.querySelector(selector);
+const play=find('#play'), restart=find('#restart'), expand=find('#expand'), stage=find('#stage');
+const slider=find('#progress'), seek=find('.seek'), output=find('output'), canvas=find('canvas');
+const ctx=canvas.getContext('2d',{alpha:false});
+const lap=@LAP@, end=@HOLD@, tickMs=20, durationTicks=325, lapPercent=@PERCENT@;
+const cache=new Map();
+let desired=-1, painted=-1, tick=0, cursor=0, pose=0, target=0, reportTick=0, closed=-1;
+let playing=false, dragging=false, failed=false, task=0, last=0, left=0;
+
+// Keep only the current local PNG and two successors. The canvas holds the
+// previous picture until its replacement is decoded, even during fast seeks.
+function display(){
+  const percent=Math.min(100,Math.floor(100*cursor/durationTicks+.000001));
+  slider.value=String(percent);
+  output.value=percent+'%';
+  seek.style.setProperty('--pos',100*cursor/durationTicks+'%');
+  if(desired===pose || failed) return;
+  desired=pose;
+  for(const [n,img] of cache){
+    if(n<desired || n>desired+2){
+      img.onload=img.onerror=null;
+      cache.delete(n);
+    }
+  }
+  for(let i=desired;i<=Math.min(end,desired+2);i++){
+    if(cache.has(i)) continue;
+    const img=new Image();
+    cache.set(i,img);
+    img.onload=()=>{if(i===desired) paint(img,i)};
+    img.onerror=()=>{
+      if(i!==desired){cache.delete(i);return}
+      failed=true;setPlay(false);play.disabled=restart.disabled=slider.disabled=true;
+      const msg=find('#error');
+      msg.textContent='Missing frame '+i+'. Keep this player beside the usr folder from the First Light build.';
+      msg.hidden=false;
+    };
+    img.src='./usr/share/plymouth/themes/eyelinux/frame-'+i+'.png';
+  }
+  const current=cache.get(desired);
+  if(current.complete && current.naturalWidth) paint(current,desired);
+}
+function paint(img,i){
+  if(painted===i) return;
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  canvas.dataset.frame=i;
+  painted=i;
+}
+
+// Simulate a 6.5 s boot estimate. One 50 Hz refresh can trace at most one
+// contour pose. The closed contour anchors a fresh 25 fps clock for the reveal.
+function step(){
+  tick++;
+  if(!dragging) cursor=Math.min(durationTicks,cursor+1);
+  if(closed<0){
+    const next=Math.min(lap,Math.floor(cursor*100*lap/(durationTicks*lapPercent)));
+    if(next>target && next>=pose){target=next;reportTick=tick}
+    const extra=Math.floor(Math.max(0,tick-reportTick-50)/2);
+    pose=Math.min(lap,pose+1,Math.max(pose,target+extra));
+    if(pose===lap) closed=tick;
+  }else pose=Math.min(end,lap+Math.floor((tick-closed)/2));
+}
+function update(now){
+  if(!playing) return;
+  // Let a slow decoder finish the closed silhouette before its first fill.
+  if(pose===lap && painted!==lap){
+    last=now;task=requestAnimationFrame(update);return;
+  }
+  left+=Math.max(0,now-last);last=now;
+  while(left>=tickMs && pose<end){
+    step();left-=tickMs;
+    if(pose===lap && tick===closed){left=0;break}
+  }
+  display();
+  if(pose===end) setPlay(false);
+  else task=requestAnimationFrame(update);
+}
+function setPlay(value){
+  cancelAnimationFrame(task);
+  playing=value && !failed;
+  play.dataset.playing=playing?'yes':'no';
+  play.querySelector('span').textContent=playing?'Pause':pose===end?'Replay':'Play';
+  if(playing && !document.hidden){last=performance.now();task=requestAnimationFrame(update)}
+}
+function reposition(percent){
+  cursor=percent*durationTicks/100;
+  pose=target=Math.floor(percent*lap/lapPercent);
+  tick=reportTick=left=0;closed=-1;
+  display();
+}
+function begin(){
+  reposition(0);setPlay(true);
+}
+function toggle(){
+  if(pose===end) begin();
+  else setPlay(!playing);
+}
+play.onclick=toggle;
+restart.onclick=begin;
+slider.onpointerdown=()=>{dragging=true};
+const release=()=>{dragging=false};
+window.addEventListener('pointerup',release);
+window.addEventListener('pointercancel',release);
+window.addEventListener('blur',release);
+slider.oninput=()=>{
+  const value=Number(slider.value);
+  // Intentional seeking is available only in the player. A live Plymouth
+  // callback with a lower estimate never rewinds the contour.
+  if(value<lapPercent){
+    reposition(value);
+    setPlay(playing);
+  }else{
+    if(pose===end) reposition(0);
+    cursor=value*durationTicks/100;
+    display();
+    if(!playing) setPlay(true);
+  }
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){release();cancelAnimationFrame(task)}
+  else if(playing) setPlay(true);
+});
+document.addEventListener('keydown',event=>{
+  if(event.code==='Space' && !event.repeat && !event.target.closest('button,a')){
+    event.preventDefault();toggle();
+  }
+});
+expand.hidden=!document.fullscreenEnabled;
+expand.onclick=async()=>{
+  try{
+    await stage.requestFullscreen();
+    if(!playing) toggle();
+  }catch{expand.hidden=true}
+};
+const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+if(reduced.matches){pose=end;cursor=durationTicks;display();setPlay(false)}
+else begin();
+</script>
+</body>
+</html>

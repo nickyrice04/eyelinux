@@ -14,8 +14,12 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 480, 270
-DEFAULT_FILM = "nocturne"
+DEFAULT_FILM = "firstlight"
+LAP_PERCENT = 40
 FILMS = {
+    "firstlight": ("firstlight.c", 201, "First Light",
+                   "Light traces Seymour’s outline. A purple galaxy fills it, three eyes form "
+                   "from stardust and blink twice, then Eyelinux appears below."),
     "nocturne": ("nocturne.c", 126, "Nocturne",
                  "Seymour’s three glass eyes follow a reflection as the Eyelinux wordmark appears"),
     "stargazer": ("stargazer.c", 156, "Stargazer",
@@ -62,19 +66,23 @@ def check(index, w, h, rgb):
 
 def build(out, scale=2, preview=True, film=DEFAULT_FILM):
     source, count, title, description = FILMS[film]
+    lap = 65 if film == "firstlight" else 0
+    w, h = WIDTH*scale, HEIGHT*scale
 
     def stage(name, hold=None):
         text = (HERE / name).read_text()
-        (theme / name if name != "preview.html" else out / name).write_text(
+        (out / name if name.endswith(".html") else theme / name).write_text(
             text.replace("@TITLE@", title).replace("@ALT@", description)
-            .replace("@LAST@", str(count-1)).replace("@HOLD@", str(hold)))
+            .replace("@LAST@", str(count-1)).replace("@HOLD@", str(hold))
+            .replace("@LAP@", str(lap)).replace("@PERCENT@", str(LAP_PERCENT))
+            .replace("@FRACTION@", f"{LAP_PERCENT / 100:.2f}")
+            .replace("@WIDTH@", str(w)).replace("@HEIGHT@", str(h)))
     if out.is_symlink() or (out.exists() and any(out.iterdir())):
         raise ValueError("stage to a new or empty directory")
     out.mkdir(exist_ok=True, parents=True)
     theme = out / THEME
     theme.mkdir(parents=True)
     stage("eyelinux.plymouth")
-    w, h = WIDTH*scale, HEIGHT*scale
     sheet = []
     digests = []
     hashes = set()
@@ -122,12 +130,16 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM):
         (out / "frames.sha256").write_text("".join(digests))
         for start in range(0, count, 60):
             frames = sheet[start:start+60]
+            # Pad only the contact sheet. Never lengthen a film to fill the last row.
+            frames.extend([[bytes(240*3)] * 135] * (-len(frames) % 6))
             rgb = b"".join(cell[row] for k in range(0,len(frames),6)
                             for row in range(135) for cell in frames[k:k+6])
             tall = 135 * len(frames)//6
             contact = header(1440,tall) + chunk(b"IDAT", pixels(1440,tall,rgb)) + chunk(b"IEND")
             (out / f"sheet-{start}.png").write_bytes(contact)
         stage("preview.html")
+        if lap:
+            stage("rehearse.html", hold)
     return {"film":film, "frames":count, "unique":len(hashes), "size":[w,h],
             "theme_bytes":sum(p.stat().st_size for p in theme.iterdir())}
 

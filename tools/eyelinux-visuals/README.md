@@ -1,12 +1,14 @@
-# Eyelinux · Nocturne
+# Eyelinux · First Light
 
-One point of light traces the upper lid of an eye in a field of stars.
-Seymour turns to follow it. Three irises open behind a single dark visor.
-He blinks, turns back toward us and holds above the Eyelinux wordmark.
+A white line leaves the tuft between Seymour's horns and traces his silhouette
+against black. When the line meets itself, a violet galaxy spills down to his
+feet. The light pulls inward, pixel by pixel, until only three eyes and a small
+smile remain inside the outline. He blinks twice. The stars spread behind him
+and the last glint settles on the i in Eyelinux.
 
-**Nocturne** is the default in the offline builder. It changes the film and
-matching hold only. Existing Desk scenes, menu icons and the installed boot
-theme remain untouched. **Stargazer** keeps the full figure and star toss.
+**First Light** is the default in the offline builder. Existing Desk scenes,
+menu icons and the installed boot theme remain untouched. **Nocturne** follows a
+reflection on a glass visor. **Stargazer** keeps the full figure and star toss.
 **Parallax** keeps the silver ribbon and three glass lenses. **One Small Step**
 keeps the walk, tumble and wave.
 Each theme stages just one film and its matching hold. The firmware supplies its own
@@ -19,11 +21,16 @@ fresh destination for each build.
 
 ```sh
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/first-look
+python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/glass --film nocturne
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/stars --film stargazer
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/silver --film parallax
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/alternate --film waddle
 python3 -I -B tools/eyelinux-visuals/test_visuals.py
 ```
+
+Open `rehearse.html` in the First Light build to simulate startup. Set progress
+to 20% for half a lap or 40% to trigger the full reveal. Dragging back below
+40% lets you try it again. The live theme ignores backward estimates.
 
 Open `preview.html` in any output directory. Play, pause and scrub with the slider or
 arrow keys. Reduced motion starts on the final pose. The player reads the same PNGs as
@@ -31,10 +38,11 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 
 | Selection | Theme | At 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
-| `--film nocturne` | Nocturne | 126 frames · 5.04 s | 121 | 11,743,941 bytes |
-| `--film stargazer` | Stargazer | 156 frames · 6.24 s | 151 | 27,556,406 bytes |
-| `--film parallax` | Parallax | 126 frames · 5.04 s | 121 | 5,494,621 bytes |
-| `--film waddle` | One Small Step | 216 frames · 8.64 s | 213 | 29,880,610 bytes |
+| `--film firstlight` | First Light | 201 frames · 8.04 s | 196 | 14,256,116 bytes |
+| `--film nocturne` | Nocturne | 126 frames · 5.04 s | 121 | 11,745,156 bytes |
+| `--film stargazer` | Stargazer | 156 frames · 6.24 s | 151 | 27,557,621 bytes |
+| `--film parallax` | Parallax | 126 frames · 5.04 s | 121 | 5,495,836 bytes |
+| `--film waddle` | One Small Step | 216 frames · 8.64 s | 213 | 29,881,825 bytes |
 
 Scale factors 1 to 4 give widths of 480, 960, 1440 and 1920 pixels. Use the default scale 2
 for boot. `--package-only` stages just the files under `usr/share/plymouth/themes/eyelinux/`.
@@ -48,14 +56,35 @@ geometry at 1920 × 1080. [film.swift](film.swift) reads the directory of PNGs a
 the resolution, timestamps and absence of audio on playback. It samples brightness
 on an eight-pixel grid to check the black opening and compare the closing frame to
 the source. It holds the last pose for 20 extra frames in Nocturne and Parallax
-or 25 extra frames in Stargazer and One Small Step. The movies stay outside the boot package.
+or 25 extra frames in First Light, Stargazer and One Small Step. The movies stay outside the boot package.
 
 ```sh
 base=build/eyelinux-visuals
-python3 -I -B tools/eyelinux-visuals/build.py --film nocturne --scale 4 --package-only "$base/master"
+python3 -I -B tools/eyelinux-visuals/build.py --film firstlight --scale 4 --package-only "$base/master"
 swift tools/eyelinux-visuals/film.swift "$base/master/usr/share/plymouth/themes/eyelinux" \
-    "$base/Nocturne.mp4"
+    "$base/First-Light.mp4"
 ```
+
+## First Light · timing and frame review
+
+[firstlight.c](firstlight.c) uses one ordered pixel path for both the outline
+and the edge of the galaxy. Each white pixel in the open eyes has a grain of
+stardust that travels to its final position. The wordmark uses [letters.h](letters.h).
+
+| Frames | Motion |
+| --- | --- |
+| 0–65 | The screen starts black. One clockwise lap traces both horns, hands and feet. Frame 65 shows the closed contour in white. |
+| 66–95 | The galaxy fills the figure from the horns down. |
+| 96–123 | Stardust gathers into the three eyes as the rest of the interior fades to black. |
+| 124–151 | The monochrome face looks out. The eyes close at 131–132 and 146–147. |
+| 152–194 | The camera pulls back and a band of stars expands behind the figure. The title rises into the space below his feet. |
+| 195–200 | The first of six identical frames lands at 7.80 s in the preview. The silent 1080p screening copy runs for 9.04 s. |
+
+The [Plymouth progress callback](CADENCE.md#first-light--progress-and-time)
+uses the first 40% of the startup estimate to trace the contour. This leaves
+room for the 5.20 s reveal. The display manager can take over at any time.
+Missing estimates fall back to the preview clock. The theme never waits for
+the animation to finish before releasing the screen.
 
 ## Nocturne · timing and frame review
 
@@ -151,11 +180,17 @@ stroke. Each pixel has four samples. Rebuilding the alternate on the Mac reprodu
 
 **Measured on macOS.** The build rejects edge clipping and blank frames after the opening.
 The tests verify checksums, the animated PNG sequence, the themed script and the hold.
-An independent PNG filter decoder compares six poses per film with their raw contact-sheet
-samples. The Stargazer check also verifies that the star sits directly above the stem
-of the i with a visible gap. All four 480 × 270 renders passed AddressSanitizer and
+An independent PNG filter decoder compares ten First Light poses and six poses from
+each earlier film with their contact sheets. A flood fill checks that the outline
+closes before purple appears. Other checks cover both blinks, the monochrome face
+and the gap between Stargazer's star and the stem of the i.
+All five 480 × 270 renders passed AddressSanitizer and
 UndefinedBehaviorSanitizer. After extracting the shared studio and lettering, all 342
 numbered PNGs from Parallax and One Small Step matched the earlier Mac renders byte for byte.
+
+**Measured in the ARM Linux VM, December 12.** The [First Light trial](CADENCE.md#first-light--december-12)
+checked the outline against a simulated boot estimate, slippage under stalls,
+all 196 distinct poses in sequence, prompt handling and display removal.
 
 **Measured in the ARM Linux VM, December 11.** [Job 115's display test](../../virtualization/jobs/115-eyelinux/plymouth/)
 ran Parallax and One Small Step with Plymouth 26.134.222-3. In an interrupted start the test detached the
