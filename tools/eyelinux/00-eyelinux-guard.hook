@@ -1,0 +1,46 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = omarchy
+Target = omarchy-dev
+Target = omarchy-mac*
+Target = omarchy-settings*
+Target = linux-aurora*
+Target = linux-modules-cleanup*
+Target = aura
+Target = aurora*
+Target = uboot-aurora
+Target = alsa-ucm-conf*
+Target = speakerguardd*
+Target = speakersafetyd*
+Target = pipewire*
+Target = wireplumber*
+Target = mesa-aurora*
+Target = vulkan-aurora*
+Target = plymouth*
+Target = mkinitcpio*
+Target = ilinux-*
+
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = boot/*
+Target = usr/lib/modules/*
+Target = etc/pacman.conf
+Target = etc/systemd/system/linux-modules-cleanup.service
+Target = usr/lib/systemd/system/linux-modules-cleanup.service
+Target = usr/share/alsa/ucm2/*
+Target = usr/share/wireplumber/*
+Target = etc/pipewire/*
+Target = etc/wireplumber/*
+Target = etc/plymouth/*
+
+[Action]
+Description = Eyelinux blocked a protected transaction. Keep v10 and review the trial plan.
+When = PreTransaction
+Exec = /usr/bin/false
+AbortOnFail

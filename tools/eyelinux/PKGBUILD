@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+# Build from a source-only staging directory assembled by job 115.
+pkgname=eyelinux-lab
+pkgver=0.1.0
+pkgrel=1
+arch=(aarch64)
+pkgdesc='J716c measurements, offline splash, ALS trial and optional update guard'
+license=(MIT)
+depends=(python)
+optdepends=('vulkan-tools: feature survey' 'vulkan-icd-loader: routed projections')
+options=(!debug !strip)
+package() {
+    local base="$pkgdir/usr/lib/eyelinux"
+    install -Dm644 "$startdir"/lab/*.py -t "$base"
+    install -Dm644 "$startdir"/lab/00-eyelinux-guard.hook -t "$pkgdir/usr/share/eyelinux"
+    install -Dm644 "$startdir"/bench/* -t "$base/bench"
+    install -Dm644 "$startdir"/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    cp -r "$startdir/theme/usr/share/plymouth" "$pkgdir/usr/share/"
+}
