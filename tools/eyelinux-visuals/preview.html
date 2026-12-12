@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eyelinux · The Late Dot</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0e1014;color:#fff8e9}
+*{box-sizing:border-box}body{margin:0}main{background:#000;display:grid;place-items:center;height:calc(100dvh - 80px)}
+img{display:block;width:min(67vw,960px);max-height:78vh;object-fit:contain}
+footer{display:flex;gap:20px;align-items:center;height:80px;padding:0 4vw;max-width:1200px;margin:auto}
+small{display:block;color:#9ba5b3}button{border:1px solid #343847;border-radius:100px;padding:10px 16px;background:#151820;color:inherit;cursor:pointer;min-width:6rem}
+input{flex:1;min-width:0;accent-color:#74c8ff}output{color:#ffb454;font-variant-numeric:tabular-nums}button:hover{background:#262d3d}
+@media(max-width:550px){footer{gap:10px}strong{display:none}img{width:95vw}}
+</style>
+<main><img alt="Seymour peeks over the Eyelinux wordmark" src="usr/share/plymouth/themes/eyelinux/frame-113.png"></main>
+<footer>
+<strong>The Late Dot<small>EYELINUX</small></strong>
+<button type="button">Replay</button>
+<input aria-label="Frame" type="range" min="0" max="113" value="113">
+<output>113 / 113</output>
+</footer>
+<script>
+const $=s=>document.querySelector(s), scrub=$('input'), play=$('button');
+let timer, n=113;
+function frame(i){
+  n=i; $('img').src='usr/share/plymouth/themes/eyelinux/frame-'+i+'.png';
+  scrub.value=i; $('output').textContent=String(i).padStart(3,'0')+' / 113';
+}
+function stop(){clearInterval(timer);timer=null;play.textContent=n===113?'Replay':'Play'}
+function start(){
+  if(timer){stop();return}
+  if(n===113)frame(0);
+  play.textContent='Pause';
+  timer=setInterval(()=>{frame(n+1);if(n===113)stop()},40)
+}
+play.onclick=start;
+scrub.oninput=()=>{frame(+scrub.value);stop()};
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+</script>
+</html>

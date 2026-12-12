@@ -1,0 +1,50 @@
+# Play once. The display manager owns handoff. A slow start holds the final
+# frame indefinitely, with no image loading or sprite updates on the hold.
+Window.SetBackgroundTopColor (0, 0, 0);
+Window.SetBackgroundBottomColor (0, 0, 0);
+logo = Sprite ();
+prompt = Sprite ();
+last = 113;
+tick = 0;
+shown = -1;
+wide = 0;
+tall = 0;
+if (Plymouth.GetMode () != "boot") tick = 2 * last;
+
+fun refresh () {
+    index = Math.Int (tick / 2);
+    if (tick < 2 * last) tick++;
+    if (index == shown && wide == Window.GetWidth () && tall == Window.GetHeight ()) return;
+    wide = Window.GetWidth ();
+    tall = Window.GetHeight ();
+    if (wide <= 0 || tall <= 0) return;
+    pic = Image ("frame-" + index + ".png");
+    factor = Math.Min (1, Math.Min (0.63 * wide / pic.GetWidth (), 0.65 * tall / pic.GetHeight ()));
+    if (factor < 1)
+        pic = pic.Scale (Math.Int (pic.GetWidth () * factor), Math.Int (pic.GetHeight () * factor));
+    logo.SetImage (pic);
+    logo.SetPosition (Math.Int ((wide - pic.GetWidth ()) / 2),
+                      Math.Int ((tall - pic.GetHeight ()) / 2), 0);
+    shown = index;
+}
+
+# Let exceptional boots ask a real question instead of hiding a prompt.
+fun ask (message, answer) {
+    label = Image.Text (message + " " + answer, 1, 1, 1);
+    if (label.GetWidth () > 0.94 * Window.GetWidth ())
+        label = label.Scale (0.94 * Window.GetWidth (),
+                             0.94 * Window.GetWidth () / label.GetWidth () * label.GetHeight ());
+    prompt.SetImage (label);
+    prompt.SetPosition ((Window.GetWidth () - label.GetWidth ()) / 2, Window.GetHeight () * 0.85, 2);
+    prompt.SetOpacity (1);
+}
+fun password (message, count) {
+    dots = "";
+    for (j = 0; j < count; j++) dots += "*";
+    ask (message, dots);
+}
+fun normal () { prompt.SetOpacity (0); }
+Plymouth.SetDisplayPasswordFunction (password);
+Plymouth.SetDisplayQuestionFunction (ask);
+Plymouth.SetDisplayNormalFunction (normal);
+Plymouth.SetRefreshFunction (refresh);
