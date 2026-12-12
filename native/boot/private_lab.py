@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import unicodedata
 import warnings
 import zlib
 
@@ -115,20 +116,34 @@ def unpack(compressed):
     return result
 
 
+def read_phrase(tty, confirm):
+    def hidden(label):
+        # The two operating systems can compose accented characters differently.
+        return unicodedata.normalize("NFC", getpass.getpass(label, stream=tty))
+
+    while True:
+        password = hidden("Private transfer passphrase: ")
+        if not password.strip() or any(unicodedata.category(c) in ("Cc", "Cs") for c in password):
+            print("Enter a nonempty phrase without control characters. Try again.", file=tty, flush=True)
+            continue
+        if confirm:
+            if len(password) < 16:
+                print("A longer phrase is recommended. To choose another, press Return at the repeat prompt.",
+                      file=tty, flush=True)
+            if password != hidden("Repeat transfer passphrase: "):
+                print("The entries differ. Start again or press Control+C to stop.", file=tty, flush=True)
+                continue
+        return password.encode("utf-8")
+
+
 def prompt(confirm=False):
     require(sys.stdin.isatty() and sys.stderr.isatty(), "Use a local interactive Terminal")
     with open("/dev/tty", "w") as tty, warnings.catch_warnings():
         warnings.simplefilter("error", getpass.GetPassWarning)
         try:
-            password = getpass.getpass("Private transfer passphrase: ", stream=tty)
-            require(len(password) >= 16 and password.isascii() and password.isprintable(),
-                    "Use 16 or more printable ASCII characters")
-            if confirm:
-                require(password == getpass.getpass("Repeat transfer passphrase: ", stream=tty),
-                        "Passphrases did not match")
+            return read_phrase(tty, confirm)
         except getpass.GetPassWarning:
             raise ValueError("Hidden input unavailable. Use a local Terminal.") from None
-    return password.encode("ascii")
 
 
 def package():
@@ -139,7 +154,7 @@ def package():
         blob = regular(target, crypto.LIMIT)
         require(unpack(crypto.unseal(blob, prompt())) == unpack(compressed), "Different lab already exists")
     else:
-        print("Choose a NEW, unrelated passphrase of 16+ characters, such as several random words.")
+        print("Choose a NEW, unrelated transfer phrase. Several random words totaling 16+ characters are recommended.")
         print("Use it again in Linux. Do not use your login password or send either secret to chat.")
         secret = prompt(confirm=True)
         blob = crypto.seal(compressed, secret)

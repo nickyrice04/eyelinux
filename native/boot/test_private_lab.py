@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """No EFI access, Apple code or real credentials in this suite."""
+import io
 import os
 from pathlib import Path
 import tempfile
@@ -15,6 +16,25 @@ import study
 
 
 class PrivateTransfer(unittest.TestCase):
+    def test_retry_and_portable_phrase(self):
+        tty = io.StringIO()
+        first = "cafe\u0301 – synthetic test"
+        second = "café – synthetic test"
+        with patch.object(lab.getpass, "getpass", side_effect=["", " ", "bad\tcontrol",
+                          "placeholder", "does not match", first, second]):
+            secret = lab.read_phrase(tty, True)
+        with patch.object(lab.getpass, "getpass", return_value=second):
+            self.assertEqual(lab.read_phrase(tty, False), secret)
+        self.assertNotIn("placeholder", tty.getvalue())
+        self.assertNotIn("synthetic test", tty.getvalue())
+
+    def test_existing_ascii_phrase(self):
+        with patch.object(lab.getpass, "getpass", return_value="test data only"):
+            tty = io.StringIO()
+            self.assertEqual(lab.read_phrase(tty, True), b"test data only")
+            self.assertIn("longer phrase", tty.getvalue())
+            self.assertEqual(lab.read_phrase(tty, False), b"test data only")
+
     def test_report_contains_only_fixed_counts(self):
         sample = [{"ok":True, "pseudo_code":"int allocate_secret() { wait(); wait(); commit(); }"},
                   {"ok":True, "pseudo_code":"void task() { memcpy(); }"},

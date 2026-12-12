@@ -45,8 +45,9 @@ alone cannot recreate this archive.
 /opt/homebrew/bin/python3 -I -B native/boot/stage.py arm --lab
 ```
 
-Enter a **new transfer passphrase** twice in Terminal, at least 16 printable
-ASCII characters. Use several independent random words. Remember it for Linux.
+Enter a **new transfer passphrase** twice in Terminal. Use several
+independent random words, preferably 16 or more characters in total.
+Choose characters you can type on both keyboards. Remember it for Linux.
 Use a different password from every other account. At the separate macOS
 administrator prompt use the normal local authentication. Never enter any
 secret in an agent chat, command line, log or notebook. A retry verifies
