@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+# Build from this directory in the checkout. See README for the runtime prerequisites.
+pkgname=eyelinux-import
+pkgver=0.1.0
+pkgrel=1
+arch=(aarch64)
+pkgdesc='Register owner-supplied Windows or native apps in a local Eyelinux launcher'
+license=(MIT)
+depends=(python)
+optdepends=('glib2: existing native desktop shortcuts'
+            'fex-emu: x86 Wine translation with a separately configured guest rootfs'
+            'aurora-userpages: run FEX in 4 KiB mode on a supporting kernel'
+            'muvm: alternative 4 KiB guest for FEX')
+source=('eyeimport.py' 'test_eyeimport.py' 'eyelinux-import.desktop')
+sha256sums=('99e9c7d44987799ff1353afe669dd25b1160582d1a8b7dd8cfae0378cf036a44'
+            '32885736a92c19a5e8971ab1b6054eaddf0c4dcf92d4c673083b8a385e369091'
+            '6c2a72608d94d9c3a024a8869df78b303890820e7b94e7f08c968d4ff5b0eceb')
+
+check() {
+    python3 -I -B -m unittest discover -s . -p 'test_eyeimport.py'
+}
+
+package() {
+    install -Dm755 eyeimport.py "$pkgdir/usr/bin/eyelinux-import"
+    install -Dm644 eyelinux-import.desktop "$pkgdir/usr/share/applications/eyelinux-import.desktop"
+    install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

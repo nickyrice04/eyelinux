@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Eyelinux App Import
+Comment=Inspect and register a local app
+Exec=/usr/bin/python3 -I -B /usr/bin/eyelinux-import open %f
+Terminal=true
+NoDisplay=true
+Icon=application-x-executable
+Categories=Utility;
+MimeType=application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-apple-diskimage;application/vnd.appimage;application/x-iso9660-appimage;
