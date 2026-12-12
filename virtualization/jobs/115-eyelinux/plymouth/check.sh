@@ -22,4 +22,4 @@ PY
 TMPDIR="$scratch" cc -O2 -Wall -Wextra -Werror -std=gnu11 -rdynamic \
     "$here/check.c" -o "$scratch/check" $(pkg-config --cflags --libs ply-splash-core ply-splash-graphics) -ldl
 cd "$scratch"
-runuser -u nobody -- env HOME="$scratch" timeout 15 ./check "$scratch/theme.plymouth" "$theme"
+runuser -u nobody -- env HOME="$scratch" timeout 30 ./check "$scratch/theme.plymouth" "$theme"

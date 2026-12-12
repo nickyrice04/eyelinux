@@ -35,6 +35,26 @@ def chunks(data):
         pos += 12 + length
 
 
+def unpaeth(data, width, height):
+    # Independent decoder to compare selected frames with the raw contact sheet.
+    stride = 3 * width
+    rows = []
+    up = bytearray(stride)
+    for y in range(height):
+        offset = y*(stride+1)
+        if data[offset] != 4:
+            raise ValueError("expected PNG Paeth")
+        row = bytearray(data[offset+1:offset+1+stride])
+        for x, value in enumerate(row):
+            a, b, c = row[x-3] if x>=3 else 0, up[x], up[x-3] if x>=3 else 0
+            guess = a+b-c
+            pred = min((a,b,c), key=lambda v: abs(guess-v))
+            row[x] = (value+pred)%256
+        up = row
+        rows.append(row)
+    return rows
+
+
 class Boot(unittest.TestCase):
     def test_readiness(self):
         def display(*names):
@@ -57,7 +77,7 @@ class Boot(unittest.TestCase):
             screenplay = (stage / build.THEME / "eyelinux.script").read_text()
             self.assertIn(f"last = {len(frames)-1};", screenplay)
             self.assertIn("Plymouth.SetDisplayPasswordFunction", screenplay)
-            animated = list(chunks((stage / "the-late-dot.png").read_bytes()))
+            animated = list(chunks((stage / "one-small-step.png").read_bytes()))
             self.assertEqual(sum(kind==b"fcTL" for kind,_ in animated), len(frames))
             ids = [struct.unpack_from(">I",value)[0] for k,value in animated if k in (b"fdAT",b"fcTL")]
             self.assertEqual(ids,list(range(2*len(frames)-1)))
@@ -67,9 +87,19 @@ class Boot(unittest.TestCase):
                 data = (stage/name).read_bytes()
                 self.assertEqual(digest, hashlib.sha256(data).hexdigest())
                 self.assertEqual(movie[i],dict(chunks(data))[b"IDAT"])
-                self.assertEqual(len(zlib.decompress(movie[i])), (3*480+1)*232)
+                self.assertEqual(len(zlib.decompress(movie[i])), (3*480+1)*270)
+            for i in (0,72,98,148,202,215):
+                cells = stage/f"sheet-{i//60*60}.png"
+                sheet = zlib.decompress(dict(chunks(cells.read_bytes()))[b"IDAT"])
+                rows = unpaeth(zlib.decompress(movie[i]),480,270)
+                for j,row in enumerate(rows[::2]):
+                    start = ((i%60//6)*135+j)*(1440*3+1) + 1 + (i%6)*240*3
+                    line = b"".join(row[k:k+3] for k in range(0,len(row),6))
+                    self.assertEqual(line,sheet[start:start+len(line)])
+            for file in (stage/"preview.html",build.HERE/"Handoff.qml"):
+                self.assertIn(f"frame-{len(frames)-1}.png",file.read_text())
             self.assertEqual(movie[-1],movie[-2])
-            self.assertNotEqual(movie[107],movie[-1])  # A wink before the hold.
+            self.assertNotEqual(movie[202],movie[-1])  # A wink before the hold.
             with self.assertRaises(ValueError):
                 build.build(stage)
 

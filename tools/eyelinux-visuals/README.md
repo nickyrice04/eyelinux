@@ -1,13 +1,18 @@
-# Eyelinux · The Late Dot
+# Eyelinux · One Small Step
 
-An original 4.56 second silent film. The firmware supplies its own logo. This theme begins on
-black, uses no system fonts for the mark and includes no Apple assets or copied character art.
-The three eyes, copper horns, tuft and warm grin take their cues from the owner's Seymour.
-All the shapes, lettering, easing, collisions and glances are drawn in [eyes.c](eyes.c).
+Seymour takes four brave little steps, trips over a loose spark and ends up flat on his face.
+He opens his eyes one at a time, catches us watching and makes the best of it. Each eye gives
+up a glint. Together they spell **Eyelinux**. The last glint comes to rest on the i.
+
+This original silent short runs for **8.64 seconds at 25 fps** before the hold. The three eyes,
+copper horns, blue tuft and grin come from the owner's Seymour. [eyes.c](eyes.c) builds him from
+a moving 3D rig. It intersects camera rays with ellipsoids, shades the skin, eyes and horns,
+and draws the rounded lettering stroke by stroke. It samples each pixel four times. No movie,
+model, system font or character image is needed at boot. The firmware supplies its own logo.
 
 ## See it without changing the system
 
-From the repository root on macOS or Linux, with Python 3 and a C99 compiler already available:
+Run from the repository root on macOS or Linux with Python 3 and a C99 compiler.
 
 ```sh
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/first-look
@@ -15,35 +20,55 @@ python3 -I -B tools/eyelinux-visuals/test_visuals.py
 ```
 
 Open `preview.html` in the output folder. Play, pause and scrub with the slider or arrow keys.
-Reduced motion starts at the hold. The preview reads the same 114 PNGs as Plymouth. An animated
-PNG, numbered contact sheets and a digest list accompany it. Use a fresh output folder per run.
-The compiler runs only at build time. `--scale 1`, `2` or `3` selects a width of 480, 960 or 1440.
-`--package-only` stages just the files under `usr/share/plymouth/themes/eyelinux/`.
+Reduced motion starts at the hold. The preview reads the same 216 PNGs as Plymouth. The looping
+`one-small-step.png`, four numbered contact sheets and a digest list accompany it. Use a fresh
+output folder per run. The compiler runs only at build time. Scale factors 1 to 4 give widths
+of 480, 960, 1440 and 1920 pixels. The default boot theme is 960 × 540. `--package-only` stages
+just the files under `usr/share/plymouth/themes/eyelinux/`.
+
+### Optional 1080p screening copy
+
+On a Mac with Swift and access to the built-in H.264 encoder, render from the original geometry
+at 1920 × 1080. [film.swift](film.swift) reads that directory of PNGs and checks the resulting
+movie for resolution, timestamps, opening black, closing pose and absence of audio. It keeps
+the last pose visible for one additional second, yielding 241 samples over 9.64 seconds.
+The screening copy stays outside the boot package.
+
+```sh
+base=build/eyelinux-visuals
+python3 -I -B tools/eyelinux-visuals/build.py --scale 4 --package-only "$base/master"
+swift tools/eyelinux-visuals/film.swift "$base/master/usr/share/plymouth/themes/eyelinux" \
+    "$base/One-Small-Step.mp4"
+```
 
 ## Timing and frame review
 
 | Frames at nominal 25 fps | What to look for |
 |---|---|
-| 0–15 | On black, two eyes spin in from the edges. The pupils rotate with the distance travelled. |
-| 16–28 | The pair bump, blink, spring apart and glance up at the same empty space. |
-| 29–44 | A third eye drops into the gap. The side eyes hop and the new one bounces twice. |
-| 45–62 | A blue face rises behind them. The horns overshoot, Seymour grins and his middle eye blinks. |
-| 63–86 | He crouches and springs left. The three eyes settle over E, y and e. The letters rise in sequence. |
-| 87–104 | The last eye throws a gold glint onto the i. It overshoots once. Everyone watches it land. |
-| 105–113 | A single wink. The final pose holds for the display manager without a timer or restart. |
+| 0–42 | The lights come up. One foot plants while the other swings through. His body rocks, his arms counterbalance and he blinks mid-stride. |
+| 43–59 | A glimmer on the floor catches his eye. His smile disappears. His toe catches the light and both arms fly out. |
+| 60–79 | He tips forward, lands belly first and squashes almost flat. Sparks scatter. His shoulders bounce once. |
+| 80–105 | The camera comes closer. Left, middle, right, the eyes open. He raises a brow and looks straight into the lens. Hold the awkward beat. |
+| 106–136 | A blink, a crouch and a spring into the air. The camera pulls back as three glints leap from his eyes, five frames apart. |
+| 137–180 | Blue, mint and gold land on E, y and e. His gaze follows the lights as they skip across the remaining letters. |
+| 181–204 | The gold spark doubles back, bounces and dots the i. He waves, nods and winks once. |
+| 205–215 | His paw comes down. All three bright eyes face us again. The final four frames are identical. Plymouth holds until the display manager takes over. |
 
-**Measured on macOS.** The default build produced 105 distinct frames in 114, including a
-deliberately black first frame and an identical final pair. The builder checks every edge on
-every frame. Review caught a clipped crest at frame 74. Reducing the jump by eight design units
-cleared it. The two contact sheets cover the complete film in reading order. The test decodes the
-frame payloads and compares them against the animation and digest list.
+**Measured on macOS.** The 960 × 540 theme used 29,720,473 bytes. It has 213 distinct pictures.
+We reviewed all four sheets in sequence, adjusted the footfalls, cleared the space between the
+feet and the lettering, and checked the eyelids and pupils during the turn. The build rejects
+edge clipping and blank frames after the opening. The tests verify checksums, the animated PNG
+sequence and the hold. An independent PNG filter decoder compares six poses with their raw
+contact-sheet samples. A full 480 × 270 render passed AddressSanitizer and UndefinedBehaviorSanitizer.
+The 1080p encoder successfully decoded and verified all 241 samples.
 
 **Measured in the ARM Linux VM, December 11.** [Job 115's display test](../../virtualization/jobs/115-eyelinux/plymouth/)
-ran the staged script with the installed Plymouth 26.134.222-3 Script plugin on a 1600 × 900 RAM
-display. It matched all 108 ordered poses across 114 PNGs in 118 draw calls, held the final pose,
-drew synthetic password and question prompts, and cleared each. Consecutive identical pictures
-count as one pose. A pose that returns after a wink counts again, explaining the difference from
-105 unique pictures. All 114 PNGs in the guest-built package matched the Mac PNGs byte for byte.
+ran the staged script with Plymouth 26.134.222-3 on a 1600 × 900 RAM display. It matched
+213 of 213 ordered poses across 216 PNGs in 220 draws, held the last pose, drew synthetic
+password and question prompts, and cleared each. The guest-built theme used 29,720,445 bytes.
+Decoding every frame in the package and comparing it with the Mac render found differences
+at 848 of 111,974,400 pixel positions. Use the checksums for the corresponding build.
+Allow room for the theme in any candidate startup image and measure its effect on boot time.
 
 ## After the display manager
 

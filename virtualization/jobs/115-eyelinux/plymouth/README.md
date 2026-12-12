@@ -1,4 +1,4 @@
-# A display-free check of The Late Dot
+# A display-free check of One Small Step
 
 This is a guest-only check for [the Eyelinux Plymouth theme](../../../../tools/eyelinux-visuals/README.md).
 After the build step in job 115 the invocation is
@@ -9,7 +9,7 @@ bash /mnt/job/plymouth/check.sh "$work/theme" "$work"
 
 The job's two arguments are the freshly staged package tree and the temporary job workspace.
 The check edits only a scratch copy of the descriptor so its two paths refer to the staged
-theme. It compiles in the guest and runs as an unprivileged user with a 15 s time limit.
+theme. It compiles in the guest and runs as an unprivileged user with a 30 s time limit.
 There is no Plymouth daemon, display server, package operation, console, bootloader or physical
 display involved.
 
@@ -21,7 +21,7 @@ display involved.
 * A test implementation of the public pixel-display callbacks redirects drawing into a
   1600 × 900 RAM buffer. The executable exports these display functions only for this process.
   There is no live renderer. Pause and resume are no-ops because nothing is scanned out.
-* A 64-bit fingerprint of the central 960 × 464 RGB area is compared with each source PNG in
+* A 64-bit fingerprint of the central 960 × 540 RGB area is compared with each source PNG in
   order. The initial black canvas counts as black. Consecutive duplicates collapse into a
   single pose, and partial redraws are allowed. A repeated pose after a different one still
   has to appear again. The test checks that the last pose persists, then requests a password

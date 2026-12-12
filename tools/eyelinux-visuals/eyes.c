@@ -1,6 +1,7 @@
-/* The Late Dot. Original artwork and timing. MIT. Render at build time only.
- * The smallest useful canvas is 480 x 232. Coordinates below are in that grid.
- * Stroke paths are round-ended capsules. Downsample 2x2 for soft edges.
+/* SPDX-License-Identifier: MIT
+ * One Small Step. Orthographic analytic renderer for a small blue performer.
+ * Positive z points at the camera. A rig transforms each part into the scene.
+ * Normals are transformed by the inverse transpose, including during squash.
  */
 #include <math.h>
 #include <stdint.h>
@@ -8,71 +9,347 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { W = 480, H = 232, N = 114, MAX_SCALE = 3 };
-typedef unsigned Color;
-static Color film[W * H * 4 * MAX_SCALE * MAX_SCALE];
-static unsigned char row[W * MAX_SCALE * 3];
+enum { W=480, H=270, N=216, AA=2, MAX_SCALE=4 };
+enum { SKIN, BODY, HORN, EYE, INK, HAIR, PAW };
+typedef struct { float x,y,z; } V;
+typedef struct { V x,y,z; } Basis;
+typedef struct { uint32_t color; float depth; } Pixel;
+static Pixel film[W*H*AA*AA*MAX_SCALE*MAX_SCALE];
+
 static int scale, width, height;
-static const Color navy = 0x101d39, gold = 0xffb454, milk = 0xfff8e9, sky = 0x74c8ff;
-static const double pi = 3.14159265358979323846;
+static const float pi=3.14159265359f;
+static float opening[3];
+static float f;
+static V center, gaze, eyes[3];
+static Basis rig;
+static float smile, surprise, sorry, power, ground;
 
-static double clamp(double x) { return fmin(1, fmax(0, x)); }
-static double mix(double a, double b, double t) { return a + (b - a) * t; }
-static double ramp(double t, double lo, double hi) { return clamp((t-lo)/(hi-lo)); }
-static double ease(double t, double a, double b) {
-    double k = ramp(t,a,b);
-    return k*k*(3-2*k);
+static V v(float x,float y,float z) { return (V){x,y,z}; }
+static V add(V a,V b) { return v(a.x+b.x,a.y+b.y,a.z+b.z); }
+static V mul(V a,float k) { return v(a.x*k,a.y*k,a.z*k); }
+static float dot(V a,V b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+static V cross(V a,V b) { return v(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x); }
+static V unit(V a) { return mul(a,1/sqrtf(dot(a,a)+1e-12f)); }
+static float sat(float t) { return fminf(1,fmaxf(0,t)); }
+static float sq(float t) { return t*t; }
+static float mix(float a,float b,float t) { return a+(b-a)*t; }
+static V tint(V a,V b,float t) { return add(mul(a,1-t),mul(b,t)); }
+static float ramp(float t,float a,float b) { return sat((t-a)/(b-a)); }
+static float ease(float t,float a,float b) { float k=ramp(t,a,b); return k*k*(3-2*k); }
+static float arc(float t,float a,float b) { float k=ramp(t,a,b); return 4*k*(1-k); }
+static float bump(float t,float a,float b) { return sq(arc(t,a,b)); }
+static V rgb(uint32_t c) { return v((c>>16)&255,(c>>8)&255,c&255); }
+static unsigned channel(float x) { return (unsigned)fminf(255,fmaxf(0,x+.5f)); }
+static unsigned pack(V c) { return channel(c.x)<<16 | channel(c.y)<<8 | channel(c.z); }
+
+static Basis rotation(float yaw,float pitch,float roll) {
+    float u=cosf(yaw), a=sinf(yaw), b=sinf(pitch), t=cosf(pitch);
+    float c=cosf(roll), s=sinf(roll);
+    V x=v(c*u,s*u,-a), z=v(c*a,s*a,u), y=v(-s,c,0);
+    return (Basis){x,add(mul(y,t),mul(z,-b)),add(mul(z,t),mul(y,b))};
 }
-static double arc(double t, double a, double b) {
-    double k = ramp(t,a,b);
-    return 4*k*(1-k);
+static V direction(Basis b,V p) {
+    return add(mul(b.x,p.x),add(mul(b.y,p.y),mul(b.z,p.z)));
+}
+static V point(float x,float y,float z) { return add(center,direction(rig,v(x,y,z))); }
+static Basis scaled(Basis b,float x,float y,float z) {
+    return (Basis){mul(b.x,x),mul(b.y,y),mul(b.z,z)};
 }
 
-static void oval(double x, double y, double rx, double ry, Color c) {
-    if (rx < .1 || ry < .1) return;
-    x *= scale; y *= scale; rx *= scale; ry *= scale;
-    int top = fmax(0, ceil(y-ry-.5)), end = fmin(height,ceil(y+ry-.5));
-    for (int v=top; v<end; ++v) {
-        double dy = (v+.5-y)/ry, dx = rx*sqrt(fmax(0,1-dy*dy));
-        int left = fmax(0, ceil(x-dx-.5)), right = fmin(width,ceil(x+dx-.5));
-        for (int u=left; u<right; ++u) film[v*width+u] = c;
+static V face(V c,V pos) {
+    float x=pos.x*50,y=pos.y*56;
+    if (pos.z<.12f) return c;
+    /* A soft socket under each eyeball, then two independent brows. */
+    float d=fminf(25,fmaxf(-25,roundf(x/25)*25));
+    if (fabsf(x)<41) {
+        float o=opening[1+(int)(d/25)];
+        float g=sq(x-d)+sq((y+7)/(.32f+.68f*o));
+        if (g<255 && o>.22f) c=mul(c,mix(.88f-.47f*o,1,ease(g,100,255)));
+        float xx=(x-d)/10, eyelid=y+7-2*(1-xx*xx);
+        if (o<.22f && sq(xx)+sq(eyelid/1.65f)<1) return v(15,33,64);
+    }
+    float ax=fabsf(x), arch=(ax-25)/7;
+    float raised=5*sorry + 3*surprise + 2*bump(f,91,113)*(x<0?1:0);
+    float brow=y+25.5f+raised-2.4f*sq(arch)+-sorry*(arch*3.4f+1);
+    if (sq(arch)+sq(brow/1.85f)<1) return v(19,53,97);
+    /* Freckles, with the larger cluster low on his right flank. */
+    if (sq(ax-36)+sq(y-8)<3 || sq(ax-32)+sq(y-11)<2.7f || sq(ax-38)+sq(y-13)<1.8f ||
+        sq(x-27)+sq(y-29)<10 || sq(x-34)+sq(y-35)<4 || sq(x-22)+sq(y-35)<3)
+        c=mul(c,.59f);
+
+    float u=x/(5+16*smile+2*surprise), u2=u*u;
+    float lip=18 + 3*smile*(1-u2) + sorry*2*(u2-1) - 3*surprise;
+    float gap=1.2f + 15*smile + 10*surprise;
+    float k=y-lip;
+    if (u2<1.05f && k>=-1.15f && k<=gap*(1-u2)+1.2f) {
+        if (k<0 || k>gap*(1-u2) || u2>=1) return v(14,29,64);
+        if (smile>.24f && k<4*smile && u2<.72f) return v(255,252,241);
+        if (u2*2+sq(k/gap-1.03f)*7<1) return tint(v(255,121,125),v(222,48,81),sat(k/gap));
+        return tint(v(31,13,45),v(130,27,54),sat(k/gap));
+    }
+    return c;
+}
+
+static V shade(int kind, V n, V local, float y) {
+    float key=sat(-.49f*n.x-.73f*n.y+.46f*n.z);
+    float rim=sat(.73f*n.x-.47f*n.y-.55f*n.z);
+    float edge=1-sat(n.z);
+    float highlight=sat(-.29f*n.x-.44f*n.y+.849f*n.z);
+    float gloss=sq(sq(sq(sq(highlight))));
+    float occ=1-.45f*ease(y,ground-15,ground+1);
+    if (kind==EYE) {
+        /* Irises are spherical caps, so looking away foreshortens the pupil. */
+        float dist=dot(local,gaze);
+        V c=tint(v(167,198,222),v(255,254,241),sat(.85f+.52f*key-.6f*n.y-.35f*edge));
+        if (dist>.795f) {
+            c=dist>.852f?v(6,15,34):tint(v(15,45,86),v(31,166,219),sat(.35f+n.y));
+            c=add(c,mul(v(40,90,153),gloss));
+            if (dist>.9f) c=add(c,mul(v(103,196,247),power*.45f));
+        }
+        float u=local.x-gaze.x, t=local.y-gaze.y;
+        if (sq(u+.21f)+sq(t+.26f)<.022f || sq(u-.16f)+sq(t+.03f)<.004f)
+            c=v(255,255,255);
+        return c;
+    }
+    if (kind==INK) return v(11,29,57);
+    if (kind==HORN) {
+        V c=tint(v(177,68,26),v(255,192,69),sat(.35f+key*.7f));
+        return add(c,mul(v(92,125,131),.47f*rim+gloss*.81f));
+    }
+    V c=tint(v(19,55,114),v(99,183,244),sat(.44f-.27f*n.y+.48f*key-.25f*edge));
+    c=add(c,mul(v(111,117,92),sq(rim)*1.45f));
+    c=add(c,mul(v(64,116,169),sq(edge)*.69f+gloss*.25f));
+    c=add(c,mul(v(14,9,27),sat(n.y)));
+    if (kind==HAIR) c=mul(c,.78f);
+    if (kind==PAW) c=add(c,mul(v(10,13,15),key));
+    if (kind==BODY) c=face(c,local);
+    return mul(c,occ);
+}
+
+/* Intersect a camera ray with an affine sphere without tessellation. */
+static void solid(V p, Basis s, int kind) {
+    float det=dot(s.x,cross(s.y,s.z));
+    if (fabsf(det)<.00001f) return;
+    V a=mul(cross(s.y,s.z),1/det), b=mul(cross(s.z,s.x),1/det), c=mul(cross(s.x,s.y),1/det);
+    V dx=v(a.x,b.x,c.x), dy=v(a.y,b.y,c.y), dz=v(a.z,b.z,c.z);
+    float rx=sqrtf(sq(s.x.x)+sq(s.y.x)+sq(s.z.x));
+    float ry=sqrtf(sq(s.x.y)+sq(s.y.y)+sq(s.z.y));
+    int x0=fmaxf(0,floorf((p.x-rx)*scale)), x1=fminf(width,ceilf((p.x+rx)*scale));
+    int y0=fmaxf(0,floorf((p.y-ry)*scale)), y1=fminf(height,ceilf((p.y+ry)*scale));
+    float norm=dot(dz,dz);
+    for (int j=y0;j<y1;j++) {
+        float sy=(j+.5f)/scale;
+        V qy=mul(dy,sy-p.y);
+        for (int i=x0;i<x1;i++) {
+            V q=add(qy,mul(dx,(i+.5f)/scale-p.x));
+            float d=dot(dz,q), disc=d*d+norm*(1-dot(q,q));
+            if (disc<=0) continue;
+            float z=(sqrtf(disc)-d)/norm;
+            Pixel *dst=&film[j*width+i];
+            if (z+p.z<=dst->depth) continue;
+            V local=add(q,mul(dz,z));
+            V n=unit(direction((Basis){a,b,c},local));
+            dst->color=pack(shade(kind,n,local,sy));
+            dst->depth=z+p.z;
+        }
+    }
+}
+static void lump(V p,float rx,float ry,float rz,float rot,int kind) {
+    solid(p,scaled(rotation(0,0,rot),rx,ry,rz),kind);
+}
+static void arm(V a,V b,float r,int kind) {
+    V mid=tint(a,b,.5f), axis=add(b,mul(a,-1));
+    float half=.5f*sqrtf(dot(axis,axis));
+    V along=unit(axis), side=unit(cross(along,v(0,0,1)));
+    solid(mid,(Basis){mul(side,r),mul(along,half+r*.86f),mul(cross(side,along),r)},kind);
+}
+
+/* Soft pools, highlights and contact shadows are drawn on the actual floor. */
+static void pool(float x,float y,float rx,float ry,V light,float dark) {
+    if (rx<=0 || ry<=0) return;
+    int y0=fmaxf(AA,(y-ry)*scale), y1=fminf(height-AA,ceilf((y+ry)*scale));
+    int x0=fmaxf(AA,(x-rx)*scale), x1=fminf(width-AA,ceilf((x+rx)*scale));
+    for (int j=y0;j<y1;j++) {
+        float u=((j+.5f)/scale-y)/ry;
+        for (int i=x0;i<x1;i++) {
+            float d=1-u*u-sq(((i+.5f)/scale-x)/rx);
+            if (d<=0) continue;
+            Pixel *dst=&film[j*width+i];
+            float k=d*d*d;
+            dst->color=pack(add(mul(rgb(dst->color),1-dark*k),mul(light,k)));
+        }
+    }
+}
+static void twinkle(float x,float y,float r,V light) {
+    if (r<=0) return;
+    pool(x,y,r*2.6f,r*2.6f,mul(light,.15f),0);
+    pool(x,y,r,r*.146f,light,0);
+    pool(x,y,r*.175f,r*1.27f,light,0);
+    pool(x,y,r*.39f,r*.39f,light,0);
+}
+
+static float position(float step) { return 88 + 30*step; }
+static float floor_at(float step) { return 186+4*step; }
+
+static void actor(void) {
+    float walk=ramp(f,6,54)*4, swing=sinf(walk*pi);
+    float bob=sq(swing), walk_size=mix(.90f,1.11f,walk/4);
+    float caught=ease(f,53,60), falling=sq(ramp(f,59,71));
+    float impact=arc(f,69,75), bounce=arc(f,73,82), second=arc(f,80,86);
+    float rise=ease(f,79,99), recover=ease(f,106,122);
+    float prone=falling-recover, closeup=ease(f,72,94)-ease(f,106,129);
+    float leap=arc(f,115,133), settle=arc(f,131,139), cheer=ease(f,130,153);
+    float giggle=arc(f,194,201), nod=bump(f,198,207);
+    float size=walk_size+.35f*closeup-.13f*cheer-.05f*bump(f,114,130);
+    float squash=1-.055f*bob-.31f*prone-.28f*impact+.08f*bounce-.08f*second
+                 -.11f*bump(f,105,115)+.08f*leap-.14f*settle-.055f*nod;
+    float lean=.39f*(1-ease(f,61,92))+.08f*swing-.16f*bump(f,123,159)+.08f*nod;
+    float pitch=.06f+.06f*bob+.27f*caught-.09f*recover+.73f*falling-.94f*rise
+                -.12f*bump(f,115,133)+.20f*bump(f,142,183)+.12f*nod;
+    float roll=-.14f*swing+.19f*caught+.50f*falling-.26f*bounce-.55f*rise-.17f*recover
+               -.13f*leap-.085f*cheer+.135f*nod;
+    float x=position(walk)+12*caught+34*falling+4*bounce-14*rise;
+    ground=floor_at(walk)+7*falling-51*cheer;
+    float y=ground-size*(56*squash+12-11*prone)-7*bob-4*arc(f,52,62)-9*bounce
+            -15*leap+3*settle-3*giggle;
+    center=v(x,y,0);
+    rig=scaled(rotation(lean,pitch,roll),size,size,size);
+    float broad=1+.41f*(1-squash);
+    rig.x.x*=broad; rig.y.x*=broad; rig.z.x*=broad;
+    rig.x.y*=squash; rig.y.y*=squash; rig.z.y*=squash;
+    surprise=ease(f,49,56)-ease(f,68,73)+.8f*bump(f,104,117);
+    sorry=ease(f,77,88)-ease(f,107,116);
+    smile=.62f*(1-ease(f,42,51))+.95f*ease(f,113,124)-.4f*bump(f,151,175)+.12f*giggle;
+
+    /* The floor follows the camera push, never the bob of a step. */
+    pool(x,ground,165*size,43*size,v(32,67,107),0);
+    pool(x+12,ground+1,101*size,19*size,v(0,0,0),.93f);
+    pool(x+10,ground,63*size,8*size,v(0,0,0),.86f);
+    for (int side=-1;side<=1;side+=2) {
+        /* Every other half cycle is stationary in world space. Only the
+         * unweighted foot moves, with a smooth acceleration off the ground. */
+        float k=floorf(walk), t=walk-k;
+        float moving=((int)k%2==0)==(side>0);
+        float foot=moving?mix(fmaxf(0,k-1),k+1,ease(t,0,1)):k;
+        float lift=moving?arc(t,0,1):0;
+        float r=mix(.90f+.0525f*foot,size,recover);
+        float stride=side>0 ? mix(17,34,ease(foot,1,3)) : mix(-16,8,ease(foot,0,2))-23*ease(foot,2,4);
+        V planted=v(position(foot)+stride,floor_at(foot)-side*2-r*(8+13*lift),-side*11*r);
+        V kicked=point(side*21,47,-29-8*side);
+        V ready=v(x+size*side*23,ground-8*size-19*leap,-1);
+        V boot=tint(tint(planted,kicked,ease(f,54+4*side,72)),ready,recover);
+        if (f<58 || recover>.4f) {
+            float contact=mix(floor_at(foot)-side*2,ground,recover);
+            pool(boot.x,contact,40*size,9*size,v(0,0,0),.85f-.45f*lift);
+            pool(boot.x,contact,24*size,4*size,v(0,0,0),.99f*(1-lift)*(1-leap));
+        }
+        arm(point(side*22,38,-1),add(boot,v(0,-6*size,0)),10*size,SKIN);
+        float angle=mix(-.24f*lift,roll*.8f,prone);
+        lump(boot,16*r,8*r,16*r,angle,PAW);
+    }
+
+    /* Horns grow along twin swept arcs. Gold ridges catch the rim light. */
+    for (int d=-1;d<=1;d+=2) {
+        for (int j=0;j<=20;j++) {
+            float u=j/20.f, rr=(10-8.7f*u)*size;
+            V p=point(d*(32+10*sinf(u*2.7f)), -37-26*u, -1+6*u);
+            lump(p,rr,rr,rr,0,HORN);
+        }
+    }
+    for (int i=-1;i<=1;i++) {
+        V root=point(i*4,-50,11);
+        V tip=point(i*9+1.3f*swing,-61+abs(i)*5-3*bounce,10);
+        arm(root,tip,4.2f*size,HAIR);
+    }
+    for (int i=0;i<3;i++) {
+        float blink=arc(f,28,32) + ease(f,65,69)-ease(f,80+5*i,85+5*i)
+                   +arc(f,103,109)+(i==2?arc(f,199,205):0);
+        opening[i]=1-sat(blink);
+    }
+    solid(center,scaled(rig,50,56,45),BODY);
+
+    for (int side=-1;side<=1;side+=2) {
+        float flail=arc(f,50+2*side,74), wave=ease(f,182,191)-ease(f,203,212);
+        V shoulder=point(side*40,14,0);
+        V hand=point(side*(54+5*bob),37-7*bob,-side*(7+22*swing));
+        hand=tint(hand,point(side*70,-14+side*12,17),flail);
+        hand=tint(hand,v(x+side*64*size,ground-11*size,35),prone);
+        hand=tint(hand,point(side*63,-4+24*cheer,11),recover);
+        if (side==1)
+            hand=tint(hand,point(57+9*sinf(f*.84f),-24+6*cosf(f*.84f),12),wave);
+        arm(shoulder,hand,10.5f*size,SKIN);
+        lump(hand,10.4f*size,10.7f*size,10.5f*size,roll,PAW);
+    }
+    /* Blue rims stay visible when the eyelids close. */
+    for (int i=0;i<3;i++) {
+        int side=i-1;
+        float open=opening[i];
+        float look=.37f*(1-ease(f,66,85))-.46f*bump(f,121,159)+.46f*bump(f,159,185);
+        float down=.015f+.39f*bump(f,39,65)+.49f*bump(f,122,198);
+        V p=point(side*25,-8,side?39.1f:45);
+        eyes[i]=p;
+        if (open<.22f) continue;
+        Basis optic=rotation(lean*.45f+side*.125f,pitch*.5f,roll);
+        solid(p,scaled(optic,12.55f*size,(1.1f+12.8f*open)*size,(3+8*open)*size),INK);
+        p=add(p,mul(optic.z,1.3f*size));
+        gaze=unit(v(look-lean*.45f-side*.145f,down-pitch*.5f,1));
+        solid(p,scaled(optic,11.55f*size,(.45f+12.4f*open)*size,(3+8*open)*size),EYE);
     }
 }
 
-static void spot(double x,double y,double r,Color c) { oval(x,y,r,r,c); }
 
-/* Use subpixel spacing for circular joins, including tapered strokes. */
-static void stroke(double x,double y,double a,double b,double r,double s,Color c) {
-    int steps = 1 + (int)(hypot(a-x,b-y)*1.5);
-    for (int j=0; j<=steps; ++j) {
-        double t = (double)j/steps;
-        spot(mix(x,a,t), mix(y,b,t), mix(r,s,t), c);
+/* The stage is black at all four margins, allowing Plymouth to center it on
+ * any display. The pale horizon follows the camera when he hits the floor. */
+static void stage(void) {
+    float burst=arc(f,70,91);
+    float dawn=ease(f,104,141);
+    pool(240,139,228,135,v(6,13+8*dawn,34+18*dawn),0);
+    pool(214,196,198,45,v(11,20,31),0);
+    pool(232,187,212,48,mul(v(6,19,35),burst),0);
+    if (dawn>0) {
+        pool(240,226,210,37,mul(v(10,31,55),dawn),0);
+        pool(240,122,131,111,mul(v(10,44,77),power),0);
+    }
+    for (int j=0;j<58;j++) {
+        float x=61+(j*83%353), y=44+(j*157%148)-.1f*f;
+        float k=.35f+.3f*sinf(f*.069f+j*.76f)+.35f*dawn;
+        float r=.5f+((j*67)%37)*.064f;
+        V light=mul(j%5?v(61,126,184):v(255,200,131),k*.65f);
+        pool(x+3*sinf(f*.04f+j),y,r,r,light,0);
     }
 }
 
-static void star(double x,double y,double r,Color c) {
-    if (r <= 0) return;
-    for (int d=-1; d<=1; d+=2) {
-        stroke(x,y,x+d*r*.85,y,r*.34,0,c);
-        stroke(x,y,x,y+d*r,r*.34,0,c);
+/* Hand-drawn letters built out of round, bevelled pen strokes. Compare z at
+ * every sample so rounded junctions stay smooth when revisiting the path. */
+static void tube(float x,float y,float ex,float ey,float r,V ink) {
+    float dx=ex-x, dy=ey-y, len=dx*dx+dy*dy;
+    int i0=(fminf(x,ex)-r)*scale, i1=ceilf((fmaxf(x,ex)+r)*scale);
+    int j0=(fminf(y,ey)-r)*scale, j1=ceilf((fmaxf(y,ey)+r)*scale);
+    for (int j=j0;j<j1;j++) {
+        float b=(j+.5f)/scale-y;
+        for (int i=i0;i<i1;i++) {
+            float a=(i+.5f)/scale-x;
+            float k=len>0?sat((a*dx+b*dy)/len):0;
+            float nx=(a-k*dx)/r, ny=(b-k*dy)/r;
+            float d=1-nx*nx-ny*ny;
+            if (d<=0) continue;
+            float z=sqrtf(d);
+            Pixel *dst=&film[j*width+i];
+            if (301+z<=dst->depth) continue;
+            dst->depth=301+z;
+            float l=sat(.7f-.25f*ny-.075f*nx+.25f*z);
+            float gloss=sq(sq(sq(sat(-ny*.75f+z*.665f))));
+            V c=add(mul(ink,l),mul(v(63,54,45),gloss));
+            dst->color=pack(c);
+        }
     }
 }
-
-static void spark(double x,double y,double t,double size) {
-    for (int i=0; i<6; ++i) {
-        double theta = .2 + i*pi/3;
-        double d = size*(1 + t*.85);
-        star(x + cos(theta)*d,y + sin(theta)*d,size*.22*sin(pi*t), i%2 ? gold : sky);
-    }
-}
-
-/* Scale each glyph from its own baseline on consecutive beats. */
-static void glyph(int i, double k) {
+static void glyph(int i, float k) {
     if (k < .01) return;
-    const double left[] = {87,130,173,225,248,268,316,364};
-    double x = left[i], y = 167, w = 5.65*k;
-    Color ink = i<3 ? sky : milk;
-#define LINE(a,b,c,d) stroke(x+k*(a),y+k*(b),x+k*(c),y+k*(d),w,w,ink)
+    const float left[] = {87,130,173,225,248,268,316,364};
+    float x = left[i]+(1-k)*(i==3 || i==4 ? 0:15), y = 220, w = 5.65*k;
+    V ink = i<3 ? v(86,209,255) : v(255,251,239);
+#define LINE(a,b,c,d) tube(x+k*(a),y+k*(b),x+k*(c),y+k*(d),w,ink)
     switch (i) {
     case 0:
         LINE(0,-46,0,0); LINE(0,-46,28,-46); LINE(0,-23,23,-23); LINE(0,0,28,0);
@@ -82,8 +359,8 @@ static void glyph(int i, double k) {
         LINE(12,8,7,14); LINE(7,14,1,15);
         break;
     case 2:
-        for (double a=.87; a<2*pi; a+=.04)
-            LINE(17+17*cos(a),-16+16*sin(a),17+17*cos(a+.04),-16+16*sin(a+.04));
+        for (float a=.87; a<2*pi; a+=.04)
+            LINE(17+17*cosf(a),-16+16*sinf(a),17+17*cosf(a+.04),-16+16*sinf(a+.04));
         LINE(2,-15,34,-15);
         break;
     case 3:
@@ -93,9 +370,9 @@ static void glyph(int i, double k) {
     case 5:
     case 6: {
         int n = i==5;
-        for (double a=0; a<pi; a+=.04)
-            LINE(15+15*cos(a),-16+(n?-15:16)*sin(a),
-                 15+15*cos(a+.04),-16+(n?-15:16)*sin(a+.04));
+        for (float a=0; a<pi; a+=.04)
+            LINE(15+15*cosf(a),-16+(n?-15:16)*sinf(a),
+                 15+15*cosf(a+.04),-16+(n?-15:16)*sinf(a+.04));
         if (n) { LINE(0,0,0,-31); LINE(30,0,30,-16); }
         else   { LINE(0,-16,0,-31); LINE(30,0,30,-31); }
         break;
@@ -105,146 +382,156 @@ static void glyph(int i, double k) {
 #undef LINE
 }
 
-static void eye(double x, double y, double r, double squash, double blink,
-                double lookx, double looky, Color iris) {
-    double a = r/squash, b = r*squash;
-    if (blink >= .93) {
-        if (y>104 && (fabs(x-240)>1 || squash<.8)) stroke(x-a*.65,y+.1*b,x+a*.65,y-.045*b,.18*r,.18*r,sky);
-        stroke(x-a*.62,y+.1*b,x+a*.62,y-.045*b, .12*r,.12*r,navy);
-        return;
-    }
-    b *= (1-blink);
-    oval(x,y,a,b,navy);
-    oval(x,y,a*.91,b*.91,0xb0cde3);
-    oval(x,y-.105*b,a*.89,b*.81,milk);
-    x += a*.32*lookx; y += b*.31*looky;
-    oval(x,y,a*.515,b*.56,iris);
-    oval(x,y-.042*b,a*.409,b*.44,navy);
-    oval(x-a*.153,y-.22*b,a*.132,b*.128,0xffffff);
-    oval(x+a*.185,y+.10*b,a*.066,b*.062,0xffffff);
+
+/* Three catches of light leap from his pupils. Each writes a letter, bounds
+ * on to another, and the last ricochet settles as the dot on the i. */
+static V trajectory(V from,V to,float t,float sweep,float lift) {
+    return add(tint(from,to,t),mul(v(sweep,-lift,0),4*t*(1-t)));
 }
 
-/* The monster's forehead and horns rise behind the eyes. The face folds
- * down as the upper half peeks over the three blue letters.
- */
-static void seymour(double x, double y, double appear, double leap, double pop) {
-    if (appear < .01) return;
-    double h = appear*(1 + .08*pop), chin = ease(leap,0,.92);
-    double base = y + h*mix(27,3,chin);
-    for (int d=-1; d<=1; d+=2) {
-        double hx=x+d*51, hy=y-23*h;
-        stroke(hx,hy,hx+d*12*h,hy-15*h,12*h,8*h,0xe77a43);
-        stroke(hx+d*12*h,hy-15*h,hx+d*8*h,hy-32*h,8*h,1.7*h,0xffd280);
-        stroke(hx,hy-4*h,hx+d*11*h,hy-15*h,10*h,7*h,gold);
-        stroke(hx+d*9*h,hy-18*h,hx+d*8*h,hy-24*h,2.5*h,1.4*h,milk);
+static void comet(V start,V end,V color,float off,float hit,float sweep,float lift) {
+    if (f<off-5 || f>=hit+14) return;
+    float charge=arc(f,off-5,off+3)*(off<140?1:.48f);
+    if (charge>0) {
+        pool(start.x,start.y,27,26,mul(color,.44f*charge),0);
+        twinkle(start.x,start.y,15*charge,mul(color,1.87f));
     }
-    oval(x,y-1*h,77*h,49*h,0x437bcb);
-    oval(x,base-12*h,78*h,37*h*(1-.45*chin),0x437bcb);
-    oval(x,y-5*h,74*h,45*h,sky);
-    oval(x,y-2*h,74*h,44*h,0x539deb);
-    for (int i=-1; i<=1; ++i) {
-        stroke(x+i*5*h,y-44*h,x+i*14*h,y-(62-8*abs(i))*h,7*h,1.7*h,0x539deb);
-    }
-    for (int d=-1; d<=1; d+=2) {
-        double u=x+d*43;
-        stroke(u-6*h,y-28*h,u,y-30*h,2.5*h,3*h,0x245a9d);
-        stroke(u,y-30*h,u+6*h,y-28*h,3*h,2.5*h,0x245a9d);
-        for (int i=0; i<3; ++i)
-            spot(x+d*(52+6*i)*h,y+(13+6*(i%2))*h,2.1*h,0x245a9d);
-    }
-    if (chin<.98) {
-        double grin=h*(1-chin)*ease(appear,.7,1);
-        double lip = y + 23*h;
-        for (int j=-25; j<=25; ++j) {
-            double curve=1-j*j/625.;
-            stroke(x+j*grin,lip-3*grin+5*curve*grin,x+j*grin,lip-3*grin+21*curve*grin,
-                   1.8*grin,1.8*grin,navy);
+    if (f<off) return;
+    for (int j=54;j>=0;j--) {
+        float h=j*.11f, t=(f-h-off)/(hit-off);
+        if (t<0 || t>1) continue;
+        float k=(1-j/55.f)*ease(f-h,off-1,off+4);
+        V p=trajectory(start,end,t,sweep,lift);
+        float r=2.2f+2*k;
+        pool(p.x,p.y,r,r,mul(color,.53f*k),0);
+        if (j%4==0) {
+            pool(p.x,p.y,12,12,mul(color,.25f*k),0);
+            float a=sin(f-h), b=cosf(3*(f-h));
+            pool(p.x+a*2*h,p.y+b*1.5f*h,2,2,mul(color,2*k),0);
         }
-        oval(x,lip+14*grin,10*grin,3*grin,0xff7663);
-        stroke(x-15*grin,lip+4*grin,x+15*grin,lip+4*grin,2*grin,2*grin,milk);
+    }
+    if (f<=hit) {
+        V p=trajectory(start,end,ramp(f,off,hit),sweep,lift);
+        twinkle(p.x,p.y,14,mul(color,2.9f));
+    }
+    float t=ramp(f,hit,hit+14);
+    if (t>0) {
+        float radius=1+32*t;
+        for (int i=0;i<9;i++) {
+            float a=2*pi*i/9+.6f*hit;
+            float x=end.x+radius*cosf(a), y=end.y+radius*sinf(a)+9*sq(t);
+            float r=3*(1-t);
+            pool(x,y,r,r,mul(color,1.45f),0);
+        }
+        pool(end.x,end.y,40,23,mul(color,.45f*sq(1-t)),0);
+    }
+}
+static void sparks(void) {
+    V gold=v(255,172,53), blue=v(87,198,255), ice=v(91,239,212);
+    /* The loose spark, a moment of bad luck. */
+    if (f<91) {
+        float spin=ramp(f,51,87);
+        float x=225-80*spin, y=199-21*arc(f,51,67)-8*arc(f,67,78)-3*arc(f,78,84);
+        float k=(.85f+.16f*sinf(.37f*f))*(1-ease(f,71,86));
+        pool(x,203,27,5,mul(gold,.40f*k),0);
+        twinkle(x,y,(8+7*bump(f,49,57))*k,mul(gold,1.6f));
+    }
+    if (f>69 && f<94) {
+        for (int j=0;j<26;j++) {
+            float k=ramp(f,70,82+j%12), h=(j*17)%36+10;
+            float x=246+(j%2?1:-1)*(41+k*(43+(j*61)%54));
+            float y=205-arc(k,0,1)*h, r=(1-k)*4;
+            V c=(j%3)?ice:gold;
+            if (j%4==0) twinkle(x,y,2*r,c);
+            else pool(x,y,r,r,mul(c,1.21f),0);
+        }
+    }
+    if (f<114) return;
+    const float cue[]={141,146,151,160,165,170,175,180};
+    const float key[]={100,145,191,226,248,283,331,380};
+    const float y[]={182,192,192,183,191,192,191,191};
+    V land[8];
+    for (int i=0;i<8;i++) {
+        float t=cue[i];
+        land[i]=v(key[i],y[i],0);
+        glyph(i,ease(f,t-1,t+5)+.09f*arc(f,t+4,t+10));
+    }
+    V dot_i=v(248,174,0);
+    float r=ease(f,190,194)+.19f*arc(f,192,199);
+    if (r>0) {
+        pool(dot_i.x,dot_i.y,25,18,mul(gold,.21f*r),0);
+        lump(v(dot_i.x,dot_i.y,350),6.35f*r,6.35f*r,6.35f*r,0,HORN);
+    }
+    comet(eyes[0],land[0],blue,122,141,-51,42);
+    comet(eyes[1],land[1],ice,127,146,-40,14);
+    comet(eyes[2],land[2],gold,132,151,47,-17);
+    for (int i=0;i<5;i++)
+        comet(land[i],land[i+3],i%3==0?blue:i%3==1?ice:gold,cue[i]+3,cue[i+3],0,27+9*(i%3));
+    comet(land[5],dot_i,gold,174,192,15,37);
+    twinkle(dot_i.x,dot_i.y,17*bump(f,191,200),mul(gold,2));
+}
+
+static void draw(int index) {
+
+    f=fminf(212,index);
+    for (int i=0;i<height*width;i++) film[i]=(Pixel){0,-1000};
+    if (!index) return;
+    power=bump(f,116,148);
+    stage();
+    actor();
+    sparks();
+}
+
+/* PNG's Paeth predictor chooses a horizontal, vertical or diagonal
+ * neighbour independently for each byte. Compress the residuals while
+ * keeping RGB samples available to the edge check and contact sheets. */
+static unsigned char image[H*MAX_SCALE][W*MAX_SCALE*3];
+static unsigned char residual[1+W*MAX_SCALE*3];
+static void filtered(void) {
+    int stride=width/AA*3;
+    residual[0]=4;
+    for (int y=0;y<height/AA;y++) {
+        for (int x=0;x<stride;x++) {
+            int a=x>=3? image[y][x-3]:0;
+            int b=y>0? image[y-1][x]:0;
+            int c=x>=3&&y>0? image[y-1][x-3]:0;
+            int da=abs(b-c), db=abs(a-c), dc=abs(a+b-2*c);
+            int pred=da<=db&&da<=dc?a:db<=dc?b:c;
+            residual[x+1]=image[y][x]-pred;
+        }
+        if (fwrite(residual,1,stride+1,stdout)!=(size_t)stride+1) exit(1);
     }
 }
 
-static void draw(double f) {
-    memset(film,0,width*height*sizeof(*film));
-    double leap = ease(f,63,82), appear = ease(f,44,54);
-    double jump = 22*arc(f,63,82);
-    double gather = 10*arc(f,56,65), landing = 4*arc(f,82,87);
-    double x = mix(240,146,leap), y = mix(116,77,leap) - jump + gather + landing;
-    double roll = ramp(f,0,16), distance = 21 + 218*pow(1-roll,1.3);
-    double wings = distance + 23*ease(f,16,25) + 6*arc(f,16,25) + 6*arc(f,36,44);
-    double squash = 1 + .23*arc(f,14,19) - .1*arc(f,19,25) - .13*arc(f,56,65)
-                    + .09*arc(f,65,75) - .13*arc(f,82,87);
-    double radius = mix(21,18,leap)*ease(f,0,4);
-    double glance = ease(f,24,28)-ease(f,32,36);
-    double together = ease(f,43,46)-ease(f,54,57);
-    double right = ease(f,65,72)-ease(f,100,104);
-    double spin = (distance-21)/21;
-
-    /* Wiping the bottom edge behind the E keeps the emerging word crisp. */
-    seymour(x,y,appear,leap,arc(f,52,58));
-    if (f>=64) {
-        int cut = (int)(scale*mix(200,103,ease(f,64,80)));
-        memset(film+width*cut,0,width*(height-cut)*sizeof(*film));
-    }
-
-    if (f>=4 && f<16) {
-        for (int d=-1; d<=1; d+=2)
-            for (int j=0;j<3;++j)
-                stroke(x+d*(distance+29),y-7+7*j,x+d*(distance+49+9*(j%2)),y-7+7*j,
-                       1.8*arc(f,0,16),.1,0x529ee9);
-    }
-    for (int d=-1; d<=1; d+=2) {
-        double cx=x+d*wings, cy=y-10*arc(f,16,25)-6*arc(f,36,44);
-        double gx=-d*(1-glance)*(1-together)*(1-right)*(1-.88*leap);
-        double gy= -glance;
-        if (f<16) { gx=-d*cos(spin); gy=sin(spin); }
-        double blink = arc(f,15,19) + arc(f,37,41) + (d==1 ? arc(f,105,109):0);
-        eye(cx,cy,radius,squash,blink,gx+right,gy+.28*right, d<0?0x2498ea:0xf57c50);
-    }
-    if (f>=29) {
-        double down = ramp(f,29,37), lift = 25*arc(f,37,44) + 5*arc(f,44,48);
-        double cy = y - 104*(1-down*down) - lift;
-        double s = squash + .17*arc(f,30,37)-.29*arc(f,36,39)-.09*arc(f,43,46);
-        double track = ease(f,49,52)-ease(f,53,56);
-        eye(x,cy,radius*ease(f,29,33),s,arc(f,36,38)+arc(f,59,63),right-track,.9*(1-appear)+.3*right,0x1cbeac);
-    }
-    if (f>=16 && f<24) spark(x,y, ramp(f,16,24),26);
-    if (f>=37 && f<44) spark(x,y+5, ramp(f,37,44),29);
-
-    for (int i=0;i<8;++i) {
-        double t=f-72-2*i;
-        glyph(i,ease(t,0,8)+.09*arc(t,5,12));
-    }
-    /* The late dot jumps out of the last eye and lands on the i. */
-    if (f>=87) {
-        double p=ramp(f,87,97);
-        double dx=mix(204,248,p), dy=mix(81,117,p)-49*arc(f,87,97)-9*arc(f,97,102);
-        if (f<97) star(dx,dy,10*ease(f,87,90),gold);
-        spot(dx,dy,6.6*ease(f,90,97),gold);
-        if (f>=97 && f<104) spark(dx,dy,ramp(f,97,104),11);
+static void output(void) {
+    int fade=(int)(ease(f,0,9)*256);
+    for (int y=0;y<height;y+=2) {
+        unsigned char *row=image[y/AA];
+        for (int x=0;x<width;x+=2) {
+            int exposure=fade*ease(x,0,40*scale);
+            Pixel *p=film+y*width+x;
+            for (int j=0;j<3;j++) {
+                int shift=16-8*j;
+                int sum=((p[0].color>>shift)&255)+((p[1].color>>shift)&255)
+                      +((p[width].color>>shift)&255)+((p[width+1].color>>shift)&255);
+                row[3*(x/2)+j]=(sum*exposure+512)/1024;
+            }
+        }
+        if (fwrite(row,3,width/2,stdout)!=(size_t)width/2) exit(1);
     }
 }
 
 int main(int argc, char **argv) {
-    if (argc!=2) return 2;
-    int factor = atoi(argv[1]);
+    if (argc<2) return 2;
+    int factor=atoi(argv[1]);
     if (factor<1 || factor>MAX_SCALE) return 2;
-    scale = 2*factor; width = W*scale; height = H*scale;
-    for (int frame=0; frame<N; ++frame) {
-        draw(frame);
-        for (int y=0;y<height;y+=2) {
-            for (int x=0;x<width;x+=2) {
-                Color *p = film + y*width+x;
-                for (int j=0;j<3;++j) {
-                    int shift = 16-8*j;
-                    int sum = ((p[0]>>shift)&255)+((p[1]>>shift)&255)
-                            +((p[width]>>shift)&255)+((p[width+1]>>shift)&255);
-                    row[3*(x/2)+j] = (sum+2)/4;
-                }
-            }
-            if (fwrite(row,3,width/2,stdout)!=(size_t)width/2) return 1;
-        }
+    scale=AA*factor; width=W*scale; height=H*scale;
+    if (argc==3 && !strcmp(argv[2],"--png-rows")) {
+        for (int i=0;i<N;i++) { draw(i); output(); filtered(); }
+    } else if (argc>2) {
+        for (int i=2;i<argc;i++) { draw(atoi(argv[i])); output(); }
+    } else {
+        for (int i=0;i<N;i++) { draw(i); output(); }
     }
     return 0;
 }

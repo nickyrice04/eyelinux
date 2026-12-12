@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build The Late Dot to an empty staging directory. No host configuration."""
+"""Build One Small Step to an empty staging directory. No host configuration."""
 import argparse
 import hashlib
 import json
@@ -13,7 +13,7 @@ import tempfile
 import zlib
 
 HERE = Path(__file__).resolve().parent
-WIDTH, HEIGHT, COUNT = 480, 232, 114
+WIDTH, HEIGHT, COUNT = 480, 270, 216
 THEME = Path("usr/share/plymouth/themes/eyelinux")
 PNG = b"\x89PNG\r\n\x1a\n"
 
@@ -66,13 +66,16 @@ def build(out, scale=2, preview=True):
         subprocess.run([*shlex.split(os.environ.get("CC", "cc")), "-O2", "-Wall",
                         "-Wextra", "-Werror", "-std=c99", str(HERE / "eyes.c"),
                         "-o", exe, "-lm"], check=True, env={**os.environ, "TMPDIR": str(Path(temp).resolve())})
-        with subprocess.Popen([exe, str(scale)], stdout=subprocess.PIPE) as process:
+        with subprocess.Popen([exe, str(scale), "--png-rows"], stdout=subprocess.PIPE) as process:
             if preview:
                 movie = bytearray(header(w, h) + chunk(b"acTL", struct.pack(">II", COUNT, 0)))
             for i in range(COUNT):
                 rgb = process.stdout.read(w*h*3)
                 check(i, w, h, rgb)
-                data = pixels(w, h, rgb)
+                rows = process.stdout.read((w*3+1)*h)
+                if len(rows) != (w*3+1)*h or rows[::w*3+1] != b"\4"*h:
+                    raise ValueError(f"bad filtered rows at frame {i}")
+                data = zlib.compress(rows, 6)
                 path = theme / f"frame-{i}.png"
                 png = header(w,h) + chunk(b"IDAT",data) + chunk(b"IEND")
                 path.write_bytes(png)
@@ -89,16 +92,16 @@ def build(out, scale=2, preview=True):
                               if i else chunk(b"IDAT",data))
             if process.stdout.read(1) or process.wait():
                 raise ValueError("unexpected frame count or encoder failure")
-    if len(hashes) < 88 or digests[-1][:64] != digests[-2][:64]:
+    if len(hashes) < 205 or digests[-1][:64] != digests[-2][:64]:
         raise ValueError("unexpectedly static film or moving hold")
     if preview:
-        (out / "the-late-dot.png").write_bytes(movie + chunk(b"IEND"))
+        (out / "one-small-step.png").write_bytes(movie + chunk(b"IEND"))
         (out / "frames.sha256").write_text("".join(digests))
         for start in range(0, COUNT, 60):
             frames = sheet[start:start+60]
             rgb = b"".join(cell[row] for k in range(0,len(frames),6)
-                            for row in range(116) for cell in frames[k:k+6])
-            tall = 116 * len(frames)//6
+                            for row in range(135) for cell in frames[k:k+6])
+            tall = 135 * len(frames)//6
             contact = header(1440,tall) + chunk(b"IDAT", pixels(1440,tall,rgb)) + chunk(b"IEND")
             (out / f"sheet-{start}.png").write_bytes(contact)
         shutil.copyfile(HERE / "preview.html", out / "preview.html")
@@ -109,7 +112,7 @@ def build(out, scale=2, preview=True):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--scale", type=int, choices=(1,2,3), default=2)
+    parser.add_argument("--scale", type=int, choices=(1,2,3,4), default=2)
     parser.add_argument("--package-only", action="store_true")
     args = parser.parse_args()
     print(json.dumps(build(args.out, args.scale, not args.package_only)))

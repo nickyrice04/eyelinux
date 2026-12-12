@@ -10,7 +10,7 @@
 #include <ply-boot-splash-plugin.h>
 #include <ply-image.h>
 
-enum { W=1600, H=900, FW=960, FH=464, FRAMES=114 };
+enum { W=1600, H=900, FW=960, FH=540, FRAMES=216 };
 typedef ply_boot_splash_plugin_interface_t *(*plugin_entry)(void);
 static ply_boot_splash_plugin_interface_t *api;
 static ply_boot_splash_plugin_t *splash;
@@ -73,7 +73,7 @@ static void reference(const char *theme) {
         ply_image_free(image);
     }
     /* The initial black canvas can be drawn before the first script refresh. */
-    if (count<90 || current()!=expected[0]) exit(2);
+    if (count<205 || current()!=expected[0]) exit(2);
     matched = 1;
 }
 
@@ -88,7 +88,7 @@ static void inspect_canvas(void *unused, ply_event_loop_t *loop) {
     (void)unused;
     bool final = current()==expected[count-1];
     bool prompt = has_prompt();
-    if (++polls > 55 || (phase && !final)) goto fail;
+    if (++polls > 120 || (phase && !final)) goto fail;
     switch (phase) {
         case 0:
             if (matched==count && final && !prompt) phase++;

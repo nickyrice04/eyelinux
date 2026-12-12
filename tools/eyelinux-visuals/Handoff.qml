@@ -28,10 +28,10 @@ ShellRoot {
             Image {
                 id: mark
                 anchors.centerIn: parent
-                source: "file:///usr/share/plymouth/themes/eyelinux/frame-113.png"
+                source: "file:///usr/share/plymouth/themes/eyelinux/frame-215.png"
                 fillMode: Image.PreserveAspectFit
-                width: Math.min(960, 0.63 * parent.width, 0.65 * parent.height * 960 / 464)
-                height: width * 464 / 960
+                width: Math.min(960, 0.63 * parent.width, 0.65 * parent.height * 960 / 540)
+                height: width * 540 / 960
                 onStatusChanged: if (status === Image.Error) root.finished = true
             }
         }
