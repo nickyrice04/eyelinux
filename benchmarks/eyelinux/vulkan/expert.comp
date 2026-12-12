@@ -1,0 +1,93 @@
+#version 450
+// SPDX-License-Identifier: MIT
+#extension GL_GOOGLE_include_directive : require
+#ifdef SUBGROUP
+#extension GL_KHR_shader_subgroup_arithmetic : require
+#endif
+#include "layout.h"
+layout(local_size_x = GROUP) in;
+layout(constant_id = 0) const uint op = OP_UP;
+layout(std430, binding=0) buffer Workspace { uint word[]; };
+shared vec2 partial[GROUP];
+
+// Each matrix has separate planes of uint32, BF16 and BF16, in that order.
+float bf16(uint base, uint i) {
+    uint pair = word[base + i / 2u];
+    return uintBitsToFloat(((i & 1u) == 0u ? pair << 16u : pair) & 0xffff0000u);
+}
+
+vec4 dequant(uint base, uint i) {
+    uint packed = word[base + i];
+    uint g = (4u * i) / GROUP;
+    float scale = bf16(base + PACKED, g);
+    float bias = bf16(base + PACKED + PLANE, g);
+    vec4 q = vec4((uvec4(packed) >> uvec4(0u,8u,16u,24u)) & 255u);
+    return q * scale + bias;
+}
+
+vec2 reduceRow(vec2 v) {
+    uint t = gl_LocalInvocationID.x;
+#ifdef SUBGROUP
+    // Either one or several subgroups can cover this row. The subgroup
+    // count and width come from the implementation, never a warp guess.
+    vec2 sub = subgroupAdd(v);
+    if (subgroupElect()) partial[gl_SubgroupID] = sub;
+    barrier();
+    vec2 total = vec2(0.0);
+    if (t == 0u)
+        for (uint i=0u; i<gl_NumSubgroups; ++i) total += partial[i];
+    return total;
+#else
+    partial[t] = v;
+    for (uint delta=GROUP/2u; delta>0u; delta/=2u) {
+        barrier();
+        if (t < delta) partial[t] += partial[t+delta];
+    }
+    // Only invocation zero consumes this final value.
+    return partial[t];
+#endif
+}
+
+float activate(float up, float gate) {
+    return up * (gate / (1.0 + exp(-gate)));
+}
+
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    if (op == OP_WEIGHTED) {
+        float value = 0.0;
+        for (uint r=0u; r<ACTIVE; r++)
+            value += uintBitsToFloat(word[MIX+r]) * uintBitsToFloat(word[TMP_D+r*WIDTH+id]);
+        word[RESULT+id] = floatBitsToUint(value);
+        return;
+    }
+    if (op == OP_SILU) {
+        float up = uintBitsToFloat(word[TMP_U+id]);
+        float gate = uintBitsToFloat(word[TMP_G+id]);
+        word[MID+id] = floatBitsToUint(activate(up, gate));
+        return;
+    }
+    uint row = gl_WorkGroupID.x;
+    uint cols = op == OP_DOWN ? HIDDEN : WIDTH;
+    uint rows = op == OP_DOWN ? WIDTH : HIDDEN;
+    uint r = row / rows;
+    uint expert = word[ROUTE+r];
+    uint start = (expert * rows + row % rows) * (cols/4u);
+    uint inputBase = op == OP_DOWN ? MID + r * HIDDEN : INPUT;
+    uint base = op == OP_DOWN ? DOWN : op == OP_GATE ? GATE : UP;
+    vec2 accum = vec2(0.0);
+    for (uint i=gl_LocalInvocationID.x; i<cols/4u; i+=GROUP) {
+        uint j = inputBase + 4u*i;
+        vec4 x = uintBitsToFloat(uvec4(word[j],word[j+1u],word[j+2u],word[j+3u]));
+        accum.x += dot(x, dequant(base, start+i));
+        if (op == OP_FUSED) accum.y += dot(x, dequant(GATE, start+i));
+    }
+    vec2 sum = reduceRow(accum);
+    if (gl_LocalInvocationID.x == 0u) {
+        if (op == OP_FUSED) word[MID+row] = floatBitsToUint(activate(sum.x, sum.y));
+        else {
+            uint outputBase = op == OP_DOWN ? TMP_D : op == OP_GATE ? TMP_G : TMP_U;
+            word[outputBase+row] = floatBitsToUint(sum.x);
+        }
+    }
+}
