@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Offline 1080p preview on macOS using the stock SDK. Plymouth uses the PNGs.
-// Keep the last pose onscreen for one extra second in a standalone screening.
+// Keep the last pose visible briefly at the end of a standalone screening.
 import AVFoundation
 import Foundation
 import ImageIO
@@ -13,8 +13,11 @@ guard argv.count == 3 else {
 let input = URL(fileURLWithPath: argv[1], isDirectory: true)
 let output = URL(fileURLWithPath: argv[2])
 let width = 1920, height = 1080, fps: Int32 = 25
-let frames = 216, count = frames + Int(fps)
 enum Failure: Error { case input, output, timedOut, decode(Int), mismatch }
+let frames = try FileManager.default.contentsOfDirectory(atPath: input.path)
+    .filter { $0.hasPrefix("frame-") && $0.hasSuffix(".png") }.count
+guard frames == 126 || frames == 216 else { throw Failure.input }
+let count = frames + (frames == 126 ? 20 : 25)
 guard !FileManager.default.fileExists(atPath: output.path) else { throw Failure.output }
 let settings: [String: Any] = [
     AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
@@ -115,10 +118,10 @@ func verify() async throws {
               sample.presentationTimeStamp == time, CVPixelBufferGetWidth(frame) == width,
               CVPixelBufferGetHeight(frame) == height else { throw Failure.decode(#line) }
         if i == 0 || i == count-1 {
-            // Sample the blue channel near the middle of Seymour’s face.
+            // Sample inside the central optic or on the forehead in the alternate.
             CVPixelBufferLockBaseAddress(frame,.readOnly)
             defer { CVPixelBufferUnlockBaseAddress(frame,.readOnly) }
-            let offset = CVPixelBufferGetBytesPerRow(frame)*300 + 4*(width/2)
+            let offset = CVPixelBufferGetBytesPerRow(frame)*(frames == 126 ? 456 : 300) + 4*(width/2)
             guard let pixels = CVPixelBufferGetBaseAddress(frame)?.assumingMemoryBound(to: UInt8.self),
                   (i==0 ? pixels[offset]<8 : pixels[offset]>90) else { throw Failure.mismatch }
         }

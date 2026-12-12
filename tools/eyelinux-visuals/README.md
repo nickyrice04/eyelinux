@@ -1,47 +1,81 @@
-# Eyelinux · One Small Step
+# Eyelinux · Parallax
 
-Seymour takes four brave little steps, trips over a loose spark and ends up flat on his face.
-He opens his eyes one at a time, catches us watching and makes the best of it. Each eye gives
-up a glint. Together they spell **Eyelinux**. The last glint comes to rest on the i.
+A narrow edge of silver appears on black. As the camera pulls back, a single polished
+ribbon turns to reveal three openings. A blue glass lens comes into focus in each.
+They glance to the right, turn toward us and settle as the light passes over the name.
 
-This original silent short runs for **8.64 seconds at 25 fps** before the hold. The three eyes,
-copper horns, blue tuft and grin come from the owner's Seymour. [eyes.c](eyes.c) builds him from
-a moving 3D rig. It intersects camera rays with ellipsoids, shades the skin, eyes and horns,
-and draws the rounded lettering stroke by stroke. It samples each pixel four times. No movie,
-model, system font or character image is needed at boot. The firmware supplies its own logo.
+**Parallax** is the default boot film. Its only reference to Seymour is the three eyes.
+The earlier full-body short **One Small Step** remains available through the same builder.
+Each theme contains one film and its matching hold. The firmware supplies its own logo.
+Plymouth needs no movie decoder, fonts for the wordmark or character assets.
 
-## See it without changing the system
+## See both films without changing the system
 
-Run from the repository root on macOS or Linux with Python 3 and a C99 compiler.
+Run from the repository root on macOS or Linux with Python 3 and a C99 compiler. Choose a
+fresh destination for each build.
 
 ```sh
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/first-look
+python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/alternate --film waddle
 python3 -I -B tools/eyelinux-visuals/test_visuals.py
 ```
 
-Open `preview.html` in the output folder. Play, pause and scrub with the slider or arrow keys.
-Reduced motion starts at the hold. The preview reads the same 216 PNGs as Plymouth. The looping
-`one-small-step.png`, four numbered contact sheets and a digest list accompany it. Use a fresh
-output folder per run. The compiler runs only at build time. Scale factors 1 to 4 give widths
-of 480, 960, 1440 and 1920 pixels. The default boot theme is 960 × 540. `--package-only` stages
-just the files under `usr/share/plymouth/themes/eyelinux/`.
+Open `preview.html` in either output directory. Play, pause and scrub with the slider or
+arrow keys. Reduced motion starts on the final pose. The player reads the same PNGs as
+Plymouth. A looping animated PNG, numbered contact sheets and a digest list accompany it.
+
+| Selection | Theme | At 25 fps | Ordered poses | 960 × 540 theme on macOS |
+|---|---|---|---|---|
+| `--film parallax` | Parallax | 126 frames · 5.04 s | 121 | 5,494,000 bytes |
+| `--film waddle` | One Small Step | 216 frames · 8.64 s | 213 | 29,879,989 bytes |
+
+Scale factors 1 to 4 give widths of 480, 960, 1440 and 1920 pixels. Use the default scale 2
+for boot. `--package-only` stages just the files under `usr/share/plymouth/themes/eyelinux/`.
+The files in this source directory are templates. The builder fills in the film title,
+frame count and preview description and supplies `hold.png` for the user session.
 
 ### Optional 1080p screening copy
 
-On a Mac with Swift and access to the built-in H.264 encoder, render from the original geometry
-at 1920 × 1080. [film.swift](film.swift) reads that directory of PNGs and checks the resulting
-movie for resolution, timestamps, opening black, closing pose and absence of audio. It keeps
-the last pose visible for one additional second, yielding 241 samples over 9.64 seconds.
-The screening copy stays outside the boot package.
+On a Mac with Swift and access to the built-in H.264 encoder, render from the original
+geometry at 1920 × 1080. [film.swift](film.swift) reads the directory of PNGs and checks
+the movie for resolution, timestamps, opening black, a bright central pixel on the closing
+pose and absence of audio. It keeps the final pose visible for 20 extra frames in Parallax
+or 25 extra frames in One Small Step. The movies stay outside the boot package.
 
 ```sh
 base=build/eyelinux-visuals
-python3 -I -B tools/eyelinux-visuals/build.py --scale 4 --package-only "$base/master"
+python3 -I -B tools/eyelinux-visuals/build.py --film parallax --scale 4 --package-only "$base/master"
 swift tools/eyelinux-visuals/film.swift "$base/master/usr/share/plymouth/themes/eyelinux" \
-    "$base/One-Small-Step.mp4"
+    "$base/Parallax.mp4"
 ```
 
-## Timing and frame review
+## Parallax · timing and frame review
+
+[parallax.c](parallax.c) sweeps an elliptical cross section along one closed 3D curve.
+The two crossings have different depths. A virtual camera arcs around the ribbon while
+the shader models reflections of narrow studio lights and the pale caustic in each iris.
+The lettering is drawn from geometric strokes and conics. The renderer takes nine samples
+per pixel to resolve the thin silver lips and letter edges.
+
+| Frames | What to look for |
+|---|---|
+| 0–15 | Begin on black. Light catches the near left edge of a tilted band. |
+| 16–42 | The reflection travels across the first crossing. The camera pulls back and rotates toward the front face. |
+| 43–66 | The three openings separate. The irises emerge from left to right, looking slightly up and right. |
+| 67–89 | The irises contract together, shift their focus to the viewer and relax. The mark lifts as the word comes into view. |
+| 90–119 | The last reflection passes over the center of the ribbon and fades on the left. |
+| 120–125 | Six identical frames precede an indefinite hold for the display manager. |
+
+The three sheets show every frame in reading order. Inspection of the 1080p render caught
+a kink in the descender on the y. Its straight stroke now meets a tangent curve. The
+screening copy decoded successfully with all 146 silent frames at 25 fps, lasting 5.84 s.
+
+## One Small Step · timing and frame review
+
+[eyes.c](eyes.c) builds Seymour from a moving 3D rig. It intersects camera rays with
+ellipsoids, shades the skin, eyes and horns, and draws the rounded lettering stroke by
+stroke. Each pixel has four samples. Rebuilding the alternate on the Mac reproduced all
+216 PNGs of the original boot film byte for byte.
 
 | Frames at nominal 25 fps | What to look for |
 |---|---|
@@ -54,21 +88,20 @@ swift tools/eyelinux-visuals/film.swift "$base/master/usr/share/plymouth/themes/
 | 181–204 | The gold spark doubles back, bounces and dots the i. He waves, nods and winks once. |
 | 205–215 | His paw comes down. All three bright eyes face us again. The final four frames are identical. Plymouth holds until the display manager takes over. |
 
-**Measured on macOS.** The 960 × 540 theme used 29,720,473 bytes. It has 213 distinct pictures.
-We reviewed all four sheets in sequence, adjusted the footfalls, cleared the space between the
-feet and the lettering, and checked the eyelids and pupils during the turn. The build rejects
-edge clipping and blank frames after the opening. The tests verify checksums, the animated PNG
-sequence and the hold. An independent PNG filter decoder compares six poses with their raw
-contact-sheet samples. A full 480 × 270 render passed AddressSanitizer and UndefinedBehaviorSanitizer.
-The 1080p encoder successfully decoded and verified all 241 samples.
+## Checks and limits
+
+**Measured on macOS.** The build rejects edge clipping and blank frames after the opening.
+The tests verify checksums, the animated PNG sequence, the themed script and the hold.
+An independent PNG filter decoder compares six poses per film with their raw contact-sheet
+samples. Both full 480 × 270 renders passed AddressSanitizer and UndefinedBehaviorSanitizer.
 
 **Measured in the ARM Linux VM, December 11.** [Job 115's display test](../../virtualization/jobs/115-eyelinux/plymouth/)
-ran the staged script with Plymouth 26.134.222-3 on a 1600 × 900 RAM display. It matched
-213 of 213 ordered poses across 216 PNGs in 220 draws, held the last pose, drew synthetic
-password and question prompts, and cleared each. The guest-built theme used 29,720,445 bytes.
-Decoding every frame in the package and comparing it with the Mac render found differences
-at 848 of 111,974,400 pixel positions. Use the checksums for the corresponding build.
-Allow room for the theme in any candidate startup image and measure its effect on boot time.
+ran both films with Plymouth 26.134.222-3. In an interrupted start the test detached the
+output at pose 12 and observed no further draws. The full Parallax run on a 1600 × 900 RAM
+display matched all 121 poses in 130 draws. One Small Step matched all 213 poses in 220 draws
+at 1536 × 864. Both held the last pose and showed and cleared synthetic password and question
+prompts. The guest built a 5,494,109-byte default theme and a 29,879,961-byte alternate.
+The sizes differ slightly across platforms. Use the checksums for the corresponding build.
 
 ## After the display manager
 
@@ -96,8 +129,9 @@ arguments verbatim in `stage2_for`. Its quiet variant only suppresses Aura outpu
 Nothing here runs a boot updater, changes the theme selection, writes EFI files or replaces
 Omarchy's defaults.
 
-1. Before a hardware trial, test an interrupted start and a change of display size in the VM.
-   Verify prompt fonts and keyboard input with the actual startup image.
+1. Before a hardware trial, test a live mode change and a restart after display removal in the VM.
+   Verify prompt fonts and keyboard input with the actual startup image. Check the image size
+   and measure the cost of loading the theme.
    Playback advances every second refresh callback. The [Plymouth script API](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
    documents up to 50 callbacks per second. Wall time can vary.
 2. For a separately approved trial, prepare an isolated candidate in the existing v10 **one-time**

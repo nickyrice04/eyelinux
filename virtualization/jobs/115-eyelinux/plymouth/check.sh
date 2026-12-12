@@ -3,23 +3,52 @@
 # Guest only. Both arguments point into the job's private tmpfs workspace.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+builder=$(realpath -e tools/eyelinux-visuals/build.py)
 theme=$(realpath -e "$1/usr/share/plymouth/themes/eyelinux")
 scratch=$(mktemp -d "$2"/splash-test.XXXXXXXX)
 chmod 755 "$scratch"
 test -r /usr/lib/plymouth/script.so
 pacman -Q plymouth
-# Resolve both theme paths against the staged files, leaving the original alone.
-python3 -I -B - "$theme" "$scratch/theme.plymouth" <<'PY'
-from pathlib import Path
-import sys
-theme, out = map(Path,sys.argv[1:])
-text = (theme/"eyelinux.plymouth").read_text()
-base = "/usr/share/plymouth/themes/eyelinux"
-if text.count(base) != 2 or "ModuleName=script" not in text:
-    raise SystemExit("unexpected Plymouth descriptor")
-out.write_text(text.replace(base,str(theme)))
-PY
 TMPDIR="$scratch" cc -O2 -Wall -Wextra -Werror -std=gnu11 -rdynamic \
     "$here/check.c" -o "$scratch/check" $(pkg-config --cflags --libs ply-splash-core ply-splash-graphics) -ldl
 cd "$scratch"
-runuser -u nobody -- env HOME="$scratch" timeout 30 ./check "$scratch/theme.plymouth" "$theme"
+
+exercise() {
+    local film=$1 staged=$2 descriptor="$scratch/$1.plymouth"
+    # Resolve both theme paths against the staged files, leaving the original alone.
+    python3 -I -B - "$film" "$staged" "$descriptor" <<'PY'
+from pathlib import Path
+import sys
+film = sys.argv[1]
+theme, out = map(Path,sys.argv[2:])
+title, last = {"parallax": ("Parallax",125), "waddle": ("One Small Step",215)}[film]
+text = (theme/"eyelinux.plymouth").read_text()
+base = "/usr/share/plymouth/themes/eyelinux"
+if text.count(base) != 2 or "ModuleName=script" not in text or f"Description={title}" not in text:
+    raise SystemExit("unexpected Plymouth descriptor")
+if len(list(theme.glob("frame-*.png"))) != last+1:
+    raise SystemExit("unexpected frame count")
+if (theme/"hold.png").read_bytes() != (theme/f"frame-{last}.png").read_bytes():
+    raise SystemExit("wrong handoff for selected film")
+out.write_text(text.replace(base,str(theme)))
+PY
+    if [[ "$film" == parallax ]]; then
+        runuser -u nobody -- env HOME="$scratch" timeout 15 ./check "$descriptor" "$staged" "$film" interrupt
+    fi
+    runuser -u nobody -- env HOME="$scratch" timeout 30 ./check "$descriptor" "$staged" "$film" full
+}
+
+primary=parallax
+alternate=waddle
+if grep -qx 'Description=One Small Step' "$theme/eyelinux.plymouth"; then
+    primary=waddle
+    alternate=parallax
+fi
+exercise "$primary" "$theme"
+# The second tree is private scratch. Only the selected film enters the package.
+install -d -m 755 -o nobody "$scratch/alternate"
+install -d -m 755 "$scratch/source"
+install -m 644 "${builder%/*}"/{build.py,eyes.c,parallax.c,raster.h,eyelinux.script,eyelinux.plymouth} "$scratch/source/"
+runuser -u nobody -- env HOME="$scratch/alternate" timeout 120 python3 -I -B "$scratch/source/build.py" \
+    "$scratch/alternate" --package-only --film "$alternate"
+exercise "$alternate" "$scratch/alternate/usr/share/plymouth/themes/eyelinux"

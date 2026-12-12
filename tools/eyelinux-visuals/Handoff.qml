@@ -28,7 +28,7 @@ ShellRoot {
             Image {
                 id: mark
                 anchors.centerIn: parent
-                source: "file:///usr/share/plymouth/themes/eyelinux/frame-215.png"
+                source: "file:///usr/share/plymouth/themes/eyelinux/hold.png"
                 fillMode: Image.PreserveAspectFit
                 width: Math.min(960, 0.63 * parent.width, 0.65 * parent.height * 960 / 540)
                 height: width * 540 / 960

@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Eyelinux
-Description=One Small Step
+Description=@TITLE@
 ModuleName=script
 
 [script]

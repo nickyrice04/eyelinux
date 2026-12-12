@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build One Small Step to an empty staging directory. No host configuration."""
+"""Build the Eyelinux boot film to an empty staging directory. No host configuration."""
 import argparse
 import hashlib
 import json
@@ -13,7 +13,13 @@ import tempfile
 import zlib
 
 HERE = Path(__file__).resolve().parent
-WIDTH, HEIGHT, COUNT = 480, 270, 216
+WIDTH, HEIGHT = 480, 270
+FILMS = {
+    "parallax": ("parallax.c", 126, "Parallax",
+                 "A silver ribbon turns to reveal Seymour’s three optical lenses"),
+    "waddle": ("eyes.c", 216, "One Small Step",
+               "Seymour takes a tumble and spells Eyelinux with three sparks of light"),
+}
 THEME = Path("usr/share/plymouth/themes/eyelinux")
 PNG = b"\x89PNG\r\n\x1a\n"
 
@@ -49,14 +55,21 @@ def check(index, w, h, rgb):
         raise ValueError(f"cropped artwork at {index}")
 
 
-def build(out, scale=2, preview=True):
+def build(out, scale=2, preview=True, film="parallax"):
+    source, count, title, description = FILMS[film]
+
+    def stage(name):
+        text = (HERE / name).read_text()
+        (theme / name if name != "preview.html" else out / name).write_text(
+            text.replace("@TITLE@", title).replace("@ALT@", description)
+            .replace("@LAST@", str(count-1)))
     if out.is_symlink() or (out.exists() and any(out.iterdir())):
         raise ValueError("stage to a new or empty directory")
     out.mkdir(exist_ok=True, parents=True)
     theme = out / THEME
     theme.mkdir(parents=True)
     for name in ("eyelinux.script", "eyelinux.plymouth"):
-        shutil.copyfile(HERE / name, theme / name)
+        stage(name)
     w, h = WIDTH*scale, HEIGHT*scale
     sheet = []
     digests = []
@@ -64,12 +77,12 @@ def build(out, scale=2, preview=True):
     with tempfile.TemporaryDirectory(dir=out) as temp:
         exe = str(Path(temp).resolve() / "eyes")
         subprocess.run([*shlex.split(os.environ.get("CC", "cc")), "-O2", "-Wall",
-                        "-Wextra", "-Werror", "-std=c99", str(HERE / "eyes.c"),
+                        "-Wextra", "-Werror", "-std=c99", str(HERE / source),
                         "-o", exe, "-lm"], check=True, env={**os.environ, "TMPDIR": str(Path(temp).resolve())})
         with subprocess.Popen([exe, str(scale), "--png-rows"], stdout=subprocess.PIPE) as process:
             if preview:
-                movie = bytearray(header(w, h) + chunk(b"acTL", struct.pack(">II", COUNT, 0)))
-            for i in range(COUNT):
+                movie = bytearray(header(w, h) + chunk(b"acTL", struct.pack(">II", count, 0)))
+            for i in range(count):
                 rgb = process.stdout.read(w*h*3)
                 check(i, w, h, rgb)
                 rows = process.stdout.read((w*3+1)*h)
@@ -85,27 +98,29 @@ def build(out, scale=2, preview=True):
                 if preview:
                     sheet.append(miniature(w,h,rgb))
                     # 25 fps. The browser preview holds the last pose before replaying.
-                    delay = 150 if i == COUNT-1 else 4
+                    delay = 150 if i == count-1 else 4
                     movie += chunk(b"fcTL", struct.pack(">IIIIIHHBB", max(0,2*i-1),
                                                         w,h,0,0,delay,100,0,0))
                     movie += (chunk(b"fdAT", struct.pack(">I",2*i)+data)
                               if i else chunk(b"IDAT",data))
             if process.stdout.read(1) or process.wait():
                 raise ValueError("unexpected frame count or encoder failure")
-    if len(hashes) < 205 or digests[-1][:64] != digests[-2][:64]:
+    if len(hashes) < count-10 or digests[-1][:64] != digests[-2][:64]:
         raise ValueError("unexpectedly static film or moving hold")
+    shutil.copyfile(theme / f"frame-{count-1}.png", theme / "hold.png")
     if preview:
-        (out / "one-small-step.png").write_bytes(movie + chunk(b"IEND"))
+        movie_name = title.lower().replace(" ", "-") + ".png"
+        (out / movie_name).write_bytes(movie + chunk(b"IEND"))
         (out / "frames.sha256").write_text("".join(digests))
-        for start in range(0, COUNT, 60):
+        for start in range(0, count, 60):
             frames = sheet[start:start+60]
             rgb = b"".join(cell[row] for k in range(0,len(frames),6)
                             for row in range(135) for cell in frames[k:k+6])
             tall = 135 * len(frames)//6
             contact = header(1440,tall) + chunk(b"IDAT", pixels(1440,tall,rgb)) + chunk(b"IEND")
             (out / f"sheet-{start}.png").write_bytes(contact)
-        shutil.copyfile(HERE / "preview.html", out / "preview.html")
-    return {"frames":COUNT, "unique":len(hashes), "size":[w,h],
+        stage("preview.html")
+    return {"film":film, "frames":count, "unique":len(hashes), "size":[w,h],
             "theme_bytes":sum(p.stat().st_size for p in theme.iterdir())}
 
 
@@ -113,6 +128,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--scale", type=int, choices=(1,2,3,4), default=2)
+    parser.add_argument("--film", choices=FILMS, default="parallax")
     parser.add_argument("--package-only", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(build(args.out, args.scale, not args.package_only)))
+    print(json.dumps(build(args.out, args.scale, not args.package_only, args.film)))

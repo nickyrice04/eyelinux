@@ -68,16 +68,28 @@ class Boot(unittest.TestCase):
         layers["left"]["levels"]["0"][1]["w"] = 0
         self.assertFalse(ready.visible(layers,"left"))
 
-    def test_film(self):
+    def test_parallax(self):
+        self.check_film("parallax","Parallax",126,(0,22,60,78,94,125))
+
+    def test_waddle(self):
+        self.check_film("waddle","One Small Step",216,(0,72,98,148,202,215))
+
+    def check_film(self, film, title, count, review):
         with tempfile.TemporaryDirectory(dir=".") as tmp:
             stage = Path(tmp)
-            report = build.build(stage, scale=1)
+            report = build.build(stage, scale=1, film=film)
             frames = list((stage / build.THEME).glob("frame-*.png"))
-            self.assertEqual(report["frames"], len(frames))
+            self.assertEqual(report["frames"], count)
+            self.assertEqual(len(frames), count)
+            self.assertIn(title, (stage/"preview.html").read_text())
+            self.assertIn(f"Description={title}", (stage/build.THEME/"eyelinux.plymouth").read_text())
+            self.assertEqual((stage/build.THEME/"hold.png").read_bytes(),
+                             (stage/build.THEME/f"frame-{count-1}.png").read_bytes())
             screenplay = (stage / build.THEME / "eyelinux.script").read_text()
             self.assertIn(f"last = {len(frames)-1};", screenplay)
             self.assertIn("Plymouth.SetDisplayPasswordFunction", screenplay)
-            animated = list(chunks((stage / "one-small-step.png").read_bytes()))
+            name = title.lower().replace(" ", "-") + ".png"
+            animated = list(chunks((stage / name).read_bytes()))
             self.assertEqual(sum(kind==b"fcTL" for kind,_ in animated), len(frames))
             ids = [struct.unpack_from(">I",value)[0] for k,value in animated if k in (b"fdAT",b"fcTL")]
             self.assertEqual(ids,list(range(2*len(frames)-1)))
@@ -88,7 +100,7 @@ class Boot(unittest.TestCase):
                 self.assertEqual(digest, hashlib.sha256(data).hexdigest())
                 self.assertEqual(movie[i],dict(chunks(data))[b"IDAT"])
                 self.assertEqual(len(zlib.decompress(movie[i])), (3*480+1)*270)
-            for i in (0,72,98,148,202,215):
+            for i in review:
                 cells = stage/f"sheet-{i//60*60}.png"
                 sheet = zlib.decompress(dict(chunks(cells.read_bytes()))[b"IDAT"])
                 rows = unpaeth(zlib.decompress(movie[i]),480,270)
@@ -96,10 +108,10 @@ class Boot(unittest.TestCase):
                     start = ((i%60//6)*135+j)*(1440*3+1) + 1 + (i%6)*240*3
                     line = b"".join(row[k:k+3] for k in range(0,len(row),6))
                     self.assertEqual(line,sheet[start:start+len(line)])
-            for file in (stage/"preview.html",build.HERE/"Handoff.qml"):
-                self.assertIn(f"frame-{len(frames)-1}.png",file.read_text())
+            self.assertIn(f"frame-{count-1}.png", (stage/"preview.html").read_text())
+            self.assertIn("/hold.png", (build.HERE/"Handoff.qml").read_text())
             self.assertEqual(movie[-1],movie[-2])
-            self.assertNotEqual(movie[202],movie[-1])  # A wink before the hold.
+            self.assertNotEqual(movie[review[-2]],movie[-1])
             with self.assertRaises(ValueError):
                 build.build(stage)
 

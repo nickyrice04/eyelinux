@@ -10,14 +10,17 @@
 #include <ply-boot-splash-plugin.h>
 #include <ply-image.h>
 
-enum { W=1600, H=900, FW=960, FH=540, FRAMES=216 };
+enum { FW=960, FH=540, MAX_FRAMES=216 };
+static int W=1600, H=900, frames=126;
+static bool interrupt;
+static unsigned detached;
 typedef ply_boot_splash_plugin_interface_t *(*plugin_entry)(void);
 static ply_boot_splash_plugin_interface_t *api;
 static ply_boot_splash_plugin_t *splash;
 static ply_pixel_buffer_t *canvas;
 static ply_pixel_display_draw_handler_t paint;
 static void *paint_data;
-static uint64_t expected[FRAMES];
+static uint64_t expected[MAX_FRAMES];
 static unsigned matched, count, draws, phase, polls;
 
 /* This opaque handle is only passed back to our display functions. */
@@ -58,7 +61,7 @@ void ply_pixel_display_draw_area(ply_pixel_display_t *d, int x, int y, int w, in
 }
 
 static void reference(const char *theme) {
-    for (int i=0;i<FRAMES;i++) {
+    for (int i=0;i<frames;i++) {
         char path[4096];
         int size = snprintf(path,sizeof path,"%s/frame-%d.png",theme,i);
         if (size<=0 || size >= (int)sizeof path) exit(2);
@@ -73,7 +76,7 @@ static void reference(const char *theme) {
         ply_image_free(image);
     }
     /* The initial black canvas can be drawn before the first script refresh. */
-    if (count<205 || current()!=expected[0]) exit(2);
+    if (count+10<(unsigned)frames || current()!=expected[0]) exit(2);
     matched = 1;
 }
 
@@ -88,7 +91,22 @@ static void inspect_canvas(void *unused, ply_event_loop_t *loop) {
     (void)unused;
     bool final = current()==expected[count-1];
     bool prompt = has_prompt();
-    if (++polls > 120 || (phase && !final)) goto fail;
+    if (++polls > 120) goto fail;
+    if (interrupt && matched>=10) {
+        if (final || !api->remove_pixel_display) goto fail;
+        if (!detached) {
+            api->remove_pixel_display(splash,&display);
+            detached=draws;
+        } else {
+            if (draws!=detached) goto fail;
+            printf("Plymouth interruption passed: output detached at pose %u, no further draws\n",matched);
+            ply_event_loop_exit(loop,0);
+            return;
+        }
+        ply_event_loop_watch_for_timeout(loop,0.2,inspect_canvas,NULL);
+        return;
+    }
+    if (phase && !final) goto fail;
     switch (phase) {
         case 0:
             if (matched==count && final && !prompt) phase++;
@@ -116,7 +134,7 @@ static void inspect_canvas(void *unused, ply_event_loop_t *loop) {
         case 5:
             if (prompt) goto fail;
             printf("Plymouth script passed: %u/%u ordered poses from %d PNGs, %u draws, hold, password, question, clear\n",
-                   matched,count,FRAMES,draws);
+                   matched,count,frames,draws);
             ply_event_loop_exit(loop,0);
             return;
     }
@@ -129,7 +147,14 @@ fail:
 }
 
 int main(int argc, char **argv) {
-    if (argc!=3) return 2;
+    if (argc!=5) return 2;
+    if (!strcmp(argv[3],"waddle")) {
+        frames=216;
+        W=1536;
+        H=864;
+    } else if (strcmp(argv[3],"parallax")) return 2;
+    interrupt=!strcmp(argv[4],"interrupt");
+    printf("Testing %s at %d x %d (%s)\n",argv[3],W,H,argv[4]);
     void *module = dlopen("/usr/lib/plymouth/script.so",RTLD_NOW | RTLD_LOCAL);
     if (!module) { fprintf(stderr,"%s\n",dlerror()); return 2; }
     plugin_entry entry = (plugin_entry)dlsym(module,"ply_boot_splash_plugin_get_interface");
