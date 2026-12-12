@@ -218,7 +218,7 @@ class Boot(unittest.TestCase):
                             span = slice(3*(x-12),3*(x+12))
                             footprint = [sum(b>g+15 for r,g,b in struct.iter_unpack("BBB",row[span]))
                                          for row in rows[y-22:y]]
-                            self.assertTrue(70 <= sum(footprint) <= 150, (i,footprint))
+                            self.assertTrue(20 <= sum(footprint) <= 50, (i,footprint))
                             if i != 165:  # Midair on the final leap.
                                 self.assertGreater(footprint[-1],0)
                         if i in (115,129,141):

@@ -44,7 +44,7 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 
 | Selection | Theme | Plymouth at 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
-| `--film focus` | Focus | 201 frames · 8.04 s | 196 | 8,344,383 bytes |
+| `--film focus` | Focus | 201 frames · 8.04 s | 196 | 8,317,364 bytes |
 | `--film iris` | Iris | 181 frames · 7.24 s | 176 | 13,634,205 bytes |
 | `--film firstlight` | First Light | 201 frames · 8.04 s | 196 | 14,256,116 bytes |
 | `--film nocturne` | Nocturne | 126 frames · 5.04 s | 121 | 11,745,156 bytes |
@@ -83,8 +83,9 @@ uses a pointed lens. The [pixel icon](https://github.com/nickyrice04/local-llm-h
 has a stepped eye, iris and pupil. [focus.c](focus.c) draws an original
 69-column eye with a black center. The angular outline, moving star field
 and [tiny articulated sprite](runner.h) are rendered at the requested size.
-Both e’s stay plain. A violet rim picks out Seymour’s silhouette. For a
-glimpse of his three eyes, pause on the l at frame 156 (6.24 seconds).
+Both e’s stay plain. A faint violet rim picks out Seymour’s silhouette.
+He stands just 14 pixels tall in the 960 × 540 theme. For a glimpse of
+his three eyes, pause on the l at frame 156 (6.24 seconds).
 
 | Preview frames | Motion |
 | --- | --- |

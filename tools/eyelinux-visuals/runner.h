@@ -38,7 +38,7 @@ static inline void runner_limb(runner_cell pic,int x,int y,int u,int v,
 static inline void runner(int stance,int beat) {
     // The iris lights the upper rim. Only the pause on the l reveals a face.
     static const unsigned colors[]={
-        0,0x26233e,0x383453,0x504a70,0x675f8b,0x827aa5,0xa39bc9,0xd6d0f7
+        0,0x26233e,0x383453,0x49456a,0x5b567e,0x726c95,0x8c86af,0xb5afd7
     };
     static const char *const body[]={
         "..6.....6.....6..",

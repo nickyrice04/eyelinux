@@ -193,7 +193,7 @@ static void relay(void) {
     int beat=(int)frame-route[m].when;
     float x=tx(route[m].letter),y=ty(route[m].top);
     // Scale the pivot with the sprite so feet and hands still meet the type.
-    const float miniature=.625f, pivot=10*miniature;
+    const float miniature=.35f, pivot=10*miniature;
     float size=miniature,shine=0,angle=0;
     int stance=2;
     if(m==5) {
