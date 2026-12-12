@@ -2,12 +2,14 @@
 """Read the pinned Qwen4 data files without imports, network access or dynamic model code."""
 import argparse
 import hashlib
+import importlib.util
 import json
 from math import prod
 import mmap
 import os
 from pathlib import Path
 import struct
+import sysconfig
 
 MANIFEST = json.loads(Path(__file__).with_name("oq8.json").read_text())
 PREFIX = "language_model.model.layers.1.ple.ple_embedding."
@@ -85,14 +87,28 @@ class Lexicon:
     shards = 128
     rows_per_shard = 1250028
 
-    def __init__(self, folder, table, mode="mmap"):
+    def __init__(self, folder, table, mode="mmap", *, native=None):
         if mode not in ("mmap", "ram", "pread"):
             raise ValueError("invalid lexical storage")
         self.mode = mode
         self.maps = {}
         self.parts = []
+        self.handle = None
         try:
+            if native is not None:
+                # Load only the exact CPython binary explicitly built by the operator.
+                root = Path(native).resolve(strict=True)
+                if mode == "pread" or root == folder.resolve() or folder.resolve() in root.parents:
+                    raise ValueError("use a trusted gather build outside the model and mmap or ram")
+                path = root / ("eye_gather" + sysconfig.get_config_var("EXT_SUFFIX"))
+                if path.is_symlink() or not path.is_file():
+                    raise ValueError("build the gather extension with the active interpreter")
+                spec = importlib.util.spec_from_file_location("eye_gather", path)
+                self.fast = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(self.fast)
             self._open(folder, table)
+            if native is not None:
+                self.handle = self.fast.bind(self.parts, self.rows_per_shard)
         except BaseException:
             self.close()
             raise
@@ -127,6 +143,8 @@ class Lexicon:
             self.parts.append(fields)
 
     def gather(self, indices):
+        if self.handle is not None:
+            return self.fast.gather(self.handle, indices)
         out = [bytearray() for _ in range(3)]
         for token in indices:
             if not 0 <= token < self.rows_per_shard * self.shards:
@@ -144,6 +162,7 @@ class Lexicon:
         return out
 
     def close(self):
+        self.handle = None
         for data in self.maps.values():
             data.close()
         self.maps.clear()

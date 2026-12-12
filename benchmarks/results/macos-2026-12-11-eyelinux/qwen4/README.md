@@ -8,7 +8,87 @@ The checkpoint contains 3,260 tensors. All 22 files verified. The oQ8e text path
 greedy decoding without the separate MTP or vision modules. No other decoder has
 verified these logits. **Native Linux GPU throughput is unknown.**
 
-## Single and batched throughput
+## Current default on this Mac
+
+**70.66 output tokens/s for a single request**, up 55.2% from 45.53 with the
+same queue and SSD mapping. A [stream gate](../../../eyelinux/qwen4/network.py)
+projects 8,192 inputs to four scores. Duplicating the four quantized rows and their
+scales and biases once, then taking only the first four results, makes the single
+position, single request operation much faster here. No checkpoint edit. This is
+an empirical shape effect. No claim about the internal GPU algorithm. The 4-lane
+and prompt paths still use the original rows. Linux defaults to the original shape
+pending a native test.
+
+| Median over three fresh runs | [Queued control](queued.jsonl) | [Padded](wide.jsonl) |
+|---|---:|---:|
+| One request, 128 input tokens, output tok/s | 45.53 | 70.66 |
+| Four requests combined, 128 each, output tok/s | 173.69 | 174.36 |
+| 512 through first token, input tok/s | 898.58 | 902.02 |
+| Time to first token at 512, ms | 569.79 | 567.62 |
+| Time to first token with 511 cached, ms | 22.19 | 14.80 |
+
+The [1,536-token trial](widelong.jsonl) measured 68.96 output tok/s vs
+[45.17](long.jsonl), with 1,842.99 ms to the first token vs 1,762.30 ms. Faster
+decoding did not improve that longer prefill. [First visible digit](widetext.jsonl)
+and complete answer medians were 78.56 and 92.72 ms fresh, 14.08 and 28.14 ms
+with 38 positions cached. These are decoder measurements. Desk runs one request
+at a time and does not reuse arbitrary prefixes.
+
+**Checked.** All 20 [task results](widequality.jsonl) including exact output hashes
+matched the queued control. The score remains 16/20. Compare the 126 short and 36
+longer timing rows with the commands below. Inputs and generated IDs agreed within
+each fixed protocol. The [separate split check](wideboundary.jsonl) still failed at
+token 3 with the same margins. This prevents a cache reuse claim.
+
+```sh
+python3 -I -B ../../../eyelinux/qwen4/compare.py baseline.jsonl queued.jsonl pread.jsonl ram.jsonl pack-python.jsonl pack-native.jsonl wide.jsonl
+python3 -I -B ../../../eyelinux/qwen4/compare.py long.jsonl widelong.jsonl
+```
+
+**Energy in both orders.** The same AC whole-system procedure described below,
+with the queue and SSD mapping held fixed. Each window used a fresh process.
+These runs were separate from interactive Desk and VM checks.
+
+| Run | Seconds | Outputs | System W | J per output |
+|---|---:|---:|---:|---:|
+| [Original rows first](narrowpower.jsonl) | 32.49 | 1,408 | 84.95 | 1.961 |
+| [Padded second](widepower.jsonl) | 31.59 | 2,048 | 103.94 | 1.603 |
+| [Padded first](widereverse.jsonl) | 31.83 | 2,048 | 100.45 | 1.561 |
+| [Original rows second](narrowreverse.jsonl) | 32.39 | 1,408 | 82.58 | 1.900 |
+
+Energy per output fell 18.2% and 17.8% while active power rose. Both reverse-order
+records also carry the same output hash. The first pair checked the warm-up hash
+within each window. Two pairs on AC cannot establish battery life or thermal limits.
+
+**Optional packed reads.** Before padding, the [Python reader](pack-python.jsonl)
+and [C extension](pack-native.jsonl) measured 45.35 and 45.61 output tok/s for
+one lane, 171.71 and 172.90 for four. The [row copy](../../../eyelinux/qwen4/gather/README.md)
+is much faster on cached data in isolation. The whole-model gains here are below 1%.
+Desk keeps the Python reader to avoid a required native build.
+
+### Seymour launch environment
+
+The Desk launcher uses a separate Python environment with MLX **0.32.2** and
+mlx-lm **0.31.3**. In that environment the same 128-token single-lane decoder
+test rose from [45.38](desk-narrow.jsonl) to [69.96 tok/s](desk-wide.jsonl).
+The [20 short answers](desk-quality.jsonl) matched the primary environment's
+hashes and 16/20 score. All 36 timing rows matched their paired outputs within
+the Desk environment. These measurements omit the UI and HTTP streaming time.
+
+**Cross-version difference.** Comparing the two padded runtimes directly, the
+input hashes matched but all three distinct synthetic 64-output cases diverged
+(18 rows including repeats and prefix pairs). Keep the runtime fixed in comparisons.
+This does not isolate the cause to a single library. Never share cached state between
+these versions. The comparator intentionally rejects mixed versions.
+
+```sh
+python3 -I -B ../../../eyelinux/qwen4/compare.py desk-narrow.jsonl desk-wide.jsonl
+```
+
+## Earlier throughput trials with the original four rows
+
+Use `--no-pad-decode` for the following controls. Records predating padding or
+native gather omit those flags. Both mean false when absent.
 
 Three runs per cell, medians, fixed input IDs, 64 outputs per lane. The measured
 decode interval covers the 63 tokens after the first. Each prompt is processed

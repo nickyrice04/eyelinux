@@ -125,6 +125,9 @@ def main():
     mode.add_argument("--quality", action="store_true")
     mode.add_argument("--energy", type=int, choices=(15, 30, 60))
     ap.add_argument("--smcread", type=Path)
+    ap.add_argument("--native-gather", type=Path, help="trusted local build of gather/eye_gather.c")
+    ap.add_argument("--pad-decode", action=argparse.BooleanOptionalAction, default=None,
+                    help="eight-row stream gates for one-token, one-lane decode (default on macOS)")
     ap.add_argument("--lexical", choices=("mmap", "ram", "pread"), default="mmap",
                     help="SSD mapping, explicit 23 GB RAM copy or positional reads")
     ap.add_argument("--submit-every", type=int, choices=(0, 1, 2, 4, 8, 16), default=4,
@@ -140,12 +143,14 @@ def main():
     t = time.perf_counter()
     folder = args.folder.resolve(strict=True)
     codec = Codec(folder)
-    net = Decoder(folder, mode=args.lexical, submit_every=args.submit_every)
+    net = Decoder(folder, mode=args.lexical, submit_every=args.submit_every,
+                  native=args.native_gather, pad_decode=args.pad_decode)
     load_s = round(time.perf_counter()-t, 3)
     meta = dict(bench="qwen4", model=MANIFEST["repo"], revision=MANIFEST["revision"],
                 runtime=version("mlx-omarchy") or version("mlx"), mlx_lm=version("mlx-lm"),
                 backend="metal" if sys.platform == "darwin" else "vulkan", mtp=False,
-                lexical=args.lexical, submit_every=args.submit_every)
+                lexical=args.lexical, submit_every=args.submit_every, native_gather=bool(args.native_gather),
+                pad_decode=net.pad_decode)
     emit_json(**meta, **environment(), load_s=load_s)
     try:
         if args.interactive or args.prompt is not None:
@@ -198,9 +203,15 @@ def main():
         if args.energy:
             from energy import sustained
             rows = prompts(128, 1, 248320)
+            reference = None
             def step():
-                return decode(net, rows, args.tokens)[1]
-            emit_json(**meta, **sustained(step, args.energy, args.smcread),
+                nonlocal reference
+                row = decode(net, rows, args.tokens)[1]
+                if reference is None:
+                    reference = row["output_sha256"]
+                return row
+            energy = sustained(step, args.energy, args.smcread)
+            emit_json(**meta, **energy, output_sha256=reference,
                       tokens_per_lane=args.tokens, prompt_tokens=128, input_sha256=digest(rows))
             return
         reference = {}

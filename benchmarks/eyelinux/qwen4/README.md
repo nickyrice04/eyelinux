@@ -66,13 +66,24 @@ clang -O2 benchmarks/src/smcread.c -framework IOKit -o "$TMPDIR/smcread"
 caffeinate -i "$py" -I -B "$b/run.py" "$m" --energy 30 --tokens 128 --smcread "$TMPDIR/smcread"
 ```
 
-Use `--submit-every 0` to reconstruct the synchronous control. The default requests
+Use `--no-pad-decode --submit-every 0` to reconstruct the synchronous control. The default requests
 asynchronous evaluation every four layers while decoding one position. The prompt path
 is unchanged. Repeat the measurements with `--length 1536` or an alternate
 `--lexical` mode. Save one benchmark per JSONL file. Pass matching trials to
 `python3 -I -B "$b/compare.py" A.jsonl B.jsonl` to check the model, runtime, prompts,
 repetitions, cache pairs and exact generated IDs before calculating medians. Inspect
 the power, operating system and load of each run separately.
+
+On macOS, one-position, one-request stream gates use eight quantized rows with
+the original four outputs retained. All other shapes use the original gate.
+Use `--no-pad-decode` to measure the original projection. Elsewhere the original
+shape is the default. Try `--pad-decode` only as a matched comparison on another
+backend. Run `"$py" -I -B "$b/test_network.py"` first. That test uses synthetic weights.
+
+The [optional packed reader](gather/README.md) accepts `--native-gather DIR`,
+where DIR is a trusted build directory outside the model, built with the same
+interpreter. Use the same mapping and prompt split on both sides. The sustained
+power test also records an output hash for comparisons across windows.
 
 **Known mismatch.** The interactive mode, Desk, quality and energy tests use a single
 prefill for the complete input. At length 128 the separate diagnostic

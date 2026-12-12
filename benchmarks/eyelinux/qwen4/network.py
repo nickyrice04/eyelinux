@@ -2,6 +2,7 @@
 """Eager, text-only MLX decoder for the pinned oQ8e Qwen4. No model-defined code."""
 import json
 from pathlib import Path
+import sys
 
 import mlx.core as mx
 import mlx.nn as nn
@@ -37,7 +38,7 @@ def causal(x, taps, previous, dilation=1):
 
 class Decoder:
     """Keep the text weights in MLX and memory map only the relevant n-gram rows."""
-    def __init__(self, folder, *, mode="mmap", submit_every=4):
+    def __init__(self, folder, *, mode="mmap", submit_every=4, native=None, pad_decode=None):
         self.submit_every = submit_every
         folder = Path(folder)
         metadata = inspect(folder)
@@ -45,7 +46,7 @@ class Decoder:
         self.quant = args["quantization"]
         self.types = args["text_config"]["layer_types"]
         self.budget = args["text_config"]["indexer_budget"]
-        self.lex = Lexicon(folder, metadata, mode)
+        self.lex = Lexicon(folder, metadata, mode, native=native)
         self.w = {}
         self.quant_groups = {}
         # The model, layout and precision are pinned by the manifest. Filter first
@@ -72,12 +73,34 @@ class Decoder:
             del keep, shard
         if set(self.w) != names:
             raise ValueError("missing decoder tensors")
+        self.pad_decode = sys.platform == "darwin" if pad_decode is None else pad_decode
+        if self.pad_decode:
+            self._prepare_gates()
         self.multipliers = self.w[PREFIX+"layer_multipliers"].tolist()
         self.scale = self.w[PREFIX+"ngram_embedding.weight_scale"].item()
         if (list(SIZES) != self.w[PREFIX+"ngram_heads_vocab_sizes"].tolist() or
                 list(OFFSETS) != self.w[PREFIX+"ngram_heads_offsets"].tolist()):
             raise ValueError("n-gram sizes or offsets changed")
         self.reset()
+
+    def _prepare_gates(self):
+        # A four-row affine matvec is unexpectedly costly on the tested Metal
+        # backend. Duplicate complete rows, including their quantization terms,
+        # once at load. The four real outputs are the only ones ever consumed.
+        gates = [k for k in self.quant_groups if k.endswith(".block_inject_weight")]
+        if len(gates) != 2*len(self.types):
+            raise ValueError("unexpected number of stream gates")
+        extra = {}
+        for path in gates:
+            wide = path + ".wide"
+            self.quant_groups[wide] = self.quant_groups[path]
+            for field in (".weight", ".scales", ".biases"):
+                t = self.w[path + field]
+                if t.ndim != 2 or t.shape[0] != 4:
+                    raise ValueError("unexpected stream gate shape")
+                extra[wide + field] = mx.tile(t, (2, 1))
+        mx.eval(extra)
+        self.w.update(extra)
 
     def reset(self):
         self.history = []
@@ -133,7 +156,12 @@ class Decoder:
         y = mixed.reshape(*mixed.shape[:2], 4, 2048).mean(axis=-2)
         if last:
             return y
-        return y, 2 * mx.sigmoid(.25 * self.project(p+"block_inject_weight", norm))
+        gate = p+"block_inject_weight"
+        if self.pad_decode and norm.shape[:2] == (1, 1):
+            scores = self.project(gate+".wide", norm)[..., :4]
+        else:
+            scores = self.project(gate, norm)
+        return y, 2 * mx.sigmoid(.25 * scores)
 
     def gdn(self, p, x):
         batch, n = x.shape[:2]
