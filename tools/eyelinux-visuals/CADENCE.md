@@ -1,0 +1,78 @@
+# Timing the Eyelinux films
+
+**Goal.** Keep the film on its timeline after a long callback. When an image is already
+onscreen, avoid asking the splash plugin to decode identical copies of it.
+
+## The Mac observation
+
+**Confirmed in the local image.** The existing REA installation identified QuartzCore
+1195.17 from framework metadata. The shared-cache function table from `dyld_info` and
+an independent Apple LLVM 21.0.0 inspection of the relevant ARM64 instructions placed
+`CADisplayLink.timestamp` at image offset `0x64090` and `targetTimestamp` at `0x6409c`.
+They expose separate stored times. The `duration` method at `0xe9278` has a separate
+conversion path. These observations describe this build. They do not establish the
+scheduler's wakeup policy. The code and disassembly remain private.
+
+Apple describes [the target timestamp](https://developer.apple.com/documentation/quartzcore/cadisplaylink/targettimestamp)
+as the time of the next presentation. To see what happens across a missed callback,
+[cadence.m](cadence.m) registers a display link on the main screen, sleeps once for
+150 ms in its own callback and then invalidates the link. It creates no windows or
+drawables. The output contains only timing summaries. The run ends after 180 callbacks
+or 2.5 seconds and needs a logged-in Mac with a screen available.
+
+```sh
+out=build/eyelinux-visuals/clock
+mkdir -p "$out"
+TMPDIR="$PWD/$out" clang -fobjc-arc -O2 -Wall -Wextra -Werror \
+    -framework AppKit -framework QuartzCore tools/eyelinux-visuals/cadence.m -o "$out/clock"
+caffeinate -i "$out/clock"
+```
+
+**Measured on macOS 26.6.2, build 25G83.** AC power, `pmset` lowpowermode 2, Apple clang
+21.0.0. All 180 target intervals were positive. The median target interval and the median
+step between presentation timestamps were each 8.333 ms. The largest timestamp step was
+158.516 ms. The callback after the injected wait arrived 158.497 ms after the previous
+one. A callback count advanced one step while nearly nineteen nominal periods elapsed.
+This is a timing observation on the Mac. No wattage or visual smoothness was measured.
+
+## Original Linux implementation
+
+The [Plymouth script API](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
+provides refresh notifications and a separate boot progress callback whose first argument
+is elapsed boot time. The [theme](eyelinux.script) anchors the first time sample to the
+current film position. A late update advances straight to the due pose. Repeated or older
+samples cannot rewind the film. The percentage does not control animation or handoff.
+This keeps a late splash start from jumping immediately to the end of the film.
+
+The existing two-refresh fallback handles absent progress samples. A long gap **before**
+the first sample or after the last one can still stretch playback. A pause in boot progress
+does not freeze a running film. Refresh still handles display changes and synthetic prompts.
+The builder compares the final PNG hashes to locate the first copy of the held image.
+The script stops requesting new images there. The numbered files remain intact for review
+and the desktop handoff still gets the exact final PNG.
+
+## ARM Linux VM result
+
+**Measured in job 115 on December 11.** The [display harness](../../virtualization/jobs/115-eyelinux/plymouth/)
+ran the installed Plymouth 26.134.222-3 Script plugin. Parallax first shows the held
+image at frame 120, or 4.800 s on the 25 fps timeline. The six identical samples from
+120 to 125 bring the nominal film duration to 5.040 s.
+
+Both runs paused the local event loop for 320 ms twice. The second provided synthetic
+duration updates every 40 ms when runnable, beginning at a simulated boot age of 71 s.
+The supplied percentage stayed at 51%. The timer used CLOCK_MONOTONIC from the request
+to show the splash until the first full match against the held image.
+
+| Timing input | Time to held image | Delay from target | Expired poses skipped | Draw calls |
+|---|---:|---:|---:|---:|
+| Refresh alone | 6,191.727 ms | 1,391.727 ms | 0 | 121 |
+| Refresh and elapsed time | 4,826.649 ms | 26.649 ms | 15 | 106 |
+
+This single comparison saved 1,365.078 ms on the animation timeline at the cost of
+15 missed poses. It provides no measurement of time to a usable desktop. The VM had
+no physical display. Native boot progress cadence and power effects remain unknown.
+
+**Separate full-playback checks.** Both films retained their complete pose sequences.
+With duplicate final draws removed, including the prompt checks Parallax went from
+130 to 125 draws and One Small Step from 220 to 217. All 342 numbered PNGs rebuilt
+byte for byte against the previous Mac renders.

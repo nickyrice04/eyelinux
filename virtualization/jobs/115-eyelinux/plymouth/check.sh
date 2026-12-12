@@ -36,6 +36,24 @@ PY
         runuser -u nobody -- env HOME="$scratch" timeout 15 ./check "$descriptor" "$staged" "$film" interrupt
     fi
     runuser -u nobody -- env HOME="$scratch" timeout 30 ./check "$descriptor" "$staged" "$film" full
+    if [[ "$film" == parallax ]]; then
+        for trial in refresh elapsed; do
+            runuser -u nobody -- env HOME="$scratch" timeout 30 ./check \
+                "$descriptor" "$staged" "$film" "$trial" | tee "$scratch/$trial.log"
+        done
+        python3 -I -B - "$scratch" <<'PYTHON'
+from pathlib import Path
+import json, sys
+def result(mode):
+    lines=(Path(sys.argv[1])/(mode+".log")).read_text().splitlines()
+    return next(json.loads(line) for line in lines if line.startswith('{"bench"'))
+refresh, elapsed = result("refresh"), result("elapsed")
+if refresh["skipped"] or elapsed["hold_ms"] < elapsed["target_ms"]-160:
+    raise SystemExit("invalid control or premature hold")
+if not elapsed["skipped"] or elapsed["hold_ms"] > refresh["hold_ms"]+160:
+    raise SystemExit("elapsed timing regressed")
+PYTHON
+    fi
 }
 
 primary=parallax

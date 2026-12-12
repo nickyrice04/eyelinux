@@ -5,14 +5,30 @@ Window.SetBackgroundBottomColor (0, 0, 0);
 logo = Sprite ();
 prompt = Sprite ();
 last = @LAST@;
+hold = @HOLD@;
+first_time = -1;
+first_tick = 0;
 tick = 0;
 shown = -1;
 wide = 0;
 tall = 0;
 if (Plymouth.GetMode () != "boot") tick = 2 * last;
 
+# Duration is in seconds since boot. Anchor at the first sample, then use
+# elapsed time as a lower bound after a delayed callback. Repeated or stale
+# samples cannot rewind the film. Refresh alone still plays all the poses.
+fun progress (seconds, fraction) {
+    if (shown >= hold) return;
+    if (first_time < 0) {
+        first_time = seconds;
+        first_tick = tick;
+        return;
+    }
+    due = first_tick + Math.Int (50 * (seconds - first_time));
+    if (due > tick) tick = Math.Min (2 * last, due);
+}
 fun refresh () {
-    index = Math.Int (tick / 2);
+    index = Math.Min (hold, Math.Int (tick / 2));
     if (tick < 2 * last) tick++;
     if (index == shown && wide == Window.GetWidth () && tall == Window.GetHeight ()) return;
     wide = Window.GetWidth ();
@@ -47,4 +63,5 @@ fun normal () { prompt.SetOpacity (0); }
 Plymouth.SetDisplayPasswordFunction (password);
 Plymouth.SetDisplayQuestionFunction (ask);
 Plymouth.SetDisplayNormalFunction (normal);
+Plymouth.SetBootProgressFunction (progress);
 Plymouth.SetRefreshFunction (refresh);

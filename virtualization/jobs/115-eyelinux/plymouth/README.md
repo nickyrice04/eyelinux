@@ -35,6 +35,16 @@ display involved.
   and a question using synthetic strings, checking that each paints and clears below the mark.
   It handles no user input and stores no image data.
 
+## Cadence check
+
+Two additional Parallax runs deliberately stall this process's event loop for 320 ms
+twice. Both start from the same staged files. The control plays with refresh alone.
+The second run sends elapsed seconds via the plugin's boot progress interface at a
+requested 40 ms interval. Only that run can skip expired poses. The timer starts just
+before showing the splash and stops on the first matching draw of the final image.
+The [timing note](../../../../tools/eyelinux-visuals/CADENCE.md) covers the measurements,
+the fallback and the distinction between a held image and the movie's nominal duration.
+
 ## Provenance and limits
 
 The harness is original code using the interfaces in the distribution's
@@ -46,6 +56,7 @@ into this repository.
 
 This test can catch a parser failure, incompatible callback, wrong filename, position or
 frame sequence, a missing hold and hidden synthetic prompts. It does not test real prompt
-input, password masking fidelity, a cold cache, refresh cadence, live mode changes, in-process reattachment, the
+input, password masking fidelity, a cold cache, native refresh cadence, live mode changes,
+in-process reattachment, the
 startup image, the display-manager transition or the Quickshell desktop handoff. Keep native
 one-time trials separate.

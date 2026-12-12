@@ -7,12 +7,21 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <ply-boot-splash-plugin.h>
 #include <ply-image.h>
 
 enum { FW=960, FH=540, MAX_FRAMES=216 };
 static int W=1600, H=900, frames=126;
-static bool interrupt;
+static bool interrupt, delayed, paced;
+static double started, arrived;
+static unsigned skipped, pauses;
+
+static double now(void) {
+    struct timespec t;
+    if (clock_gettime(CLOCK_MONOTONIC,&t)) exit(2);
+    return t.tv_sec+t.tv_nsec*1e-9;
+}
 static unsigned detached;
 typedef ply_boot_splash_plugin_interface_t *(*plugin_entry)(void);
 static ply_boot_splash_plugin_interface_t *api;
@@ -57,7 +66,17 @@ void ply_pixel_display_draw_area(ply_pixel_display_t *d, int x, int y, int w, in
     if (!paint || w <= 0 || h <= 0) return;
     paint(paint_data,canvas,x,y,w,h,d);
     draws++;
-    if (matched < count && current() == expected[matched]) matched++;
+    if (matched>=count) return;
+    uint64_t frame=current();
+    unsigned next=matched;
+    /* The timed trial can skip late poses. The full checks require every
+     * reference pose in order and are deliberately independent of this. */
+    if (paced) while (next<count && expected[next]!=frame) next++;
+    if (next<count && expected[next]==frame) {
+        skipped+=next-matched;
+        matched=next+1;
+        if (matched==count) arrived=now();
+    }
 }
 
 static void reference(const char *theme) {
@@ -87,11 +106,38 @@ static bool has_prompt(void) {
     return false;
 }
 
+/* Synthetic progress notifications to this process only. Stall the event
+ * loop for the same two 320 ms intervals in both arms of the comparison. */
+static void sample_clock(void *unused, ply_event_loop_t *loop) {
+    (void)unused;
+    if (arrived) return;
+    double elapsed=now()-started;
+    if ((pauses==0 && elapsed>=1.2) || (pauses==1 && elapsed>=2.8)) {
+        struct timespec delay={.tv_nsec=320000000};
+        if (nanosleep(&delay,NULL)) exit(2);
+        pauses++;
+        elapsed=now()-started;
+    }
+    /* The boot age is unrelated to the age of the animation. A constant
+     * percentage makes misuse of that second argument visible. */
+    if (paced) api->on_boot_progress(splash,71.0+elapsed,0.51);
+    ply_event_loop_watch_for_timeout(loop,0.04,sample_clock,NULL);
+}
+
 static void inspect_canvas(void *unused, ply_event_loop_t *loop) {
     (void)unused;
     bool final = current()==expected[count-1];
     bool prompt = has_prompt();
     if (++polls > 120) goto fail;
+    if (delayed && arrived) {
+        if (pauses!=2 || !final || prompt || skipped>=count/2) goto fail;
+        printf("{\"bench\":\"plymouth-cadence\",\"scope\":\"arm-vm\","
+               "\"timing\":\"%s\",\"hold_ms\":%.3f,\"target_ms\":%u,"
+               "\"skipped\":%u,\"draws\":%u,\"stall_ms\":640}\n",
+               paced?"elapsed":"refresh",1000*(arrived-started),40*(count-1),skipped,draws);
+        ply_event_loop_exit(loop,0);
+        return;
+    }
     if (interrupt && matched>=10) {
         if (final || !api->remove_pixel_display) goto fail;
         if (!detached) {
@@ -154,6 +200,9 @@ int main(int argc, char **argv) {
         H=864;
     } else if (strcmp(argv[3],"parallax")) return 2;
     interrupt=!strcmp(argv[4],"interrupt");
+    paced=!strcmp(argv[4],"elapsed");
+    delayed=paced || !strcmp(argv[4],"refresh");
+    if (!interrupt && !delayed && strcmp(argv[4],"full")) return 2;
     printf("Testing %s at %d x %d (%s)\n",argv[3],W,H,argv[4]);
     void *module = dlopen("/usr/lib/plymouth/script.so",RTLD_NOW | RTLD_LOCAL);
     if (!module) { fprintf(stderr,"%s\n",dlerror()); return 2; }
@@ -169,10 +218,13 @@ int main(int argc, char **argv) {
     if (!splash) return 2;
     api->add_pixel_display(splash,&display);
     ply_buffer_t *boot = ply_buffer_new();
+    started=now();
     if (!api->show_splash_screen(splash,loop,boot,PLY_BOOT_SPLASH_MODE_BOOT_UP)) {
         fprintf(stderr,"Plymouth declined to show the script theme\n");
         return 1;
     }
+    if (paced && !api->on_boot_progress) return 2;
+    if (delayed) sample_clock(NULL,loop);
     ply_event_loop_watch_for_timeout(loop,0.2,inspect_canvas,NULL);
     return ply_event_loop_run(loop);
 }

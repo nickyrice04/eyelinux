@@ -88,6 +88,7 @@ class Boot(unittest.TestCase):
             screenplay = (stage / build.THEME / "eyelinux.script").read_text()
             self.assertIn(f"last = {len(frames)-1};", screenplay)
             self.assertIn("Plymouth.SetDisplayPasswordFunction", screenplay)
+            self.assertIn("Plymouth.SetBootProgressFunction", screenplay)
             name = title.lower().replace(" ", "-") + ".png"
             animated = list(chunks((stage / name).read_bytes()))
             self.assertEqual(sum(kind==b"fcTL" for kind,_ in animated), len(frames))
@@ -111,6 +112,9 @@ class Boot(unittest.TestCase):
             self.assertIn(f"frame-{count-1}.png", (stage/"preview.html").read_text())
             self.assertIn("/hold.png", (build.HERE/"Handoff.qml").read_text())
             self.assertEqual(movie[-1],movie[-2])
+            hold = max(i for i,d in enumerate(movie) if d!=movie[-1])+1
+            self.assertIn(f"hold = {hold};", screenplay)
+            self.assertEqual(hold, 120 if film=="parallax" else 212)
             self.assertNotEqual(movie[review[-2]],movie[-1])
             with self.assertRaises(ValueError):
                 build.build(stage)

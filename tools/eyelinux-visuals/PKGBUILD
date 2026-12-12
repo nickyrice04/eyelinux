@@ -9,16 +9,16 @@ depends=('python')
 checkdepends=('gcc')
 optdepends=('ffmpeg: export or import motion clips using libx264')
 source=(build.py parallax.c eyes.c raster.h eyelinux.plymouth eyelinux.script preview.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
-sha256sums=(0af3a692505fe8c5ef9a4277063e9e9095c1c590eff9bd5995374585304e5bf4
+sha256sums=(110c2d582794c89237733435d85c4dc9c25230fe1a5342902f91b0d2108fe6aa
             954c01f612e419806e60769cdd2efe4b9a099a455f4a486849eb2084b2c89e2a
             d4fa3d522146886080ad45d720a9691e973d28e573b29803676f207cf1e805ee
             f2f27b5f220ef12cc6de7aff8ab28eac9e20945214d0a5d38614b0aea103bb86
             cb5557c36313b5a1b7437eb301b32cc1e0de1f4de7956f83fcdf262b1be55ec7
-            a2024a5129fd2359e6ace8c97120a26eca1c2140f79523cff39ac8839afebb9e
+            21cd0eb3ba58e905d5327b35eacc938ec0b7c79f571ce45b6022ccadd7c13672
             ab69e4f002b63a72e024af3ad1eb0209026106bad736cdcc2fc63e895b41b489
             b19bd1e2e9578c2223c8da46880918b88122bb611080fe1be2858fb09af8167d
             7769cc1e22289eae3febc73b4cdb335d93f465a896b4f777af0c94b8af44c53f
-            ce6388034326e8d3c007ae2b0d3ba92d5e6ef3533a22759a7575e54140ba6194
+            aa319130933bb0defd4e42a1a119938446c2bc4b99c28c202c47865442d78b6c
             f019a357010bf28ad892b478dbbfece8e35de63e12fdc586bea744e98dd1bc3e
             106518fa1ceb23b601faf80e8642af68890249a97910e05453ed324de8ae12e7
             566069bb67afe27dc4dccb4127aca65f0d737755087a1a0db9dad97a582fb9ea)

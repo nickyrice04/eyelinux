@@ -58,18 +58,17 @@ def check(index, w, h, rgb):
 def build(out, scale=2, preview=True, film="parallax"):
     source, count, title, description = FILMS[film]
 
-    def stage(name):
+    def stage(name, hold=None):
         text = (HERE / name).read_text()
         (theme / name if name != "preview.html" else out / name).write_text(
             text.replace("@TITLE@", title).replace("@ALT@", description)
-            .replace("@LAST@", str(count-1)))
+            .replace("@LAST@", str(count-1)).replace("@HOLD@", str(hold)))
     if out.is_symlink() or (out.exists() and any(out.iterdir())):
         raise ValueError("stage to a new or empty directory")
     out.mkdir(exist_ok=True, parents=True)
     theme = out / THEME
     theme.mkdir(parents=True)
-    for name in ("eyelinux.script", "eyelinux.plymouth"):
-        stage(name)
+    stage("eyelinux.plymouth")
     w, h = WIDTH*scale, HEIGHT*scale
     sheet = []
     digests = []
@@ -107,6 +106,10 @@ def build(out, scale=2, preview=True, film="parallax"):
                 raise ValueError("unexpected frame count or encoder failure")
     if len(hashes) < count-10 or digests[-1][:64] != digests[-2][:64]:
         raise ValueError("unexpectedly static film or moving hold")
+    hold = count-1
+    while hold and digests[hold-1][:64] == digests[-1][:64]:
+        hold -= 1
+    stage("eyelinux.script", hold)
     shutil.copyfile(theme / f"frame-{count-1}.png", theme / "hold.png")
     if preview:
         movie_name = title.lower().replace(" ", "-") + ".png"

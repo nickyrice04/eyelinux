@@ -26,8 +26,8 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 
 | Selection | Theme | At 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
-| `--film parallax` | Parallax | 126 frames · 5.04 s | 121 | 5,494,000 bytes |
-| `--film waddle` | One Small Step | 216 frames · 8.64 s | 213 | 29,879,989 bytes |
+| `--film parallax` | Parallax | 126 frames · 5.04 s | 121 | 5,494,621 bytes |
+| `--film waddle` | One Small Step | 216 frames · 8.64 s | 213 | 29,880,610 bytes |
 
 Scale factors 1 to 4 give widths of 480, 960, 1440 and 1920 pixels. Use the default scale 2
 for boot. `--package-only` stages just the files under `usr/share/plymouth/themes/eyelinux/`.
@@ -98,10 +98,15 @@ samples. Both full 480 × 270 renders passed AddressSanitizer and UndefinedBehav
 **Measured in the ARM Linux VM, December 11.** [Job 115's display test](../../virtualization/jobs/115-eyelinux/plymouth/)
 ran both films with Plymouth 26.134.222-3. In an interrupted start the test detached the
 output at pose 12 and observed no further draws. The full Parallax run on a 1600 × 900 RAM
-display matched all 121 poses in 130 draws. One Small Step matched all 213 poses in 220 draws
+display matched all 121 poses in 125 draws. One Small Step matched all 213 poses in 217 draws
 at 1536 × 864. Both held the last pose and showed and cleared synthetic password and question
-prompts. The guest built a 5,494,109-byte default theme and a 29,879,961-byte alternate.
+prompts. The guest built a 5,494,730-byte default theme and a 29,880,582-byte alternate.
 The sizes differ slightly across platforms. Use the checksums for the corresponding build.
+
+**Measured with delayed callbacks.** An [elapsed-time check](CADENCE.md) reduced the
+time to the final visible pose from 6.192 s to 4.827 s in a separate Parallax trial
+with two injected 320 ms stalls. It skipped 15 expired poses. The uninterrupted checks
+above still require every pose in order. Native boot time remains unmeasured.
 
 ## After the display manager
 
@@ -132,8 +137,8 @@ Omarchy's defaults.
 1. Before a hardware trial, test a live mode change and a restart after display removal in the VM.
    Verify prompt fonts and keyboard input with the actual startup image. Check the image size
    and measure the cost of loading the theme.
-   Playback advances every second refresh callback. The [Plymouth script API](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
-   documents up to 50 callbacks per second. Wall time can vary.
+   Playback uses the first boot duration sample as a reference. Without further samples
+   it advances every second refresh callback. Wall time can vary.
 2. For a separately approved trial, prepare an isolated candidate in the existing v10 **one-time**
    flow with its own boot arguments and startup image. Include the script plugin, transitions,
    theme and prompt dependencies. Keep the old image, module tree and normal Stage 2 intact.
