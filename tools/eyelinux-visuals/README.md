@@ -63,3 +63,88 @@ Omarchy's defaults.
 
 **Unknown.** This is rendered and staged offline. Plymouth execution, actual refresh rate,
 early boot silence and a seamless handoff through SDDM into Hyprland need native evidence.
+
+## Living themes
+
+The goal is to describe a scene, render it once locally and leave the desktop to play a silent
+clip. The first decoded frame is also the still, the picker preview and the source for terminal
+colours. No model runs in the background.
+
+Start without weights or a media encoder on either OS:
+
+```sh
+python3 -I -B tools/eyelinux-visuals/living.py build/eyelinux-visuals/lake-preview --preview-only observatory
+```
+
+Open `motion.png` in a browser. This hand-drawn calibration scene, **Observatory**, has one slowly
+pulsing beacon, shimmering reflections and stars out of phase. The mountains, moon and treeline
+remain fixed. A full cycle has 73 frames at 12 fps. The first and last RGB images match exactly.
+
+On Linux with FFmpeg and libx264, make the playable Omarchy theme from the same scene, a short
+trusted local clip or local Wan 2.1 text-to-video weights. These are independent examples:
+
+```sh
+python3 -I -B tools/eyelinux-visuals/living.py build/eyelinux-visuals/moonrise observatory
+python3 -I -B tools/eyelinux-visuals/living.py build/eyelinux-visuals/ripples video "$LOCAL_CLIP"
+python3 -I -B tools/eyelinux-visuals/living.py build/eyelinux-visuals/pines wan \
+  "An indigo lake at dawn, only the tips of the pines swaying in a soft breeze" \
+  --diffusion "$WAN_T2V" --t5 "$UMT5" --vae "$WAN_VAE"
+```
+
+Supply local files and an installed [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp/blob/master/docs/models/wan.md)
+`sd-cli` with `vid_gen` for the prompt route. No downloader, model, prompt log, audio track or API key
+is included. Use a non-sensitive prompt since local CLI arguments can be visible to other processes.
+The runner requests 49 frames at 832 × 480, then fits up to 49 frames to the 960 × 600 movie.
+Playback retraces the clip once to return to the exact first pose. Choose oscillating subjects
+such as leaves. One-way movement like a train or falling snow would visibly reverse.
+
+The encoder uses Rec. 709, H.264 and no B frames. The body has one keyframe, and the closing sample
+copies the opening keyframe. This deliberate extra sync sample avoids a colour difference between
+two lossy encodes. The tool decodes the finished MP4, checks the frame count and requires
+byte-identical endpoints. Errors leave no partially published theme. The Mac sample can also use
+the supplied Swift AVFoundation adapter if the host encoder is accessible.
+
+### Why no extra player
+
+**Confirmed upstream.** [Omarchy's own theme specification](https://github.com/omacom/omarchy/blob/quattro/docs/theming.md)
+and [theme staging code](https://github.com/omacom/omarchy/blob/quattro/bin/omarchy-theme-set)
+pair `backgrounds/0-eyelinux.png` with `backgrounds/loops/0-eyelinux.mp4`. Current OWE handles
+the transition, uses the still on battery and when animations are disabled, and resumes on AC.
+[mpvpaper](https://github.com/GhostNaN/mpvpaper) supports standalone Wayland playback but would add
+a second owner of the wallpaper here. The output follows OWE's native layout.
+
+**Linux preview after owner review.** To make a new user theme, run the generator with a fresh path
+like `"$HOME/.config/omarchy/themes/eyelinux-moonrise"` instead of the build output path. Select
+it through Omarchy's theme picker. Disable animations for the still or use a preview-only theme,
+which has just the first frame in `backgrounds/`. Select the former theme to roll back. The
+generator never selects a theme or overwrites an existing directory.
+
+**Measured on macOS.** The supplied Swift encoder produced a 458,048-byte MP4 at 960 × 600
+and 12 fps. The verifier decoded 73 samples, checked that motion was present and matched the
+first and last RGB buffers byte for byte. The clip lasts 6.083 s. These results use the
+procedural sample. Model inference and FFmpeg export still need a run on Linux.
+
+**Unknown on v10.** The older installed Omarchy development build may show only the PNG. No update
+is needed for the static fallback. Verify unplug, animation toggle, lock and power use under that
+build before treating motion as suitable for daily use. Compare three matched 60 s AC intervals
+with motion off, on and off at fixed brightness. Record the actual decoder, CPU, watts and dropped
+frames. If the renderer stays busy on battery, keep the still.
+
+## Arch package staging
+
+[Job 115](../../virtualization/jobs/115-eyelinux/run.sh) stages the Plymouth theme in
+`eyelinux-lab`. The offline `PKGBUILD` here packages the separate `eyelinux-scene` command.
+They own disjoint files. Neither selects a Plymouth theme. Copy these sources inside the VM,
+then, from the repository root:
+
+```sh
+mkdir -p build/eyelinux-visuals/package
+cp tools/eyelinux-visuals/* LICENSE build/eyelinux-visuals/package/
+cd build/eyelinux-visuals/package
+makepkg --cleanbuild
+```
+
+Use a fresh build folder. Review the resulting file list and check the package in a disposable
+root. Keep the trial gate above. An update surviving on disk does not guarantee that the selected
+Plymouth configuration survives an Omarchy settings refresh. Verify the active theme and startup
+image after every approved upgrade.

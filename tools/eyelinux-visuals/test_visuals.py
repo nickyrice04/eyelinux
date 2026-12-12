@@ -1,4 +1,5 @@
 """Offline checks. Run under python3 -I -B."""
+import argparse
 import hashlib
 import importlib.util
 from pathlib import Path
@@ -16,6 +17,7 @@ def load(name):
 
 
 build = load("build")
+living = load("living")
 
 
 def chunks(data):
@@ -65,6 +67,49 @@ class Boot(unittest.TestCase):
             build.check(1,3,3,b"\1"+bytes(26))
         with self.assertRaises(ValueError):
             build.check(0,3,3,b"\0")
+
+
+class Wallpaper(unittest.TestCase):
+    def test_model_args(self):
+        with tempfile.TemporaryDirectory(dir=".") as tmp:
+            name = Path(tmp)/"fake"
+            text = "a lake; harmless $(literal)"
+            with self.assertRaises(ValueError):
+                living.model_command(text,name,name,name,1,name)
+            name.touch()
+            args = living.model_command(text,name,name,name,1,name)
+            self.assertEqual(args[0],"sd-cli")
+            self.assertIn(text,args[args.index("-p")+1])
+            self.assertEqual(args[args.index("--video-frames")+1],"49")
+            with self.assertRaises(ValueError):
+                living.model_command("",name,name,name,1,name)
+
+    def test_seam(self):
+        self.assertEqual(living.palindrome([0,1,2]),[0,1,2,1,0])
+        with self.assertRaises(ValueError):
+            living.palindrome([0,1])
+        with self.assertRaises(ValueError):
+            living.render([1,2,3,4],None)
+        with self.assertRaises(ValueError):
+            living.render([1,1,1,1],None)
+
+    def test_observatory(self):
+        with tempfile.TemporaryDirectory(dir=".") as tmp:
+            out = Path(tmp)/"moon"
+            args = argparse.Namespace(output=out,source="observatory",seed=17,preview_only=True)
+            result = living.generate(args)
+            with self.assertRaises(ValueError):
+                living.generate(args)
+            self.assertEqual(result["frames"],73)
+            still = (out/"backgrounds/0-eyelinux.png").read_bytes()
+            data = dict(chunks(still))[b"IDAT"]
+            movie = list(chunks((out/"motion.png").read_bytes()))
+            frames = [d if k==b"IDAT" else d[4:] for k,d in movie if k in (b"IDAT",b"fdAT")]
+            self.assertEqual(len(frames),73)
+            self.assertEqual(data,frames[0])
+            self.assertEqual(data,frames[-1])
+            self.assertNotEqual(data,frames[31])
+            self.assertEqual(len((out/"colors.toml").read_text().splitlines()),22)
 
 
 if __name__ == "__main__":
