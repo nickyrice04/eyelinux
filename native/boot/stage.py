@@ -112,11 +112,15 @@ def disk_info(*args):
     return plistlib.loads(data)
 
 
-def device():
+def partition():
     disks = disk_info('list','-plist','internal','physical')['AllDisksAndPartitions']
     efi = [p for d in disks for p in d.get('Partitions',[]) if p.get('Content')=='EFI']
     require(len(efi)==1 and efi[0]['Size']==ESP_SIZE,'Expected one 2 GiB internal EFI partition')
-    dev = efi[0]['DeviceIdentifier']
+    return efi[0]['DeviceIdentifier']
+
+
+def device():
+    dev = partition()
     info = disk_info('info','-plist',dev)
     require(info['Internal'] and info['TotalSize']==ESP_SIZE and not info.get('MountPoint'),
             'EFI volume already mounted or unexpected layout')
@@ -126,30 +130,44 @@ def device():
 def sudo(*args, data=None):
     # Only fixed system utilities run elevated. Names and arguments never enter a shell string.
     result = subprocess.run([SUDO,'-n',*args],input=data,stdout=subprocess.DEVNULL)
-    require(result.returncode==0,'Administrator operation failed: '+Path(args[0]).name)
+    operation = Path(args[0]).name
+    if args[0] == DISKUTIL:
+        operation += ' ' + args[1] + (' readOnly' if 'readOnly' in args else '')
+    require(result.returncode==0,f'Administrator operation failed: {operation} ({result.returncode})')
 
 
 @contextmanager
 def mounted(readonly):
     dev = device()
-    with tempfile.TemporaryDirectory(dir=ROOT/'build',prefix='focus-mount-',
-                                     delete=False) as name:
-        mount = Path(name)
+    # Disk Arbitration can deny mounts under Documents. Keep the mount inside
+    # a private temporary parent even when FAT replaces the mountpoint's mode.
+    parent = Path(tempfile.mkdtemp(dir='/private/tmp', prefix='focus-mount-'))
+    mount = parent / 'efi'
+    try:
+        mount.mkdir(mode=0o700)
+        options = ['readOnly'] if readonly else []
+        sudo(DISKUTIL,'mount',*options,'-mountPoint',str(mount),dev)
         try:
-            options = ['readOnly'] if readonly else []
-            sudo(DISKUTIL,'mount',*options,'-mountPoint',name,dev)
-            try:
-                info = disk_info('info','-plist',dev)
-                require(info.get('MountPoint') == name and os.path.ismount(name) and
-                        info.get('FilesystemType')=='msdos' and info['TotalSize']==ESP_SIZE,
-                        'Mount verification failed')
-                yield mount
-            finally:
-                sudo(DISKUTIL,'unmount',dev)
+            info = disk_info('info','-plist',dev)
+            require(info.get('MountPoint') == str(mount) and mount.is_mount(),
+                    'Unexpected EFI mount point')
+            # Mounted TotalSize can describe the usable FAT volume. Pin the
+            # partition size from the physical disk list before and after mount.
+            require(partition() == dev and info.get('DeviceIdentifier') == dev and
+                    info.get('Internal') and info.get('Content') == 'EFI',
+                    'Mounted EFI partition changed')
+            require(info.get('FilesystemType') == 'msdos', 'Unexpected EFI filesystem')
+            require(bool(os.statvfs(mount).f_flag & os.ST_RDONLY) == readonly,
+                    'Unexpected EFI mount access mode')
+            yield mount
         finally:
-            # Never recursively clean a mount point, even when unmount failed.
-            if not os.path.ismount(name):
+            sudo(DISKUTIL,'unmount',dev)
+    finally:
+        # Never recursively clean a mount point, even when unmount failed.
+        if not mount.is_mount():
+            if mount.exists():
                 mount.rmdir()
+            parent.rmdir()
 
 
 def publish(path, data):

@@ -138,6 +138,34 @@ class Trial(unittest.TestCase):
 
 
 class DeviceSelection(unittest.TestCase):
+    def test_temporary_mount_readonly_and_cleanup_on_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = Path(tmp) / 'mount-parent'
+            mount = parent / 'efi'
+            info = dict(MountPoint=str(mount), FilesystemType='msdos', Internal=True,
+                        Content='EFI', DeviceIdentifier='fixture', TotalSize=stage.ESP_SIZE-4096)
+            for flags in (stage.os.ST_RDONLY, 0):
+                parent.mkdir(mode=0o700)
+                with (patch.object(stage, 'device', return_value='fixture'),
+                      patch.object(stage, 'partition', return_value='fixture'),
+                      patch.object(tempfile, 'mkdtemp', return_value=str(parent)) as create,
+                      patch.object(stage, 'sudo') as command,
+                      patch.object(stage, 'disk_info', return_value=info),
+                      patch.object(Path, 'is_mount', side_effect=[True, False]),
+                      patch.object(stage.os, 'statvfs', return_value=Mock(f_flag=flags))):
+                    if flags:
+                        with stage.mounted(readonly=True) as esp:
+                            self.assertEqual(esp, mount)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'access mode'):
+                            with stage.mounted(readonly=True):
+                                self.fail('Unexpected writable EFI mount accepted')
+                    create.assert_called_once_with(dir='/private/tmp', prefix='focus-mount-')
+                    self.assertEqual(command.call_args_list[0].args, (
+                        stage.DISKUTIL, 'mount', 'readOnly', '-mountPoint', str(mount), 'fixture'))
+                    command.assert_called_with(stage.DISKUTIL, 'unmount', 'fixture')
+                    self.assertFalse(parent.exists())
+
     @patch.object(stage, 'disk_info')
     def test_only_one_internal_unmounted_partition_of_expected_size(self, info):
         part = dict(Content='EFI', Size=stage.ESP_SIZE, DeviceIdentifier='fixture')
