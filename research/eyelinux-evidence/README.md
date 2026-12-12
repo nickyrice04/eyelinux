@@ -3,6 +3,8 @@
 December 11, 2026 · External results for the 40-core GPU and 128 GB configuration.
 **Confirmed** below means the source reported it. Reproduction on the project Mac remains **Unknown**.
 
+[December 12 · Qwen4 video analysis, shared prompts and Linux opportunities](qwen4-dec12.md)
+
 ## Targets worth repeating
 
 | Workload | Published result | How to use it |

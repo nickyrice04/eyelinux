@@ -5,7 +5,6 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import mmap
 from pathlib import Path
 import platform
 import resource
@@ -126,14 +125,12 @@ def main():
     if args.model:
         table = inspect(args.model)
         ids = positions(args.model, table, args.batch, args.tokens)
-        lex, rows = Lexicon(args.model, table), 1250028
+        mode = "random" if args.hint == "random" else "mmap"
+        lex, rows = Lexicon(args.model, table, mode), Lexicon.rows_per_shard
     else:
         lex, rows = synthetic()
         ids = [(i*8867 + 53) % (128*rows) for i in range(args.tokens * args.batch * 16)]
     try:
-        if args.hint == "random":
-            for mapping in lex.maps.values():
-                mapping.madvise(mmap.MADV_RANDOM)
         report = compare(fast, lex, ids, rows, args.reps)
     finally:
         lex.close()

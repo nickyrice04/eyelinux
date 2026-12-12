@@ -108,7 +108,7 @@ def benchmark(folder, mode, batch, tokens, reps):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
-    parser.add_argument("--mode", choices=("mmap", "ram", "pread"), default="mmap",
+    parser.add_argument("--mode", choices=("mmap", "random", "ram", "pread"), default="mmap",
                         help="default mmap. RAM mode copies the entire n-gram table into memory")
     parser.add_argument("--batch", type=int, default=1, help="independent sequences per gather")
     parser.add_argument("--tokens", type=int, default=128, help="tokens per sequence")

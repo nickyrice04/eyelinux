@@ -88,8 +88,10 @@ class Lexicon:
     rows_per_shard = 1250028
 
     def __init__(self, folder, table, mode="mmap", *, native=None):
-        if mode not in ("mmap", "ram", "pread"):
+        if mode not in ("mmap", "random", "ram", "pread"):
             raise ValueError("invalid lexical storage")
+        if mode == "random" and not hasattr(mmap, "MADV_RANDOM"):
+            raise ValueError("MADV_RANDOM unavailable")
         self.mode = mode
         self.maps = {}
         self.parts = []
@@ -138,6 +140,10 @@ class Lexicon:
                         else:
                             with (folder / name).open("rb") as stream:
                                 self.maps[name] = mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ)
+                            # Private to these read-only mappings. The decoder maps
+                            # dense tensors separately, even within the same file.
+                            if self.mode == "random":
+                                self.maps[name].madvise(mmap.MADV_RANDOM)
                     data = self.maps[name]
                 fields.append((data, start, width))
             self.parts.append(fields)

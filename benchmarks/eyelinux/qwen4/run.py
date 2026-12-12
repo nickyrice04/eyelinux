@@ -16,14 +16,22 @@ from codec import Codec, STOP_IDS
 from engine import digest, environment, version, emit_json, prompts
 
 
-def decode(model, rows, count, *, prefix=0, stop=False, codec=None, split=False, target=None):
+def decode(model, rows, count, *, prefix=0, stop=False, codec=None, split=False, target=None,
+           split_at=None, saved=None):
     import mlx.core as mx
     model.reset()
     boundary = len(rows[0])-1 if split else prefix
+    if saved is not None or split_at is not None:
+        if split or prefix or len(rows) != 1 or not split_at or not 0 < split_at < len(rows[0]):
+            raise ValueError("expected one prompt with an explicit, interior split")
+        boundary = split_at
     if prefix and prefix != boundary:
         raise ValueError("cached prefix must end on the prefill boundary")
     start = time.perf_counter()
-    if boundary:
+    if saved is not None:
+        saved.restore(model, rows[0], boundary)
+        prefix = boundary
+    elif boundary:
         model.forward([row[:boundary] for row in rows])
         mx.eval(model.cache)
         if prefix:
@@ -128,8 +136,8 @@ def main():
     ap.add_argument("--native-gather", type=Path, help="trusted local build of gather/eye_gather.c")
     ap.add_argument("--pad-decode", action=argparse.BooleanOptionalAction, default=None,
                     help="eight-row stream gates for one-token, one-lane decode (default on macOS)")
-    ap.add_argument("--lexical", choices=("mmap", "ram", "pread"), default="mmap",
-                    help="SSD mapping, explicit 23 GB RAM copy or positional reads")
+    ap.add_argument("--lexical", choices=("mmap", "random", "ram", "pread"), default="mmap",
+                    help="default mapping, random-access advice, full RAM copy or positional reads")
     ap.add_argument("--submit-every", type=int, choices=(0, 1, 2, 4, 8, 16), default=4,
                     help="queue Metal work every N layers for decode, 0 disables")
     ap.add_argument("--tokens", type=int, choices=range(2, 513), default=64, metavar="2..512")

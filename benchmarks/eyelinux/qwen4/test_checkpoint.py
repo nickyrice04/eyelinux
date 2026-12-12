@@ -31,7 +31,11 @@ class Files(unittest.TestCase):
                         contents.extend(bytes([10*j+3*i+r]) * cols * checkpoint.WIDTH[dtype])
                 (root/name).write_bytes(contents)
             order = [5, 0, 2, 3, 0, 1]
-            for mode in ("mmap", "ram", "pread"):
+            for mode in ("mmap", "random", "ram", "pread"):
+                if mode == "random" and not hasattr(checkpoint.mmap, "MADV_RANDOM"):
+                    with self.assertRaises(ValueError):
+                        Tiny(root, table, mode)
+                    continue
                 lex = Tiny(root, table, mode)
                 try:
                     actual = lex.gather(order)

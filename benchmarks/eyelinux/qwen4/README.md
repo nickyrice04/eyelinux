@@ -9,6 +9,28 @@ plugin, local conversion or second copy of the weights is needed.
 [Measured on M5 Max](../../results/macos-2026-12-11-eyelinux/qwen4/README.md) ·
 [Optional Seymour Desk](https://github.com/nickyrice04/local-llm-harness/blob/main/omarchy/README.md)
 
+## Ask several questions about the same text
+
+[branch.py](branch.py) keeps the shared prefix in memory for one command only.
+It encodes each question independently, finds a common token boundary within the
+document, evaluates the prefix and restores that state before each question.
+The saved state includes recurrent tensors, convolution tails, attention keys and
+values and the exact token history for n-grams. It never writes a prompt cache.
+Use short, nonprivate questions because shell history can retain command arguments.
+
+```bash
+q=benchmarks/eyelinux/qwen4
+m="${QWEN4_MODEL:-build/eyelinux/Qwen4-35B-A3B-oQ8e-mtp}"
+"${MLX_PYTHON:-python3}" -I -B "$q/branch.py" "$m" --document notes.txt \
+  --question "What are the milestones?" --question "Who owns the first one?"
+```
+
+Answers print as JSON with a stop flag. Each question starts with the same document
+and sees none of the previous answers. Allow for the answer length when sizing the
+document. [The benchmark](../../results/macos-2026-12-12-eyelinux/README.md)
+includes the initial prefill and checks exact tokens at the same split. Other
+splits can change the model output. Automatic prefix reuse in Desk stays off.
+
 ## Scope
 
 * Text only, one user turn per input, greedy decoding, reasoning off. The 40-layer backbone
@@ -106,11 +128,16 @@ over a read-only file share. Do not interpret that as native SSD latency.
 python3 -I -B "$b/residency.py" "$m"
 python3 -I -B "$b/lexbench.py" "$m" --mode mmap
 python3 -I -B "$b/lexbench.py" "$m" --mode pread
+python3 -I -B "$b/lexbench.py" "$m" --mode random
 # Optional, when there is at least 23.1 GB of additional memory available
 python3 -I -B "$b/lexbench.py" "$m" --mode ram
 ```
 
 The default maps the existing weight files read-only. The OS can reclaim their pages.
+Use `--mode random` in lexbench or `--lexical random` in run.py to apply
+[MADV_RANDOM](https://man7.org/linux/man-pages/man2/madvise.2.html) only to the
+lexical mappings for that process. This tests reduced read-ahead for scattered rows.
+Keep the normal mapping as the control. [Mac trials](gather/README.md) showed no clear gain.
 The pread control requests three slices per selected row without a mapping. Both use
 ordinary buffered I/O. The RAM control copies 23,040,516,096 bytes into Python buffers.
 Neither RAM nor page cache is locked. Never purge the system cache for this test.
