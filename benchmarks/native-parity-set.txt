@@ -1,0 +1,22 @@
+# The matched native parity set, December 2026: one test per line, "<program> <arguments>".
+# benchmarks/macos/run_native_parity.sh and the J716c session's ilinux-baseline both read this
+# file, so macOS and Linux run the same commands in the same order. No QoS or core pinning:
+# each system's scheduler places the threads, as an everyday program would see it.
+cpubench freq -t 1 -r 5
+cpubench fma -t 1 -r 5
+cpubench intmix -t 1 -r 5
+cpubench sort -t 1 -r 5
+cpubench sgemm -t 1 -r 5
+cpubench sme_f32 -t 1 -r 5
+cpubench fma -t 6 -r 5
+cpubench fma -t 12 -r 5
+cpubench fma -t 18 -r 5
+cpubench intmix -t 18 -r 5
+cpubench sgemm -t 18 -r 5
+cpubench pingpong -r 7
+cpubench syscall -r 7
+membench stream -t 1 -m 1024 -r 10
+membench stream -t 6 -m 1024 -r 10
+membench stream -t 18 -m 1024 -r 10
+membench latency -m 2048
+glbench alu fill draws upload readback
