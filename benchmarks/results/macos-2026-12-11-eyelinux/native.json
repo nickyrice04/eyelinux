@@ -1,0 +1,142 @@
+{
+ "cpu fma 12t": [
+  1191.599,
+  "GFLOP/s"
+ ],
+ "cpu fma 18t": [
+  1684.942,
+  "GFLOP/s"
+ ],
+ "cpu fma 1t": [
+  125.968,
+  "GFLOP/s"
+ ],
+ "cpu fma 6t": [
+  699.008,
+  "GFLOP/s"
+ ],
+ "cpu freq 1t": [
+  4.543,
+  "GHz(est)"
+ ],
+ "cpu intmix 18t": [
+  267.616,
+  "Gop/s"
+ ],
+ "cpu intmix 1t": [
+  21.166,
+  "Gop/s"
+ ],
+ "cpu pipe_pingpong_roundtrip": [
+  3.807,
+  "us"
+ ],
+ "cpu sgemm 18t": [
+  673.739,
+  "GFLOP/s"
+ ],
+ "cpu sgemm 1t": [
+  60.973,
+  "GFLOP/s"
+ ],
+ "cpu sme_f32 1t": [
+  2175.784,
+  "GFLOP/s"
+ ],
+ "cpu sort 1t": [
+  23.825,
+  "Melem/s"
+ ],
+ "cpu syscall_getppid": [
+  84.94,
+  "ns"
+ ],
+ "gl alu": [
+  12490.0,
+  "GFLOPS"
+ ],
+ "gl draw_calls": [
+  2.473,
+  "Mdraws/s"
+ ],
+ "gl fill_blend": [
+  203.1,
+  "Gpix/s"
+ ],
+ "gl readback": [
+  11.71,
+  "GB/s"
+ ],
+ "gl renderer": [
+  "Apple M5 Max",
+  ""
+ ],
+ "gl tex_upload": [
+  49.24,
+  "GB/s"
+ ],
+ "mem latency 2048MiB": [
+  111.18,
+  "ns"
+ ],
+ "mem stream_add 18t": [
+  343.6,
+  "GB/s"
+ ],
+ "mem stream_add 1t": [
+  123.39,
+  "GB/s"
+ ],
+ "mem stream_add 6t": [
+  338.93,
+  "GB/s"
+ ],
+ "mem stream_copy 18t": [
+  359.05,
+  "GB/s"
+ ],
+ "mem stream_copy 1t": [
+  139.17,
+  "GB/s"
+ ],
+ "mem stream_copy 6t": [
+  372.12,
+  "GB/s"
+ ],
+ "mem stream_scale 18t": [
+  369.55,
+  "GB/s"
+ ],
+ "mem stream_scale 1t": [
+  123.22,
+  "GB/s"
+ ],
+ "mem stream_scale 6t": [
+  366.03,
+  "GB/s"
+ ],
+ "mem stream_triad 18t": [
+  344.55,
+  "GB/s"
+ ],
+ "mem stream_triad 1t": [
+  124.03,
+  "GB/s"
+ ],
+ "mem stream_triad 6t": [
+  337.94,
+  "GB/s"
+ ],
+ "power fma 18t W": [
+  79.19,
+  "W"
+ ],
+ "power fma 1t W": [
+  20.41,
+  "W"
+ ],
+ "power idle W": [
+  27.12,
+  "W"
+ ]
+}

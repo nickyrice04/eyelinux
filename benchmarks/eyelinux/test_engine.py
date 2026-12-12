@@ -48,3 +48,29 @@ class Engine(unittest.TestCase):
         for patch in ({"matches_first": False}, {"first_token_ms": 0}, {"rep": 1}):
             with self.assertRaises(ValueError):
                 summarize([meta, {**row, **patch}])
+
+    def test_native_gates(self):
+        import verify
+        e = dict(cleanup_mask=True, modules=[True, True], sleep_off=True, lid_off=True,
+                 external=[1], power=["Full"], panel=[300, 600], governors=["schedutil"])
+        args = [e, {"changed": []}, dict(status="listed", apple_gpu=True, software_present=True)]
+        verify.guard(*args, e)
+        for patch in ({"panel": [250, 600]}, {"governors": []}, {"external": [0]}, {"sleep_off": False}):
+            with self.assertRaises(ValueError):
+                verify.guard(*args, {**e, **patch})
+        with self.assertRaises(ValueError):
+            verify.gl([{"renderer": "llvmpipe"}])
+
+    def test_reference_controls(self):
+        import verify
+        refs = Path(__file__).resolve().parents[1] / "results/macos-2026-12-11-eyelinux"
+        for kind, name in [("energy", "energy8"), ("llama", "llama")]:
+            reference = verify.read(refs / f"{name}.jsonl")
+            rows = [{**r, "backend": "vulkan", "backends": "Vulkan", "gpu_info": "Apple M5 Max"}
+                    for r in reference]
+            verify.paired(kind, rows, reference)
+            with self.assertRaises(ValueError):
+                verify.paired(kind, rows[:1], reference)
+            rows[-1].update(output_sha256="wrong", build_commit="wrong")
+            with self.assertRaises(ValueError):
+                verify.paired(kind, rows, reference)

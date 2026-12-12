@@ -114,6 +114,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--prompt", help="Text completion with a trusted local tokenizer")
+    parser.add_argument("--chat", action="store_true", help="use the local tokenizer chat template")
     parser.add_argument("--tokens", type=int, default=64, choices=range(2, 513), metavar="2..512")
     parser.add_argument("--reps", type=int, default=3, choices=range(1, 10))
     parser.add_argument("--length", type=int, default=2048, choices=(128, 512, 2048, 4096, 8192, 16384))
@@ -128,6 +129,8 @@ def main():
     if config.get("model_file") or config.get("auto_map"):
         parser.error("custom model code disabled")
     os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_HUB_DISABLE_TELEMETRY="1")
+    if config["model_type"] == "qwen3_moe" and version("mlx-lm") != "0.32.0":
+        parser.error("this fixture needs mlx-lm 0.32.0 for per-tensor precision inference")
     import mlx.core as mx
     from mlx_lm.utils import load_model
 
@@ -145,31 +148,40 @@ def main():
     started = time.perf_counter()
     model, _ = load_model(folder, strict=True)
     model.eval()
+    load_s = round(time.perf_counter() - started, 4)
     info = dict(bench="mlx", sha256=model_id, architecture=config["model_type"],
                 bits=(config.get("quantization") or {}).get("bits"),
                 runtime=version("mlx-omarchy") or version("mlx"), mlx_lm=version("mlx-lm"),
                 backend="cpu" if args.cpu else ("metal" if sys.platform == "darwin" else "vulkan"))
-    emit_json(**info, **environment(), load_s=round(time.perf_counter() - started, 4))
+    emit_json(**info, **environment(), load_s=load_s)
     cfg = config.get("text_config", config)
     limit = cfg.get("max_position_embeddings", 4096)
     if args.prompt is not None:
         from transformers import AutoTokenizer
         tok = AutoTokenizer.from_pretrained(str(folder), local_files_only=True, trust_remote_code=False)
-        ids = tok.encode(args.prompt)
+        if args.chat:
+            text = tok.apply_chat_template([{"role": "user", "content": args.prompt}],
+                                           add_generation_prompt=True, tokenize=False)
+            ids = tok.encode(text, add_special_tokens=False)
+        else:
+            ids = tok.encode(args.prompt)
         if not ids or len(ids) + args.tokens > limit:
             parser.error("empty or excessive context")
         # Interactive text uses the model's EOS rules. Only output text goes to stderr.
         from mlx_lm import stream_generate
         from mlx_lm.sample_utils import make_sampler
         t0 = time.perf_counter()
-        visible = None
+        visible, part = None, None
         for part in stream_generate(model, tok, prompt=ids, max_tokens=args.tokens,
                                     sampler=make_sampler(temp=0.0)):
             if visible is None and part.text.strip():
                 visible = 1000 * (time.perf_counter() - t0)
             print(part.text, file=sys.stderr, flush=True, end="")
         print(file=sys.stderr)
-        emit_json(**info, first_text_ms=visible, generated=part.generation_tokens)
+        if part is None:
+            raise RuntimeError("empty generator")
+        emit_json(**info, first_text_ms=visible, generated=part.generation_tokens,
+                  prompt_tokens=len(ids), generation_tps=part.generation_tps)
         return
     if args.length + args.tokens > limit or cfg["vocab_size"] <= 16:
         parser.error("incompatible context or vocabulary")

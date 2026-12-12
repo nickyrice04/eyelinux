@@ -1,0 +1,5 @@
+{"bench":"vkcompute-info","device":"Apple M5 Max","api":"1.1.357"}
+{"bench":"routed","bits":4,"lanes":1,"active":8,"rows":768,"k":2048,"correct":true,"median_us":835.000,"logical_GB_s":8.48}
+{"bench":"routed","bits":4,"lanes":32,"active":8,"rows":768,"k":2048,"correct":true,"median_us":182.500,"logical_GB_s":38.78}
+{"bench":"routed","bits":8,"lanes":1,"active":8,"rows":768,"k":2048,"correct":true,"median_us":522.500,"logical_GB_s":25.59}
+{"bench":"routed","bits":8,"lanes":32,"active":8,"rows":768,"k":2048,"correct":true,"median_us":219.500,"logical_GB_s":60.91}

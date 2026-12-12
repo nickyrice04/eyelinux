@@ -1,0 +1,4 @@
+{"bench":"vkcompute-info","device":"Apple M5 Max","api":"1.1.357"}
+{"bench":"vkcompute","test":"correctness","max_abs_err":0,"ok":true}
+{"bench":"vkcompute","test":"fma_f32","iters":512,"reps":7,"best_TFLOPS":9.959,"median_TFLOPS":7.841,"median_ms":2.191}
+{"bench":"vkcompute","test":"submit_wait_roundtrip","p50_us":205.0,"p90_us":251.0}

@@ -98,11 +98,27 @@ int main(int argc, char **argv)
     VkInstance inst;
     CHECK(vkCreateInstance(&ici, NULL, &inst));
 
-    uint32_t pd_n = 1;
-    VkPhysicalDevice pd;
-    CHECK(vkEnumeratePhysicalDevices(inst, &pd_n, &pd) < 0 ? VK_ERROR_INITIALIZATION_FAILED : VK_SUCCESS);
+    uint32_t pd_n = 0;
+    CHECK(vkEnumeratePhysicalDevices(inst, &pd_n, NULL));
     if (!pd_n) { fprintf(stderr, "vkcompute: no Vulkan device\n"); return 2; }
+    VkPhysicalDevice *devices = calloc(pd_n, sizeof(*devices));
+    if (!devices) return 2;
+    CHECK(vkEnumeratePhysicalDevices(inst, &pd_n, devices));
+    VkPhysicalDevice pd = devices[0];
     VkPhysicalDeviceProperties props;
+#ifdef EYELINUX_APPLE
+    unsigned matches = 0;
+    for (uint32_t i = 0; i < pd_n; i++) {
+        vkGetPhysicalDeviceProperties(devices[i], &props);
+        if (props.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU &&
+            strstr(props.deviceName, "Apple")) {
+            pd = devices[i];
+            matches++;
+        }
+    }
+    if (matches != 1) { fprintf(stderr, "expected one integrated Apple GPU\n"); return 2; }
+#endif
+    free(devices);
     vkGetPhysicalDeviceProperties(pd, &props);
 
     uint32_t qf_n = 0, qf = UINT32_MAX;
@@ -254,6 +270,7 @@ int main(int argc, char **argv)
             struct pc config = { bits, ROWS, lanes };
             groups = ACTIVE * ROWS * lanes / 64;
 #ifdef EYELINUX_CHECK_ONLY
+            memset(v, 0xff, ACTIVE * ROWS * sizeof(float));
             double ignored;
             RUN(config, ignored);
             (void)ignored;
@@ -280,6 +297,7 @@ int main(int argc, char **argv)
     for (uint32_t i = 0; i < n; i++) v[i] = (float)(i % 1000) * 1e-3f;
     double s;
     RUN(check_pc, s);
+    (void)s;
     double max_err = 0;
     for (uint32_t i = 0; i < n; i++) {
         float x0 = (float)(i % 1000) * 1e-3f, x1 = x0 + 0.125f, x2 = x0 + 0.25f, x3 = x0 + 0.375f;
@@ -288,11 +306,14 @@ int main(int argc, char **argv)
             x2 = fmaf(x2, check_pc.a, check_pc.b); x3 = fmaf(x3, check_pc.a, check_pc.b);
         }
         double err = fabs((double)v[i] - (double)(x0 + x1 + x2 + x3));
+        if (!isfinite(err)) { fprintf(stderr, "nonfinite GPU result\n"); return 1; }
         if (err > max_err) max_err = err;
     }
     const int ok = max_err < 1e-4;
     printf("{\"bench\":\"vkcompute\",\"test\":\"correctness\",\"max_abs_err\":%.3g,\"ok\":%s}\n",
            max_err, ok ? "true" : "false");
+
+    if (!ok) return 1;
 
     /* Throughput. */
     double *t = calloc(reps, sizeof(double));
