@@ -1,24 +1,27 @@
 # Source-only build. Copy this folder and repository LICENSE into a fresh VM workdir.
 pkgname=eyelinux-scene
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='Offline living wallpaper and Omarchy theme generator'
 arch=('any')
 license=('MIT')
 depends=('python')
 checkdepends=('gcc')
 optdepends=('ffmpeg: export or import motion clips using libx264')
-source=(build.py parallax.c eyes.c raster.h eyelinux.plymouth eyelinux.script preview.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
-sha256sums=(110c2d582794c89237733435d85c4dc9c25230fe1a5342902f91b0d2108fe6aa
-            954c01f612e419806e60769cdd2efe4b9a099a455f4a486849eb2084b2c89e2a
-            d4fa3d522146886080ad45d720a9691e973d28e573b29803676f207cf1e805ee
+source=(build.py stargazer.c parallax.c eyes.c studio.h letters.h raster.h eyelinux.plymouth eyelinux.script preview.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
+sha256sums=(4b66e4670405ec20bf9d1ae68d44ecbba91242a2212b6c344582f3383c26b5bd
+            10dfebbf3b7e55f844200d3fae3f79afe6681541ce53e84092d4060fe5b24a89
+            3bee3b9fb8331bdae1eec450452b6809163527e13b43be88bbd0b1dfbd6ecb5b
+            0a97e9bf0f024b9b2a0cc1d3cb060572758296277c0020917d557f21116f09cb
+            c23822dfa7f866e36f51ee773cd18e91c6240f569ff3c7cd19336e9c419fb9e6
+            f025ab11bf0885dcd853a363aecbbf5a03445d6098b264d293870dbee187fff4
             f2f27b5f220ef12cc6de7aff8ab28eac9e20945214d0a5d38614b0aea103bb86
             cb5557c36313b5a1b7437eb301b32cc1e0de1f4de7956f83fcdf262b1be55ec7
             21cd0eb3ba58e905d5327b35eacc938ec0b7c79f571ce45b6022ccadd7c13672
             ab69e4f002b63a72e024af3ad1eb0209026106bad736cdcc2fc63e895b41b489
             b19bd1e2e9578c2223c8da46880918b88122bb611080fe1be2858fb09af8167d
             7769cc1e22289eae3febc73b4cdb335d93f465a896b4f777af0c94b8af44c53f
-            aa319130933bb0defd4e42a1a119938446c2bc4b99c28c202c47865442d78b6c
+            497d72cf8496222d3fe89d2abaf489f85c9494a0605a760420b0b643f63c0694
             f019a357010bf28ad892b478dbbfece8e35de63e12fdc586bea744e98dd1bc3e
             106518fa1ceb23b601faf80e8642af68890249a97910e05453ed324de8ae12e7
             566069bb67afe27dc4dccb4127aca65f0d737755087a1a0db9dad97a582fb9ea)

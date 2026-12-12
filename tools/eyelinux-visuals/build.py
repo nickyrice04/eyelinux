@@ -14,7 +14,10 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 480, 270
+DEFAULT_FILM = "stargazer"
 FILMS = {
+    "stargazer": ("stargazer.c", 156, "Stargazer",
+                  "Seymour wakes inside an eye of stars and catches the dot for the i in Eyelinux"),
     "parallax": ("parallax.c", 126, "Parallax",
                  "A silver ribbon turns to reveal Seymour’s three optical lenses"),
     "waddle": ("eyes.c", 216, "One Small Step",
@@ -55,7 +58,7 @@ def check(index, w, h, rgb):
         raise ValueError(f"cropped artwork at {index}")
 
 
-def build(out, scale=2, preview=True, film="parallax"):
+def build(out, scale=2, preview=True, film=DEFAULT_FILM):
     source, count, title, description = FILMS[film]
 
     def stage(name, hold=None):
@@ -131,7 +134,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("--scale", type=int, choices=(1,2,3,4), default=2)
-    parser.add_argument("--film", choices=FILMS, default="parallax")
+    parser.add_argument("--film", choices=FILMS, default=DEFAULT_FILM)
     parser.add_argument("--package-only", action="store_true")
     args = parser.parse_args()
     print(json.dumps(build(args.out, args.scale, not args.package_only, args.film)))

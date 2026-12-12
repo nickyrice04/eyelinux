@@ -68,6 +68,9 @@ class Boot(unittest.TestCase):
         layers["left"]["levels"]["0"][1]["w"] = 0
         self.assertFalse(ready.visible(layers,"left"))
 
+    def test_stargazer(self):
+        self.check_film("stargazer","Stargazer",156,(0,22,54,74,121,155))
+
     def test_parallax(self):
         self.check_film("parallax","Parallax",126,(0,22,60,78,94,125))
 
@@ -77,7 +80,9 @@ class Boot(unittest.TestCase):
     def check_film(self, film, title, count, review):
         with tempfile.TemporaryDirectory(dir=".") as tmp:
             stage = Path(tmp)
-            report = build.build(stage, scale=1, film=film)
+            options = {} if film=="stargazer" else {"film":film}
+            report = build.build(stage, scale=1, **options)
+            self.assertEqual(report["film"],film)
             frames = list((stage / build.THEME).glob("frame-*.png"))
             self.assertEqual(report["frames"], count)
             self.assertEqual(len(frames), count)
@@ -105,6 +110,12 @@ class Boot(unittest.TestCase):
                 cells = stage/f"sheet-{i//60*60}.png"
                 sheet = zlib.decompress(dict(chunks(cells.read_bytes()))[b"IDAT"])
                 rows = unpaeth(zlib.decompress(movie[i]),480,270)
+                if film=="stargazer" and i==count-1:
+                    # The star and stem of the i align, with a gap in between.
+                    dot, gap, stem = (rows[y][3*243:3*244] for y in (183,188,194))
+                    self.assertGreater(min(dot),220)
+                    self.assertLess(max(gap),100)
+                    self.assertGreater(min(stem),220)
                 for j,row in enumerate(rows[::2]):
                     start = ((i%60//6)*135+j)*(1440*3+1) + 1 + (i%6)*240*3
                     line = b"".join(row[k:k+3] for k in range(0,len(row),6))
@@ -114,7 +125,7 @@ class Boot(unittest.TestCase):
             self.assertEqual(movie[-1],movie[-2])
             hold = max(i for i,d in enumerate(movie) if d!=movie[-1])+1
             self.assertIn(f"hold = {hold};", screenplay)
-            self.assertEqual(hold, 120 if film=="parallax" else 212)
+            self.assertEqual(hold, {"stargazer":150, "parallax":120, "waddle":212}[film])
             self.assertNotEqual(movie[review[-2]],movie[-1])
             with self.assertRaises(ValueError):
                 build.build(stage)

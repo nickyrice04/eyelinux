@@ -1,31 +1,34 @@
-# Eyelinux · Parallax
+# Eyelinux · Stargazer
 
-A narrow edge of silver appears on black. As the camera pulls back, a single polished
-ribbon turns to reveal three openings. A blue glass lens comes into focus in each.
-They glance to the right, turn toward us and settle as the light passes over the name.
+A star crosses a sleeping eye. The lids open to reveal Seymour perched on the lower
+curve, his feet swinging in the dark. His three eyes wake up one by one. The star
+grazes his hair, bounces into his palm and waits for him to toss it. A tiny wink
+as it lands over the **i** finishes the name.
 
-**Parallax** is the default boot film. Its only reference to Seymour is the three eyes.
-The earlier full-body short **One Small Step** remains available through the same builder.
-Each theme contains one film and its matching hold. The firmware supplies its own logo.
-Plymouth needs no movie decoder, fonts for the wordmark or character assets.
+**Stargazer** is the default in the offline builder. **Parallax** keeps the silver
+ribbon and three glass lenses. **One Small Step** keeps the walk, tumble and wave.
+Each theme stages just one film and its matching hold. The firmware supplies its own
+logo. Plymouth needs no movie decoder, fonts for the wordmark or character assets.
 
-## See both films without changing the system
+## See the films without changing the system
 
 Run from the repository root on macOS or Linux with Python 3 and a C99 compiler. Choose a
 fresh destination for each build.
 
 ```sh
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/first-look
+python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/silver --film parallax
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/alternate --film waddle
 python3 -I -B tools/eyelinux-visuals/test_visuals.py
 ```
 
-Open `preview.html` in either output directory. Play, pause and scrub with the slider or
+Open `preview.html` in any output directory. Play, pause and scrub with the slider or
 arrow keys. Reduced motion starts on the final pose. The player reads the same PNGs as
 Plymouth. A looping animated PNG, numbered contact sheets and a digest list accompany it.
 
 | Selection | Theme | At 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
+| `--film stargazer` | Stargazer | 156 frames · 6.24 s | 151 | 27,556,406 bytes |
 | `--film parallax` | Parallax | 126 frames · 5.04 s | 121 | 5,494,621 bytes |
 | `--film waddle` | One Small Step | 216 frames · 8.64 s | 213 | 29,880,610 bytes |
 
@@ -40,14 +43,41 @@ On a Mac with Swift and access to the built-in H.264 encoder, render from the or
 geometry at 1920 × 1080. [film.swift](film.swift) reads the directory of PNGs and checks
 the movie for resolution, timestamps, opening black, a bright central pixel on the closing
 pose and absence of audio. It keeps the final pose visible for 20 extra frames in Parallax
-or 25 extra frames in One Small Step. The movies stay outside the boot package.
+or 25 extra frames in Stargazer and One Small Step. The movies stay outside the boot package.
 
 ```sh
 base=build/eyelinux-visuals
-python3 -I -B tools/eyelinux-visuals/build.py --film parallax --scale 4 --package-only "$base/master"
+python3 -I -B tools/eyelinux-visuals/build.py --film stargazer --scale 4 --package-only "$base/master"
 swift tools/eyelinux-visuals/film.swift "$base/master/usr/share/plymouth/themes/eyelinux" \
-    "$base/Parallax.mp4"
+    "$base/Stargazer.mp4"
 ```
+
+## Stargazer · timing and frame review
+
+[stargazer.c](stargazer.c) uses one flight path to aim three eyes, light the blue
+skin and place the gold star. On the catch and throw, the star shares the wrist
+motion. The eyes follow a fraction of a second later. A fixed seed keeps the
+background stars in place as the camera pulls back. The two arcs and their soft
+blue light fade to black inside the edges of the Plymouth frame.
+
+[studio.h](studio.h) intersects camera rays with each part of the character and
+transforms the normals for lighting. The eyes, soles, arms and horns have depth
+and occlude one another. [letters.h](letters.h) supplies the same geometry as
+Parallax. Here the renderer leaves out the ordinary dot.
+
+| Frames | What to look for |
+|---|---|
+| 0–28 | A star rises out of black. Two curves open into an eye. Left, middle and right lids lift five frames apart. |
+| 29–58 | Seymour watches the star turn back, brush his hair and make him blink. |
+| 59–90 | He lifts his palm under the star and leans into the catch. Look for the reflection in all three pupils at frame 74. |
+| 91–116 | A flick of the wrist sends the star on a high arc. His feet kick as the letters begin to appear. |
+| 117–149 | The star sweeps across Eye, bounces over the i and settles. Seymour catches our gaze and winks with his middle eye. |
+| 150–155 | The six closing frames are identical. Plymouth can hold the first of them without loading the others. |
+
+The offline screening copy decoded with all 181 silent frames at 25 fps, including
+the extra second at the end. Its 7.24 s duration places no minimum on boot time.
+The first held pose is visible at 6.00 s on the nominal timeline. Plymouth can
+release the display earlier.
 
 ## Parallax · timing and frame review
 
@@ -93,14 +123,17 @@ stroke. Each pixel has four samples. Rebuilding the alternate on the Mac reprodu
 **Measured on macOS.** The build rejects edge clipping and blank frames after the opening.
 The tests verify checksums, the animated PNG sequence, the themed script and the hold.
 An independent PNG filter decoder compares six poses per film with their raw contact-sheet
-samples. Both full 480 × 270 renders passed AddressSanitizer and UndefinedBehaviorSanitizer.
+samples. The Stargazer check also verifies that the star sits directly above the stem
+of the i with a visible gap. All three 480 × 270 renders passed AddressSanitizer and
+UndefinedBehaviorSanitizer. After extracting the shared studio and lettering, all 342
+numbered PNGs from Parallax and One Small Step matched the earlier Mac renders byte for byte.
 
 **Measured in the ARM Linux VM, December 11.** [Job 115's display test](../../virtualization/jobs/115-eyelinux/plymouth/)
-ran both films with Plymouth 26.134.222-3. In an interrupted start the test detached the
+ran Parallax and One Small Step with Plymouth 26.134.222-3. In an interrupted start the test detached the
 output at pose 12 and observed no further draws. The full Parallax run on a 1600 × 900 RAM
 display matched all 121 poses in 125 draws. One Small Step matched all 213 poses in 217 draws
 at 1536 × 864. Both held the last pose and showed and cleared synthetic password and question
-prompts. The guest built a 5,494,730-byte default theme and a 29,880,582-byte alternate.
+prompts. The guest built a 5,494,730-byte Parallax theme and a 29,880,582-byte One Small Step theme.
 The sizes differ slightly across platforms. Use the checksums for the corresponding build.
 
 **Measured with delayed callbacks.** An [elapsed-time check](CADENCE.md) reduced the

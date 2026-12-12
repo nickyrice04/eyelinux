@@ -198,6 +198,10 @@ int main(int argc, char **argv) {
         frames=216;
         W=1536;
         H=864;
+    } else if (!strcmp(argv[3],"stargazer")) {
+        frames=156;
+        W=1920;
+        H=1080;
     } else if (strcmp(argv[3],"parallax")) return 2;
     interrupt=!strcmp(argv[4],"interrupt");
     paced=!strcmp(argv[4],"elapsed");

@@ -21,7 +21,9 @@ from pathlib import Path
 import sys
 film = sys.argv[1]
 theme, out = map(Path,sys.argv[2:])
-title, last = {"parallax": ("Parallax",125), "waddle": ("One Small Step",215)}[film]
+title, last = {
+    "stargazer": ("Stargazer",155), "parallax": ("Parallax",125), "waddle": ("One Small Step",215)
+}[film]
 text = (theme/"eyelinux.plymouth").read_text()
 base = "/usr/share/plymouth/themes/eyelinux"
 if text.count(base) != 2 or "ModuleName=script" not in text or f"Description={title}" not in text:
@@ -32,11 +34,11 @@ if (theme/"hold.png").read_bytes() != (theme/f"frame-{last}.png").read_bytes():
     raise SystemExit("wrong handoff for selected film")
 out.write_text(text.replace(base,str(theme)))
 PY
-    if [[ "$film" == parallax ]]; then
+    if [[ "$film" == "$primary" ]]; then
         runuser -u nobody -- env HOME="$scratch" timeout 15 ./check "$descriptor" "$staged" "$film" interrupt
     fi
     runuser -u nobody -- env HOME="$scratch" timeout 30 ./check "$descriptor" "$staged" "$film" full
-    if [[ "$film" == parallax ]]; then
+    if [[ "$film" == "$primary" ]]; then
         for trial in refresh elapsed; do
             runuser -u nobody -- env HOME="$scratch" timeout 30 ./check \
                 "$descriptor" "$staged" "$film" "$trial" | tee "$scratch/$trial.log"
@@ -56,17 +58,21 @@ PYTHON
     fi
 }
 
-primary=parallax
-alternate=waddle
+primary=stargazer
 if grep -qx 'Description=One Small Step' "$theme/eyelinux.plymouth"; then
     primary=waddle
-    alternate=parallax
+elif grep -qx 'Description=Parallax' "$theme/eyelinux.plymouth"; then
+    primary=parallax
 fi
 exercise "$primary" "$theme"
-# The second tree is private scratch. Only the selected film enters the package.
-install -d -m 755 -o nobody "$scratch/alternate"
+# The other two trees are private scratch. Only the selected film enters the package.
 install -d -m 755 "$scratch/source"
-install -m 644 "${builder%/*}"/{build.py,eyes.c,parallax.c,raster.h,eyelinux.script,eyelinux.plymouth} "$scratch/source/"
-runuser -u nobody -- env HOME="$scratch/alternate" timeout 120 python3 -I -B "$scratch/source/build.py" \
-    "$scratch/alternate" --package-only --film "$alternate"
-exercise "$alternate" "$scratch/alternate/usr/share/plymouth/themes/eyelinux"
+install -m 644 "${builder%/*}"/{build.py,eyes.c,parallax.c,stargazer.c,studio.h,letters.h,raster.h,eyelinux.script,eyelinux.plymouth} "$scratch/source/"
+for alternate in stargazer parallax waddle; do
+    if [[ "$alternate" == "$primary" ]]; then continue; fi
+    tree="$scratch/alternate-$alternate"
+    install -d -m 755 -o nobody "$tree"
+    runuser -u nobody -- env HOME="$tree" timeout 120 python3 -I -B "$scratch/source/build.py" \
+        "$tree" --package-only --film "$alternate"
+    exercise "$alternate" "$tree/usr/share/plymouth/themes/eyelinux"
+done

@@ -16,7 +16,7 @@ let width = 1920, height = 1080, fps: Int32 = 25
 enum Failure: Error { case input, output, timedOut, decode(Int), mismatch }
 let frames = try FileManager.default.contentsOfDirectory(atPath: input.path)
     .filter { $0.hasPrefix("frame-") && $0.hasSuffix(".png") }.count
-guard frames == 126 || frames == 216 else { throw Failure.input }
+guard frames == 156 || frames == 126 || frames == 216 else { throw Failure.input }
 let count = frames + (frames == 126 ? 20 : 25)
 guard !FileManager.default.fileExists(atPath: output.path) else { throw Failure.output }
 let settings: [String: Any] = [
@@ -118,7 +118,7 @@ func verify() async throws {
               sample.presentationTimeStamp == time, CVPixelBufferGetWidth(frame) == width,
               CVPixelBufferGetHeight(frame) == height else { throw Failure.decode(#line) }
         if i == 0 || i == count-1 {
-            // Sample inside the central optic or on the forehead in the alternate.
+            // Sample inside the central optic or on Seymour’s forehead.
             CVPixelBufferLockBaseAddress(frame,.readOnly)
             defer { CVPixelBufferUnlockBaseAddress(frame,.readOnly) }
             let offset = CVPixelBufferGetBytesPerRow(frame)*(frames == 126 ? 456 : 300) + 4*(width/2)

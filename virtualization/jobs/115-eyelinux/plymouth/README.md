@@ -1,4 +1,4 @@
-# Display-free checks for both boot films
+# Display-free checks for all three boot films
 
 This is a guest-only check for [the Eyelinux Plymouth theme](../../../../tools/eyelinux-visuals/README.md).
 The check runs from the repository root inside the guest after job 115 stages the selected film.
@@ -10,8 +10,8 @@ bash /mnt/job/plymouth/check.sh "$work/theme" "$work"
 The job's two arguments are the freshly staged package tree and the temporary job workspace.
 It checks the descriptor, frame count and the exact contents of the selected hold file.
 It rewrites the paths in a scratch copy of the descriptor, compiles the display harness
-and runs it as an unprivileged user with a 30 s time limit per full playback. A second
-unprivileged build in scratch selects the other film. Only the first theme is packaged.
+and runs it as an unprivileged user with a 30 s time limit per full playback. Two more
+unprivileged builds in scratch cover the remaining films. Only the first theme is packaged.
 There is no Plymouth daemon, display server, package operation, console, bootloader or physical
 display involved.
 
@@ -21,12 +21,13 @@ display involved.
   executes the original theme script in boot-up mode, using Plymouth's event loop, decoder,
   image and sprite functions.
 * A test implementation of the public pixel-display callbacks redirects drawing into a
-  RAM buffer at 1600 × 900 for Parallax and 1536 × 864 for One Small Step. These two sizes
+  RAM buffer at 1920 × 1080 for Stargazer, 1600 × 900 for Parallax and 1536 × 864
+  for One Small Step. These sizes
   exercise different centering offsets at the same scale. The display functions are local
   to this test process.
   There is no live renderer. Pause and resume are no-ops because nothing is scanned out.
 * The first run detaches the display through the plugin interface after at least ten poses
-  of Parallax. The checker observes another 200 ms of callbacks and fails on a new draw.
+  of the selected film. The checker observes another 200 ms of callbacks and fails on a new draw.
   A fresh process then plays the whole film.
 * A 64-bit fingerprint of the central 960 × 540 RGB area is compared with each source PNG in
   order. The initial black canvas counts as black. Consecutive duplicates collapse into a
@@ -37,7 +38,7 @@ display involved.
 
 ## Cadence check
 
-Two additional Parallax runs deliberately stall this process's event loop for 320 ms
+Two more runs of the selected film deliberately stall the process event loop for 320 ms
 twice. Both start from the same staged files. The control plays with refresh alone.
 The second run sends elapsed seconds via the plugin's boot progress interface at a
 requested 40 ms interval. Only that run can skip expired poses. The timer starts just
