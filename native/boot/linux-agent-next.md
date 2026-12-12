@@ -4,7 +4,7 @@
 
 The older Touch ID task is on hold. Leave it, the Secure Enclave, speakers, boot, lid,
 sleep, power controls, device firmware and package configuration untouched. No app or
-model installation, updates, channel changes, external services, game launches or restarts.
+model installation, updates, channel changes, external inference, game launches or restarts.
 
 The owner moves between systems. When asked to check your next task, show and ask before
 each command as in [the agent guide](26b131-linux-agent.md). Start with the existing checkout.
@@ -12,6 +12,26 @@ each command as in [the agent guide](26b131-linux-agent.md). Start with the exis
 ```bash
 git -C ~/ilinux pull --ff-only
 cd ~/ilinux
+test -r /usr/include/vulkan/vulkan.h && echo "SDK present" || echo "Check for headers"
+```
+
+**Only if the headers are missing**, offer the owner the following optional download before
+the idle period. [Khronos Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers/tree/vulkan-sdk-1.4.363.0)
+is a 3,416,321-byte source archive. This is the same tag and SHA-256 as the
+[project VM build](../../virtualization/qemu/build-qemu-virgl.sh). The
+[extractor](../../benchmarks/eyelinux/headers.py) verifies the pin before reading any
+member and writes only C headers under the new results directory. No installation. If the
+archive already exists, leave it in place. If declined, omit this step. The runner can still
+measure power, CPU, memory and OpenGL without Vulkan development files.
+
+```bash
+cd ~/ilinux && mkdir -p build/eyelinux && (
+  set -eC
+  f=build/eyelinux/vulkan-headers.tar.gz
+  curl -q --proto '=https' -fsS --max-filesize 3416321 --max-time 60 \
+    https://codeload.github.com/KhronosGroup/Vulkan-Headers/tar.gz/refs/tags/vulkan-sdk-1.4.363.0 > "$f"
+  echo "4a078be12bef21cfebc09d878b77a63cff9d68f899254a0b00d0e37ef73e7f7e  $f" | sha256sum -c -
+)
 ```
 
 **Prepare.** Use the existing default v10 start. Stay on AC with the battery charged and the
@@ -22,18 +42,20 @@ two minutes, including the first 65 seconds of the run. The machine must stay aw
 
 **Run once, as the regular desktop user.** No sudo. The runner writes only a new subdirectory
 inside build. It reads selected system state and measures power before waking the GPU. It
-then compiles the two Vulkan tests and the GL test with existing tools. It needs about
+then checks the kit's two CPU and RAM binaries by hash, runs short tests and compiles the
+GL test and, when the headers and tools are available, the two Vulkan tests. It needs about
 1 GiB free if llama-bench is present. Leave MLX_PYTHON unset for the first pass.
 
 ```bash
 env -u MLX_PYTHON bash benchmarks/eyelinux/native.sh
 ```
 
-If a check fails, a dependency is missing or there is a GPU reset, display fault or thermal
+If a check fails, a required dependency is missing or there is a GPU reset, display fault or thermal
 warning, stop the tests. Never bypass a check or install a package to continue. Record the
 last passing step, error category and measurements already obtained. A missing command or
 unsupported extension is a finding. The runner checks the thermal service and controls
-between phases. It never requests a frequency change. A screen that sleeps or changes
+between phases. An absent optional CLI is a reported skip. A Vulkan query error or a
+software renderer is a stop. It never requests a frequency change. A screen that sleeps or changes
 brightness invalidates a comparison. Do not run the older automatic CPU ceiling sweep.
 
 **Return compact notes** with the task ID, checkout revision, start and end UTC times, and
@@ -42,6 +64,7 @@ brightness invalidates a comparison. Do not run the older automatic CPU ceiling 
 - PSTR mean, median, low, high and sample count, PDBR, PHPC and largest other rails, idle driver
   and mean cores per idle state. Never add overlapping rail values
 - AVD binding, ALS input, sleep modes, matrix extension and feature, available tools
+- CPU FMA rates at 1, 6, 12 and 18 threads, 18-thread STREAM triad, hotspot and cap range
 - correctness and median times for 4/8 bits at 1/32 lanes, Vulkan FMA and submit time,
   GL renderer, draws, uploads, fill and readback
 - llama.cpp build and backend, prompt 512 and 2048, generation 128 if available. Give a reason for

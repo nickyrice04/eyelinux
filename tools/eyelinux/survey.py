@@ -106,12 +106,12 @@ def inventory(system=Path("/")):
 
 def vulkan():
     if not shutil.which("vulkaninfo"):
-        return {"status": "unavailable"}
+        return {"status": "missing"}
     try:
         result = subprocess.run(["vulkaninfo"], capture_output=True, timeout=25, text=True,
                                 errors="replace")
     except (OSError, subprocess.TimeoutExpired):
-        return {"status": "unavailable"}
+        return {"status": "error"}
     if result.returncode:
         return {"status": "error"}
     return dict(status="listed", cooperative_matrix_extension="VK_KHR_cooperative_matrix " in result.stdout,

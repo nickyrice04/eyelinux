@@ -138,6 +138,17 @@ int main(int argc, char **argv)
     vkEnumerateDeviceExtensionProperties(pd, NULL, &de_n, NULL);
     VkExtensionProperties *de = calloc(de_n ? de_n : 1, sizeof(*de));
     vkEnumerateDeviceExtensionProperties(pd, NULL, &de_n, de);
+#if defined(EYELINUX_APPLE) && defined(VK_KHR_cooperative_matrix)
+    int matrix = has_ext(de, de_n, VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME);
+    VkPhysicalDeviceCooperativeMatrixFeaturesKHR features = {
+        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR };
+    VkPhysicalDeviceFeatures2 query = { .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+                                        .pNext = &features };
+    if (matrix && props.apiVersion >= VK_API_VERSION_1_1)
+        vkGetPhysicalDeviceFeatures2(pd, &query);
+    printf("{\"bench\":\"matrix-info\",\"extension\":%s,\"feature\":%s}\n",
+           matrix ? "true" : "false", features.cooperativeMatrix ? "true" : "false");
+#endif
     const char *dexts[1]; uint32_t dext_n = 0;
     if (has_ext(de, de_n, "VK_KHR_portability_subset")) dexts[dext_n++] = "VK_KHR_portability_subset";
     float prio = 1.0f;

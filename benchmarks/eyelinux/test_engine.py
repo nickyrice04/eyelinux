@@ -55,11 +55,23 @@ class Engine(unittest.TestCase):
                  external=[1], power=["Full"], panel=[300, 600], governors=["schedutil"])
         args = [e, {"changed": []}, dict(status="listed", apple_gpu=True, software_present=True)]
         verify.guard(*args, e)
+        verify.guard(e, args[1], dict(status="missing"), e)
+        for probe in (dict(status="error"), dict(status="listed", apple_gpu=False)):
+            with self.assertRaises(ValueError):
+                verify.guard(e, args[1], probe, e)
         for patch in ({"panel": [250, 600]}, {"governors": []}, {"external": [0]}, {"sleep_off": False}):
             with self.assertRaises(ValueError):
                 verify.guard(*args, {**e, **patch})
         with self.assertRaises(ValueError):
             verify.gl([{"renderer": "llvmpipe"}])
+
+    def test_thermal(self):
+        import verify
+        sample = dict(t=99, die_c=71.5, cap_khz=2000000, requested_khz=2000000)
+        verify.thermal(100, sample)
+        for patch in (dict(t=90), dict(t=120), dict(die_c=106), dict(die_c=float("nan")), dict(cap_khz=0)):
+            with self.assertRaises(ValueError):
+                verify.thermal(100, {**sample, **patch})
 
     def test_reference_controls(self):
         import verify

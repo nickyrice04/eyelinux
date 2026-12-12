@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 
 def require(condition, what):
@@ -15,7 +16,10 @@ def require(condition, what):
 def guard(env, idle, gpu, live):
     require(env["cleanup_mask"] and all(env["modules"]) and env["sleep_off"] and env["lid_off"],
             "check boot fallback and sleep protections")
-    require(gpu.get("status") == "listed" and gpu.get("apple_gpu"), "Apple GPU not listed")
+    # A missing optional CLI is distinct from a failed probe. The compiled tests still
+    # require Apple hardware themselves before allowing any measurement.
+    require(gpu.get("status") == "missing" or (gpu.get("status") == "listed" and gpu.get("apple_gpu")),
+            "Vulkan probe failed or Apple GPU not listed")
     require(not idle["changed"] and any(env["external"]) and "Discharging" not in env["power"],
             "stable external power required")
     level, maximum = env["panel"]
@@ -53,12 +57,22 @@ def read(path):
     return [json.loads(l) for l in path.read_text().splitlines()]
 
 
+def thermal(now, state):
+    require(-1 <= now - state["t"] <= 5, "stale thermal status")
+    require(0 < state["die_c"] < 106, "check CPU hotspot")
+    require(state["cap_khz"] > 0 and state["requested_khz"] > 0, "no CPU cap")
+
+
 def main(kind, out, ref):
     if kind == "survey":
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/eyelinux"))
         from survey import inventory
         guard(*read(out / "survey.jsonl"), inventory())
         subprocess.run(["systemctl", "is-active", "--quiet", "ilinux-thermald.service"], timeout=5, check=True)
+        state = json.loads(Path("/run/ilinux-cpu/thermal.json").read_text())
+        thermal(time.time(), state)
+        with (out / "thermal.jsonl").open("a") as f:
+            print(json.dumps({k: state[k] for k in ("t", "die_c", "cap_khz", "requested_khz")}), file=f)
     elif kind == "gl":
         gl(read(out / "gpu-gl.jsonl"))
     elif kind in ("llama", "energy"):

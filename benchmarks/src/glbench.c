@@ -249,6 +249,12 @@ int main(int argc, char **argv) {
     if (getenv("GLB_W")) W = atoi(getenv("GLB_W"));
     if (getenv("GLB_H")) H = atoi(getenv("GLB_H"));
     ctx_init();
+#ifdef EYELINUX_APPLE
+    const char *renderer = (const char *)glGetString(GL_RENDERER);
+    if (!renderer || !strstr(renderer, "Apple") || strstr(renderer, "llvmpipe") ||
+        strstr(renderer, "softpipe")) die("expected Apple hardware renderer");
+    if (W != 2592 || H != 1458) die("restore comparison dimensions");
+#endif
     printf("{\"bench\":\"glbench-info\",\"renderer\":\"%s\",\"version\":\"%s\"}\n",
            (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION));
     target_init();

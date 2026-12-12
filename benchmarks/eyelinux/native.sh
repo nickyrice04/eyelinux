@@ -18,31 +18,63 @@ verify_run() { python3 -I -B "$b/verify.py" "$1" "$out" "$ref"; }
 verify_run survey
 {
     uname -sr
-    cc --version | head -1
-    glslangValidator --version
+    cc --version | sed -n 1p
+    if command -v glslangValidator >/dev/null; then glslangValidator --version; fi
     pacman -Q mesa-aurora vulkan-aurora || true
 } > "$out/versions.txt"
-for mode in routed vkcompute; do
-    opts=()
-    src=benchmarks/src/vkcompute.comp
-    args=(512 7)
-    if [ "$mode" = routed ]; then
-        opts=(-DEYELINUX_ROUTED)
-        src=$b/routed.comp
-        args=()
-    fi
-    glslangValidator -V "$src" -o "$out/$mode.spv"
-    spirv-val "$out/$mode.spv"
-    cc -O3 -DEYELINUX_APPLE "${opts[@]}" benchmarks/src/vkcompute.c -o "$out/$mode" -lvulkan -lm
-    timeout -k 5 60 "$out/$mode" "$out/$mode.spv" "${args[@]}" | tee "$out/$mode.jsonl"
+# Use the two binaries already built for this SSD image by job 102. Do not invoke
+# ilinux-baseline, which changes the ceiling. Keep the same arguments as macOS.
+kit=/usr/local/lib/ilinux/bench
+if [ -x "$kit/cpubench" ] && [ -x "$kit/membench" ]; then
+    ( cd "$kit"; sha256sum -c - <<'HASHES'
+ced1898b04a936d909db3585f9a165368c0ffcb7b062da29bb03529d0869293e  cpubench
+1dc54d9bda8e32d2d6db661cfece3593bfb9cb013ba2ab86ede8c230daab915e  membench
+HASHES
+    )
+    for n in 1 6 12 18; do
+        timeout -k 5 30 "$kit/cpubench" fma -t "$n" -r 5 | tee -a "$out/cpu.jsonl"
+        sleep 3
+        verify_run survey
+    done
+    timeout -k 5 30 "$kit/membench" stream -t 18 -m 1024 -r 10 | tee "$out/mem.jsonl"
+    sleep 3
     verify_run survey
-    sleep 5
-done
-cc -O2 benchmarks/src/glbench.c -o "$out/glbench" -lEGL -lOpenGL
+else
+    echo 'Skipped CPU and memory, pinned kit programs missing'
+fi
+cc -O2 -DEYELINUX_APPLE benchmarks/src/glbench.c -o "$out/glbench" -lEGL -lOpenGL
 timeout -k 5 60 "$out/glbench" alu fill draws upload readback 2> "$out/gl-errors.txt" | tee "$out/gpu-gl.jsonl"
 [ ! -s "$out/gl-errors.txt" ] || { echo 'STOP: GL diagnostics present'; exit 2; }
 verify_run gl
 verify_run survey
+headers=()
+archive=build/eyelinux/vulkan-headers.tar.gz
+if [ ! -f /usr/include/vulkan/vulkan.h ] && [ -f "$archive" ]; then
+    python3 -I -B "$b/headers.py" "$archive" "$out/include"
+    headers=(-I"$out/include")
+fi
+if [ ! -f /usr/include/vulkan/vulkan.h ] && [ ! -f "$out/include/vulkan/vulkan.h" ]; then
+    echo 'Skipped routed and FMA Vulkan tests, missing headers'
+elif ! command -v glslangValidator >/dev/null || ! command -v spirv-val >/dev/null; then
+    echo 'Skipped routed and FMA Vulkan tests, missing SPIR-V tools'
+else
+    for mode in routed vkcompute; do
+        opts=()
+        src=benchmarks/src/vkcompute.comp
+        args=(512 7)
+        if [ "$mode" = routed ]; then
+            opts=(-DEYELINUX_ROUTED)
+            src=$b/routed.comp
+            args=()
+        fi
+        glslangValidator -V "$src" -o "$out/$mode.spv"
+        spirv-val "$out/$mode.spv"
+        cc -O3 "${headers[@]}" -DEYELINUX_APPLE "${opts[@]}" benchmarks/src/vkcompute.c -o "$out/$mode" -lvulkan -lm
+        timeout -k 5 60 "$out/$mode" "$out/$mode.spv" "${args[@]}" | tee "$out/$mode.jsonl"
+        verify_run survey
+        sleep 5
+    done
+fi
 if command -v llama-bench >/dev/null; then
     device=$(timeout -k 5 30 llama-bench --list-devices 2>&1 |
         sed -nE 's/^[[:space:]]*(Vulkan[0-9]+):.*Apple.*/\1/p')

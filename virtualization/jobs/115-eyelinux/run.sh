@@ -12,6 +12,11 @@ uname -sm
 python3 --version
 python3 -I -B -m unittest discover -s tools/eyelinux
 python3 -I -B -m unittest discover -s benchmarks/eyelinux
+python3 -I -B benchmarks/eyelinux/games/test_games.py
+python3 -I -B -m unittest discover -s benchmarks/eyelinux/quality
+cc -O2 -DEYELINUX_APPLE benchmarks/src/glbench.c -o "$work/glbench" -lEGL -lOpenGL
+clang -O3 -mcpu=apple-m4 -pthread benchmarks/src/cpubench.c -o "$work/cpubench" -lm
+clang -O3 -mcpu=apple-m4 -pthread benchmarks/src/membench.c -o "$work/membench" -lm
 python3 -I -B tools/eyelinux/survey.py --seconds 5
 python3 -I -B benchmarks/eyelinux/fixture.py "$work/moe" --bits 8
 python3 -I -B tools/synth_gguf.py --preset llama3.2-1b --quant q4_0 --out "$work/model.gguf"
@@ -19,6 +24,11 @@ echo "6e1c1553d0709e2c3f06513b3d32e2d18fbba812a0d6f884e03acfabaebb14b6  $work/mo
 if test -f /usr/include/vulkan/vulkan.h; then
     cc -O3 -Wall -Werror -DEYELINUX_ROUTED -DEYELINUX_APPLE -fsyntax-only benchmarks/src/vkcompute.c
     cc -O3 -Wall -Werror -DEYELINUX_APPLE -fsyntax-only benchmarks/src/vkcompute.c
+    if test -f build/eyelinux/vulkan-headers.tar.gz; then
+        python3 -I -B benchmarks/eyelinux/headers.py build/eyelinux/vulkan-headers.tar.gz "$work/include"
+        cc -O3 -Wall -Werror -I"$work/include" -DEYELINUX_ROUTED -DEYELINUX_APPLE benchmarks/src/vkcompute.c -lvulkan -lm -o "$work/apple"
+        echo "Khronos headers from the pinned archive linked"
+    fi
     glslangValidator -V benchmarks/eyelinux/routed.comp -o "$work/routed.spv"
     spirv-val "$work/routed.spv"
     cc -O3 -Wall -Werror -DEYELINUX_ROUTED -DEYELINUX_CHECK_ONLY benchmarks/src/vkcompute.c -o "$work/routed" -lvulkan -lm
@@ -26,6 +36,7 @@ if test -f /usr/include/vulkan/vulkan.h; then
     echo "Vulkan C compile and software correctness check OK"
 fi
 python3 -I -B tools/eyelinux-visuals/build.py "$work/theme" --package-only
+bash /mnt/job/plymouth/check.sh "$work/theme" "$work"
 mkdir -p "$work"/{lab,bench}
 cp tools/eyelinux/{survey.py,peripherals.py,backlight.py,00-eyelinux-guard.hook} "$work/lab/"
 cp benchmarks/eyelinux/{engine.py,fixture.py,energy.py,compare.py,routed.h,routed.comp} benchmarks/src/{vkcompute.c,vkcompute.comp} tools/synth_gguf.py "$work/bench/"
@@ -50,4 +61,8 @@ for project in eyelinux-import eyelinux-visuals; do
       cp ./*.pkg.tar.* "$out/"
     )
 done
+mkdir actor
+bsdtar -xf "$out"/eyelinux-scene-*.pkg.tar.xz -C actor usr/lib/eyelinux-visuals
+runuser -u nobody -- env HOME="$work" timeout 120 python3 -I -B actor/usr/lib/eyelinux-visuals/living.py "$work/moon" observatory
+runuser -u nobody -- env HOME="$work" timeout 120 python3 -I -B actor/usr/lib/eyelinux-visuals/living.py "$work/replay" video "$work/moon/backgrounds/loops/0-eyelinux.mp4"
 echo 'Eyelinux VM checks passed'
