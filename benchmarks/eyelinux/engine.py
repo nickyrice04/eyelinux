@@ -120,10 +120,15 @@ def main():
     parser.add_argument("--length", type=int, default=2048, choices=(128, 512, 2048, 4096, 8192, 16384))
     parser.add_argument("--cpu", action="store_true", help="Explicit control run only")
     parser.add_argument("--energy", type=int, choices=(15, 30, 60), help="sustained seconds per mode")
+    parser.add_argument("--balanced", action="store_true", help="run both energy orders with cooldowns")
     parser.add_argument("--smcread", type=Path)
     args = parser.parse_args()
     if args.energy and args.prompt is not None:
         parser.error("energy mode uses fixed tokens")
+    if args.balanced and not args.energy:
+        parser.error("--balanced requires --energy")
+    if args.chat and args.prompt is None:
+        parser.error("--chat requires --prompt")
     folder = args.folder.resolve(strict=True)
     config = json.loads((folder / "config.json").read_text())
     if config.get("model_file") or config.get("auto_map"):
@@ -192,7 +197,8 @@ def main():
         from energy import sustained
         rows = prompts(128, 1, cfg["vocab_size"])
         reference = None
-        for ahead in (False, True):
+        order = (False, True, True, False) if args.balanced else (False, True)
+        for position, ahead in enumerate(order):
             def step():
                 nonlocal reference
                 row = generate(model, rows, args.tokens, ahead=ahead)
@@ -204,7 +210,7 @@ def main():
             energy = sustained(step, args.energy, args.smcread)
             emit_json(**info, **energy, prompt_tokens=128, tokens_per_lane=args.tokens,
                       pipeline=ahead, output_sha256=reference, input_sha256=digest(rows))
-            if not ahead:
+            if position + 1 < len(order):
                 time.sleep(10)
         return
     reference = {}

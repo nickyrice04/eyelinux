@@ -1,0 +1,6 @@
+{"bench":"cpu","kernel":"fma","threads":1,"qos":"ui","reps":5,"unit":"GFLOP/s","aggregate_median":125.395,"aggregate_min":125.034,"aggregate_max":125.887,"per_thread_median":125.395,"cpus_last_rep":"12>17"}
+{"bench":"cpu","kernel":"fma","threads":1,"qos":"utility","reps":5,"unit":"GFLOP/s","aggregate_median":125.746,"aggregate_min":125.428,"aggregate_max":125.926,"per_thread_median":125.746,"cpus_last_rep":"12>12"}
+{"bench":"cpu","kernel":"fma","threads":1,"qos":"bg","reps":5,"unit":"GFLOP/s","aggregate_median":33.072,"aggregate_min":32.528,"aggregate_max":35.391,"per_thread_median":33.072,"cpus_last_rep":"0>4"}
+{"bench":"cpu","kernel":"fma","threads":1,"qos":"bg","reps":5,"unit":"GFLOP/s","aggregate_median":32.729,"aggregate_min":31.839,"aggregate_max":36.763,"per_thread_median":32.729,"cpus_last_rep":"0>5"}
+{"bench":"cpu","kernel":"fma","threads":1,"qos":"utility","reps":5,"unit":"GFLOP/s","aggregate_median":125.358,"aggregate_min":124.310,"aggregate_max":125.726,"per_thread_median":125.358,"cpus_last_rep":"14>17"}
+{"bench":"cpu","kernel":"fma","threads":1,"qos":"ui","reps":5,"unit":"GFLOP/s","aggregate_median":125.564,"aggregate_min":124.328,"aggregate_max":125.740,"per_thread_median":125.564,"cpus_last_rep":"13>16"}

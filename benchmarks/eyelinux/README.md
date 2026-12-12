@@ -48,7 +48,7 @@ caffeinate -i "$PY" -I -B "$b/engine.py" "$o/moe8" --energy 30 --tokens 256 --sm
 
 To try a real text model supported by the installed mlx-lm, pass a trusted directory with
 its config, tokenizer and safetensors and a **nonprivate** text completion with `--prompt`.
-The prompt is a command line argument. Generated text goes to the terminal on stderr.
+Add `--chat` to apply the tokenizer's chat template. The prompt is a command line argument. Generated text goes to the terminal on stderr.
 Timing to first nonblank text includes token decoding but excludes tokenization and model
 load. Do not use generated text to identify tool calls or authorize actions. The fixed-token
 benchmark reports first token, which can include reasoning. Prefill timing includes one
@@ -56,6 +56,11 @@ greedy selection. Cold means a fresh prompt cache on an already loaded model. Ca
 populate all but the last input token before the timer starts. Prompts up to 16,384 tokens
 are supported subject to model limits. Cache sizes and model memory remain the operator's
 responsibility. The fixture has an 8,192-token context including outputs.
+
+Use `--balanced` with `--energy` to repeat both orders with the same checkpoint. See the
+[real checkpoint results](../results/macos-2026-12-11-eyelinux/README.md) for the 16K,
+cached and energy checks, the [quality suite](quality/README.md) for instruction following
+and the [game comparison](games/README.md) for a second use of the power integrator.
 
 ## Linux and the M5
 

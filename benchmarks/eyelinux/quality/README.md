@@ -16,7 +16,7 @@ It uses the adjacent [engine helpers](../engine.py) for environment and model id
 q=benchmarks/eyelinux/quality
 py=../apple-silicon-linux-research/tools/venv/bin/python
 o=$(mktemp -d build/quality.XXXXXXXX)
-python3 -I -B "$q/test_quality.py"
+TMPDIR="$PWD/$o" python3 -I -B "$q/test_quality.py"
 caffeinate -i "$py" -I -B "$q/quality.py" build/eyelinux/qwen > "$o/stock.jsonl"
 python3 -I -B "$q/quality.py" --compare "$q/qwen2-05b-4bit.jsonl" "$o/stock.jsonl"
 ```

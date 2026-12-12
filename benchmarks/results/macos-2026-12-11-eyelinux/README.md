@@ -12,7 +12,7 @@ Three repetitions per cell on Metal with MLX 0.32.3 and mlx-lm 0.32.0. Medians b
 Greedy, 128 input tokens and 64 output tokens per lane unless indicated. No speculative
 draft. First token is timed separately. Decode counts the remaining 63 tokens per lane.
 The same generated IDs were required across control, candidate, repetitions and cache
-conditions for each specific batch, input and model. All 108 timing rows passed this
+conditions for each specific batch, input and model. All 144 timing rows, including a second real-model run at 16K, passed this
 test. It says nothing about the quality of the answer. Four lanes share a synchronized
 batch. Independent agent submissions still need latency and fairness tests.
 
@@ -46,6 +46,46 @@ to nonblank text, 44 prompt tokens and 11 generated tokens. Correct sum, wrong f
 [8-bit fixture](metal8.json), [power pair](energy8.jsonl). The fixture load_s fields in
 the first two synthetic runs included a pmset probe, so disregard them. The runner now
 stops that timer before collecting the environment.
+
+## Recheck with real weights
+
+With the same real model on AC, the [16K run](qwen16k.json) reached these medians over
+three repetitions. Full-prefix timing includes the first greedy choice. The cached case
+reuses exactly 16,383 tokens. The pipeline starts *after* the first token, so any variation
+in first-token time between the two scheduling modes is noise, not an optimization.
+
+| 16,384-token prompt | Synchronous | One step ahead |
+|---|---:|---:|
+| First token, fresh cache | 948.93 ms | 889.56 ms |
+| First token, prefix already in cache | 4.84 ms | 4.57 ms |
+| Full prompt rate | 17,266 tok/s | 18,418 tok/s |
+| Single-lane decode after fresh prompt | 221.40 tok/s | 249.20 tok/s |
+
+The decode gain shrank to 12.6% with the long prompt. In a separate [energy run](qwen-energy.jsonl)
+the short 128-token prompt and 256 outputs ran in four windows of about 30 seconds in the order
+synchronous, queued, queued, synchronous. Ten seconds of cooldown preceded each change of window.
+All repeated outputs had one hash. Sum joules and divide by total output tokens within each mode.
+
+| Whole system | Synchronous | One step ahead |
+|---|---:|---:|
+| Outputs | 25,856 | 35,840 |
+| Outputs/s including prompts | 424.53 | 594.46 |
+| Mean power | 81.31 W | 96.54 W |
+| Millijoules per output | 191.52 | 162.39 |
+
+The energy cost fell 15.2% per token while power rose 18.7%. Both orders favoured queuing.
+Desktop work continued, including brief separate model checks. Retest with no other apps and
+repeat on battery before making power policy. A separate [instruction test](../../eyelinux/quality/README.md)
+found only two exact passes in 20 on this tiny checkpoint. Require external permission gates.
+
+To reproduce with the same local checkpoint and the variables from the inference lab
+
+```bash
+m=build/eyelinux/qwen
+caffeinate -i "$PY" -I -B "$b/engine.py" "$m" --length 16384 > "$o/qwen16k.jsonl"
+python3 -I -B "$b/compare.py" "$o/qwen16k.jsonl" --reference benchmarks/results/macos-2026-12-11-eyelinux/qwen16k.json
+caffeinate -i "$PY" -I -B "$b/engine.py" "$m" --energy 30 --balanced --tokens 256 --smcread "$o/smcread"
+```
 
 ## Vulkan compiled to Metal
 
@@ -116,4 +156,35 @@ glslangValidator -V benchmarks/eyelinux/routed.comp -o "$o/routed.spv"
 spirv-val "$o/routed.spv"
 clang -O3 -DEYELINUX_ROUTED -I"$RT/include" -L"$RT/lib" -lvulkan -Wl,-rpath,"$RT/lib" benchmarks/src/vkcompute.c -o "$o/routed"
 VK_ICD_FILENAMES="$RT/share/vulkan/icd.d/MoltenVK_icd.json" caffeinate -i "$o/routed" "$o/routed.spv"
+```
+
+## CPU priority
+
+**Measured.** One FMA thread, five repetitions per process. AC, mode 2, same compiler and flags
+as the matched CPU set. [Six runs](qos.jsonl) in forward and reverse order gave these medians.
+
+| Requested QoS | Forward GFLOP/s | Reverse GFLOP/s | CPU indices sampled at the ends of the last repetition |
+|---|---:|---:|---|
+| User interactive | 125.395 | 125.564 | 12→17 and 13→16 |
+| Utility | 125.746 | 125.358 | 12→12 and 14→17 |
+| Background | 33.072 | 32.729 | 0→4 and 0→5 |
+
+**Observed.** The local sysctl reports two CPU performance levels. Super has six logical CPUs
+with 16 MiB L2 per six, Performance has 12 with 8 MiB L2 per six. This provides a reason to
+test separate priorities for interactive and background work on Linux. **Unknown.** The
+benchmark requests QoS without reading the effective value back. Sparse CPU samples do not
+resolve residency, frequency or the mechanism behind the rate difference. The slowest class
+may use more energy per completed task. Time the same amount of work, integrated watts and
+foreground latency under contention before choosing an affinity or priority policy.
+
+```bash
+sysctl hw.nperflevels
+for n in 0 1; do
+  sysctl "hw.perflevel$n.name" "hw.perflevel$n.logicalcpu" "hw.perflevel$n.l2cachesize" "hw.perflevel$n.cpusperl2"
+done
+clang -O3 -mcpu=apple-m4 -pthread benchmarks/src/cpubench.c -o "$o/cpubench"
+for qos in ui utility bg bg utility ui; do
+  caffeinate -i "$o/cpubench" fma -q "$qos" -t 1 -r 5
+  sleep 3
+done
 ```

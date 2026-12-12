@@ -34,7 +34,7 @@ class Quality(unittest.TestCase):
         self.assertFalse(q.score("code/list", "print(9)"))
 
     def test_custom_code(self):
-        with tempfile.TemporaryDirectory(dir=Path(__file__).resolve().parent) as tmp:
+        with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "config.json").write_text("{}")
             (root / "tokenizer_config.json").write_text("{}")
