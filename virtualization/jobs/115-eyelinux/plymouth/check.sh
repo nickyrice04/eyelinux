@@ -67,16 +67,21 @@ PY
             runuser -u nobody -- env HOME="$scratch" timeout 30 ./check \
                 "$descriptor" "$staged" "$film" "$trial" | tee "$scratch/$trial.log"
         done
-        python3 -I -B - "$scratch" <<'PYTHON'
+        python3 -I -B - "$scratch" "$film" <<'PYTHON'
 from pathlib import Path
 import json, sys
 def result(mode):
     lines=(Path(sys.argv[1])/(mode+".log")).read_text().splitlines()
     return next(json.loads(line) for line in lines if line.startswith('{"bench"'))
 refresh, elapsed = result("refresh"), result("elapsed")
-if refresh["skipped"] or elapsed["hold_ms"] < elapsed["target_ms"]-160:
+if sys.argv[2]=="focus":
+    if refresh["skipped"] or elapsed["skipped"]:
+        raise SystemExit("Focus jumped over a pose")
+    if elapsed["hold_ms"] < 1000*195/34-80 or elapsed["hold_ms"] > refresh["hold_ms"]+160:
+        raise SystemExit("Focus playback exceeded its speed bounds")
+elif refresh["skipped"] or elapsed["hold_ms"] < elapsed["target_ms"]-160:
     raise SystemExit("invalid control or premature hold")
-if not elapsed["skipped"] or elapsed["hold_ms"] > refresh["hold_ms"]+160:
+elif not elapsed["skipped"] or elapsed["hold_ms"] > refresh["hold_ms"]+160:
     raise SystemExit("elapsed timing regressed")
 PYTHON
     fi

@@ -49,15 +49,29 @@ timeout -k 5 60 "$out/glbench" alu fill draws upload readback 2> "$out/gl-errors
 verify_run gl
 verify_run survey
 headers=()
+bundle=build/astra-lab
+shader_dir=$out
+if ! command -v glslangValidator >/dev/null || ! command -v spirv-val >/dev/null; then
+    if [[ -e $bundle || -L $bundle ]]; then
+        shader_dir="$out/verified"
+        python3 -I -B "$b/vulkan/shaders.py" --stage "$shader_dir"
+        echo 'Vulkan shaders: verified ARM VM binaries' >> "$out/versions.txt"
+    else
+        shader_dir=
+    fi
+fi
 archive=build/eyelinux/vulkan-headers.tar.gz
+if [[ ! -f $archive || $shader_dir == "$out/verified" ]]; then
+    archive="$bundle/vulkan-headers.tar.gz"
+fi
 if [ ! -f /usr/include/vulkan/vulkan.h ] && [ -f "$archive" ]; then
     python3 -I -B "$b/headers.py" "$archive" "$out/include"
     headers=(-I"$out/include")
 fi
 if [ ! -f /usr/include/vulkan/vulkan.h ] && [ ! -f "$out/include/vulkan/vulkan.h" ]; then
     echo 'Skipped routed and FMA Vulkan tests, missing headers'
-elif ! command -v glslangValidator >/dev/null || ! command -v spirv-val >/dev/null; then
-    echo 'Skipped routed and FMA Vulkan tests, missing SPIR-V tools'
+elif [[ -z $shader_dir ]]; then
+    echo 'Skipped Vulkan tests, missing SPIR-V tools and offline bundle'
 else
     for mode in routed vkcompute; do
         opts=()
@@ -68,10 +82,12 @@ else
             src=$b/routed.comp
             args=()
         fi
-        glslangValidator -V "$src" -o "$out/$mode.spv"
-        spirv-val "$out/$mode.spv"
+        if [[ $shader_dir == "$out" ]]; then
+            glslangValidator -V "$src" -o "$out/$mode.spv"
+            spirv-val "$out/$mode.spv"
+        fi
         cc -O3 "${headers[@]}" -DEYELINUX_APPLE "${opts[@]}" benchmarks/src/vkcompute.c -o "$out/$mode" -lvulkan -lm
-        timeout -k 5 60 "$out/$mode" "$out/$mode.spv" "${args[@]}" | tee "$out/$mode.jsonl"
+        timeout -k 5 60 "$out/$mode" "$shader_dir/$mode.spv" "${args[@]}" | tee "$out/$mode.jsonl"
         verify_run survey
         sleep 5
     done

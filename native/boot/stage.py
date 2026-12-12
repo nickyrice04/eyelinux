@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import focus
@@ -22,6 +23,16 @@ MIN_FREE = 128 << 20
 DISKUTIL = '/usr/sbin/diskutil'
 SUDO = '/usr/bin/sudo'
 require = focus.require
+LAB_STATE = ROOT/'build/astra-transfer/launcher-state'
+
+
+def note(message):
+    # Write only the launcher's fixed status, never terminal contents or credentials.
+    print(message, flush=True)
+    if '--lab' in sys.argv:
+        fd = os.open(LAB_STATE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'w') as out:
+            print(message, file=out)
 
 
 def read(path, limit, optional=False):
@@ -83,6 +94,11 @@ def arm(esp, files, publish):
     require(status(esp) == 'clear','Marker changed during staging')
     publish(esp/MARK,focus.MARKER)
     require(status(esp) == 'armed','Could not verify marker. Check status before startup.')
+
+
+def verified(esp, files):
+    require(status(esp) == 'armed', 'Expected armed marker')
+    require(all(read(esp/n,len(v)) == v for n,v in files.items()), 'Armed files differ')
 
 
 def cancel(esp, remove):
@@ -152,45 +168,67 @@ def publish(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=('check','arm','status','cancel'))
+    parser.add_argument('--lab',action='store_true',help='Include the private research archive with this trial')
     opt = parser.parse_args()
+    require(not opt.lab or opt.action in ('check','arm'), 'Use --lab with check or arm')
     require(sys.platform=='darwin' and os.getuid()!=0,'Run as the regular macOS account')
     require(sys.version_info >= (3,12),'Python 3.12+ required')
     require((ROOT/'build').is_dir() and not (ROOT/'build').is_symlink(),'Check build directory')
     preparing = opt.action in ('arm','check')
+    extra = {}
     if preparing:
-        film = focus.payload(ROOT/'build/eyelinux-visuals/orange-work/theme')
+        film = focus.payload(ROOT/'build/focus-motion/theme')
     device()
+    if opt.lab:
+        import private_lab
+        note('Preparing the private research archive in the Mac workspace.')
+        extra[private_lab.NAME] = private_lab.package()
+    note('Waiting for macOS administrator authentication to check EFI.')
     # Prompt only through Terminal. A password never reaches this program.
     require(subprocess.call([SUDO,'-v'])==0,'Administrator authorization unavailable')
+    note('Checking the installation and trial marker read-only.')
     with mounted(readonly=True) as esp:
         state = status(esp)
         print('Focus trial marker:',state)
         if preparing:
-            files = files_for(esp,film)
+            files = files_for(esp,film) | extra
             if state=='armed':
-                require(all(read(esp/n,len(v))==v for n,v in files.items()),'Armed files differ')
-                print('Identical trial already armed. No changes.')
-                return
-            plan(esp,files)
-            print('Verified v10, quiet start, fallback, orange artwork and space.')
+                verified(esp,files)
+            else:
+                plan(esp,files)
+                print('Verified v10, quiet start, fallback, orange artwork and space.')
         if opt.action=='cancel':
             require(state=='armed','No armed Focus trial. Nothing removed.')
-    if opt.action in ('check','status'):
+    if preparing and state=='armed':
+        note('Identical trial already armed and verified. EFI unmounted.')
         return
+    if opt.action in ('check','status'):
+        note('Read-only check complete. EFI unmounted. Marker: '+state)
+        return
+    note('Rechecking v10 before staging.' if preparing else 'Checking the marker before cancellation.')
     with mounted(readonly=False) as esp:
         if opt.action=='arm':
-            require(files_for(esp,film)==files,'Installed boot files changed. Stop.')
+            require((files_for(esp,film) | extra)==files,'Installed boot files changed. Stop.')
+            note('Staging separate files and verifying before the one-start marker.')
             arm(esp,files,publish)
         else:
             cancel(esp,lambda p:sudo('/bin/rm',str(p)))
             os.sync()
-    print('One Focus start armed.' if opt.action=='arm' else 'Focus marker removed.')
+    if opt.action=='arm':
+        note('Checking the armed trial on a fresh read-only mount.')
+        with mounted(readonly=True) as esp:
+            verified(esp,files)
+        note('One Focus start armed and verified. EFI unmounted.' if not extra else
+             'One Focus start and encrypted lab verified. EFI unmounted.')
+    else:
+        print('Focus marker removed.')
     print('Normal v10 is still the default. No restart requested.')
 
 
 if __name__=='__main__':
     try:
         main()
-    except (ValueError,KeyError,EOFError,RuntimeError,OSError,subprocess.SubprocessError) as exc:
+    except (ValueError,KeyError,EOFError,RuntimeError,OSError,subprocess.SubprocessError,zlib.error) as exc:
         detail = str(exc) if isinstance(exc,ValueError) else type(exc).__name__
-        sys.exit('Stopped. '+detail+' Verify status before using the Linux trial.')
+        note('Stopped. '+detail+' Verify status before using the Linux trial.')
+        sys.exit(1)

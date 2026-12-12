@@ -48,6 +48,11 @@ requires 960 × 540, eight-bit RGBA. Zoom frame 0 must match the RGB fingerprint
 of the last Plymouth pose. The checker verifies that every pixel of all 41
 Focus frames is opaque and that every pixel of frame 40 is black.
 
+The Focus trial also sends repeated 98% estimates at the title. The checker
+examines the whole artwork through two successive intervals. Each of the three
+glints has to brighten and dim during both. Pixels outside these regions must
+stay identical to the approved hold. Synthetic prompts hide all glints.
+
 ## Iris session frames
 
 Iris holds at pose 175. Its zoom starts with the same opaque image as the hold
@@ -56,8 +61,15 @@ probes a desktop or times the zoom.
 
 ## Outline progress
 
-For Focus, Iris and First Light a trace trial feeds estimates and boot age to Plymouth and compares the
-visible frame with the numbered PNGs. At 8.1% the outline must reach pose 13. A retreat
+For Focus the trace first reports 8.1%. It retreats to 1% near pose 13 and
+then jumps to 98%. The eye has to keep moving during the low estimate and
+show every pose in order through the complete outline and first violet fill.
+
+For Iris and First Light the trace varies only the estimate, keeping the reported
+boot age constant. A previous combined run could skip the first fill pose in Iris
+when a late callback triggered elapsed-time recovery. The trace now isolates
+progress handling. The cadence test below exercises recovery for the selected
+film. The trace compares the visible frame with the numbered PNGs. At 8.1% the outline must reach pose 13. A retreat
 to 1% must leave it there for 320 ms. At 20.1% the trace must advance to pose 32,
 then resume on its own after about one second of repeated estimates. A sudden rise to
 95% followed by a drop to 1% must still pass through pose 65, the complete outline,
@@ -70,11 +82,13 @@ All three films have six identical frames at the end.
 Two more runs of the selected film deliberately stall the process event loop for 320 ms
 twice. Both start from the same staged files. The control plays with refresh alone.
 The second run sends elapsed seconds via the plugin's boot progress interface at a
-requested 40 ms interval. Focus, Iris and First Light use a linear estimate reaching
+requested 40 ms interval. Focus jumps to 98% at 1.5 s and stays there. The
+speed may adjust but both trials have to paint every pose in order.
+Iris and First Light use a linear estimate reaching
 40% at 2.60 s and 100% at 6.50 s. The first hold is due at 7.80 s for Focus and
 First Light and 7.00 s for Iris. Stalls start at 1.20 s during tracing and 4.00 s during the finale.
 The other films receive a constant 51% estimate, with stalls at 1.20 s
-and 2.80 s. Only the second run can skip expired poses and the outline always has to
+and 2.80 s. Only the second run of earlier films can skip expired poses and the outline always has to
 play in order. The timer starts just before showing the splash and stops on
 the first matching draw of the final image.
 The [timing note](../../../../tools/eyelinux-visuals/CADENCE.md) covers the measurements,

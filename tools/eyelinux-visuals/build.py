@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import shlex
@@ -48,6 +49,24 @@ def chunk(kind, data=b""):
 
 def header(w, h, mode=2):
     return PNG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, mode, 0, 0, 0))
+
+
+def glint(scale):
+    """One translucent diffraction spike. The three stars reuse this tiny sprite."""
+    side = 16 * scale
+    rows = bytearray()
+    for j in range(side):
+        rows.append(0)
+        for i in range(side):
+            x = ((i + .5) / scale - 8)**2
+            y = ((j + .5) / scale - 8)**2
+            rays = math.exp(-4*x - y/12) + math.exp(-4*y - x/12)
+            core = math.exp(-.8*(x+y))
+            light = min(1, core + .85*rays + .36*math.exp(-(x+y)/10))
+            if min(i, j, side-1-i, side-1-j) == 0:
+                light = 0
+            rows.extend((round(213+42*light), round(204+51*light), 255, round(255*light)))
+    return header(side, side, 6) + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND")
 
 
 def pixels(w, h, rgb):
@@ -146,6 +165,7 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM, desktop=None):
             .replace("@BOOT_LAST@", str(count-1))
             .replace("@LAST_DIR@", "session" if zoom else THEME.as_posix())
             .replace("@HOLD@", str(hold))
+            .replace("@FOCUS@", str(int(film == "focus")))
             .replace("@LAP@", str(lap)).replace("@PERCENT@", str(LAP_PERCENT))
             .replace("@FRACTION@", f"{LAP_PERCENT / 100:.2f}")
             .replace("@WIDTH@", str(w)).replace("@HEIGHT@", str(h)))
@@ -189,6 +209,8 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM, desktop=None):
     while hold and digests[hold-1][:64] == digests[count-1][:64]:
         hold -= 1
     stage("eyelinux.script", hold)
+    if film == "focus":
+        (theme / "glint.png").write_bytes(glint(scale))
     shutil.copyfile(theme / f"frame-{count-1}.png", theme / "hold.png")
     if preview:
         movie_name = title.lower().replace(" ", "-") + ".png"

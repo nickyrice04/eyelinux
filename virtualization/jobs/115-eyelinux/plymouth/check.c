@@ -13,7 +13,7 @@
 
 enum { FW=960, FH=540, MAX_FRAMES=216, LAP=65 };
 static int W=1600, H=900, frames=126;
-static bool interrupt, delayed, paced, outlined;
+static bool interrupt, delayed, paced, outlined, focus;
 static double started, arrived;
 static unsigned skipped, pauses;
 
@@ -31,6 +31,7 @@ static ply_pixel_display_draw_handler_t paint;
 static void *paint_data;
 static uint64_t expected[MAX_FRAMES];
 static unsigned matched, count, draws, phase, polls;
+static uint32_t title[FW*FH];
 
 /* This opaque handle is only passed back to our display functions. */
 static struct _ply_pixel_display { int unused; } display;
@@ -71,7 +72,7 @@ void ply_pixel_display_draw_area(ply_pixel_display_t *d, int x, int y, int w, in
     unsigned next=matched;
     /* The timed trial can skip late poses. The full checks require every
      * reference pose in order and are deliberately independent of this. */
-    if (paced && (!outlined || matched>LAP))
+    if (paced && !focus && (!outlined || matched>LAP))
         while (next<count && expected[next]!=frame) next++;
     if (next<count && expected[next]==frame) {
         skipped+=next-matched;
@@ -97,6 +98,7 @@ static void reference(const char *theme) {
     for (int i=0;i<frames;i++) {
         ply_image_t *image=load_frame(theme,"frame",i);
         uint64_t value = fingerprint(ply_image_get_data(image),FW);
+        if (focus && i==frames-1) memcpy(title,ply_image_get_data(image),sizeof title);
         if (!count || value!=expected[count-1]) expected[count++] = value;
         ply_image_free(image);
         /* All outline films end in six identical frames. Every earlier
@@ -149,6 +151,32 @@ static bool has_prompt(void) {
     return false;
 }
 
+/* A late boot must leave all pixels outside the three glints untouched.
+ * Check two consecutive turns to catch a one-shot or sticky animation. */
+static bool constellation(double elapsed, bool prompt, bool *complete) {
+    static const int positions[3][2]={{544,106},{476,222},{416,158}};
+    static unsigned bright[2], dim[2];
+    unsigned lit=0;
+    const uint32_t *data = ply_pixel_buffer_get_argb32_data(canvas) + W*((H-FH)/2)+(W-FW)/2;
+    for (int y=0; y<FH; y++) {
+        for (int x=0; x<FW; x++) {
+            if (((data[y*W+x]^title[y*FW+x]) & 0xffffff)==0) continue;
+            int k=0;
+            for (;k<3;k++)
+                if (abs(x-positions[k][0])<=16 && abs(y-positions[k][1])<=16) break;
+            if (k==3 || prompt) return false;
+            lit |= 1u<<k;
+        }
+    }
+    if (phase==0) {
+        int cycle=elapsed<3.2?0:1;
+        bright[cycle]|=lit;
+        dim[cycle]|=(~lit)&7u;
+        *complete = bright[0]==7 && bright[1]==7 && dim[0]==7 && dim[1]==7;
+    }
+    return true;
+}
+
 /* Synthetic progress notifications to this process only. Stall the event
  * loop for the same two 320 ms intervals in both arms of the comparison. */
 static void sample_clock(void *unused, ply_event_loop_t *loop) {
@@ -161,9 +189,10 @@ static void sample_clock(void *unused, ply_event_loop_t *loop) {
         pauses++;
         elapsed=now()-started;
     }
-    /* Each outline reaches 40% at 2.60 s. The other films are time-only. */
+    /* Jump to 98% mid-film and stall. Focus must still show every pose. */
     if (paced) {
         double fraction=outlined ? (elapsed<6.5 ? elapsed/6.5 : 1.0) : 0.51;
+        if (focus) fraction=elapsed<1.5 ? elapsed/6.5 : 0.98;
         api->on_boot_progress(splash,71.0+elapsed,fraction);
     }
     ply_event_loop_watch_for_timeout(loop,0.04,sample_clock,NULL);
@@ -177,6 +206,30 @@ static void sample_fraction(void *unused, ply_event_loop_t *loop) {
     unsigned pose=matched-1;
     double fraction=0.081;
     if (current()!=expected[pose]) goto fail;
+    if (focus) {
+        if (phase==0 && pose>=13) {
+            phase=1;
+            changed=elapsed;
+        }
+        if (phase==1) {
+            fraction=0.01;
+            if (elapsed-changed>=0.72) {
+                if (pose<=18 || pose>=53) goto fail;
+                phase=2;
+            }
+        }
+        if (phase==2) {
+            fraction=0.98;
+            if (pose>LAP) {
+                puts("Focus trace passed: retreat and 98% jump, all poses in order through outline closure");
+                ply_event_loop_exit(loop,0);
+                return;
+            }
+        }
+        api->on_boot_progress(splash,71.0+elapsed,fraction);
+        ply_event_loop_watch_for_timeout(loop,0.04,sample_fraction,NULL);
+        return;
+    }
     switch (phase) {
         case 0:
             if (pose>13) goto fail;
@@ -220,7 +273,10 @@ static void sample_fraction(void *unused, ply_event_loop_t *loop) {
             }
             break;
     }
-    api->on_boot_progress(splash,71.0+elapsed,fraction);
+    /* Isolate the older films' fraction controller here. Injecting wall
+     * time as well lets the elapsed-time recovery skip the first fill
+     * pose after a late guest callback. sample_clock tests that path. */
+    api->on_boot_progress(splash,71.0,fraction);
     ply_event_loop_watch_for_timeout(loop,0.04,sample_fraction,NULL);
     return;
 fail:
@@ -233,6 +289,19 @@ static void inspect_canvas(void *unused, ply_event_loop_t *loop) {
     bool final = current()==expected[count-1];
     bool prompt = has_prompt();
     if (++polls > 120) goto fail;
+    if (focus && arrived) {
+        bool complete=false;
+        if (!constellation(now()-arrived,prompt,&complete)) goto fail;
+        final=true;
+        if (!delayed && phase==0) {
+            api->on_boot_progress(splash,71.0+now()-started,0.98);
+            if (!complete) {
+                ply_event_loop_watch_for_timeout(loop,0.2,inspect_canvas,NULL);
+                return;
+            }
+            puts("Focus 98% hold passed: three stars lit and dimmed twice, all other pixels unchanged");
+        }
+    }
     if (delayed && arrived) {
         if (pauses!=2 || !final || prompt || skipped>=count/2) goto fail;
         printf("{\"bench\":\"plymouth-cadence\",\"scope\":\"arm-vm\","
@@ -298,7 +367,7 @@ fail:
 
 int main(int argc, char **argv) {
     if (argc!=5 && argc!=6) return 2;
-    bool focus=!strcmp(argv[3],"focus");
+    focus=!strcmp(argv[3],"focus");
     bool iris=!strcmp(argv[3],"iris");
     bool full=!strcmp(argv[4],"full");
     if (argc!=((focus || iris) && full ? 6 : 5)) return 2;
@@ -346,7 +415,7 @@ int main(int argc, char **argv) {
         fprintf(stderr,"Plymouth declined to show the script theme\n");
         return 1;
     }
-    if ((paced || trace) && !api->on_boot_progress) return 2;
+    if ((paced || trace || focus) && !api->on_boot_progress) return 2;
     if (delayed) sample_clock(NULL,loop);
     if (trace) sample_fraction(NULL,loop);
     else ply_event_loop_watch_for_timeout(loop,0.2,inspect_canvas,NULL);

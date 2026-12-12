@@ -75,7 +75,9 @@ The [Seymour worker](seymour/docs/qwen4-desk.md) reduced the longest event-loop 
 during a long lookup from 1,918 to 11 ms. Its first text arrived 142 ms later.
 Instruction reuse is opt-in. The Linux batch now produces a
 [same-machine comparison](benchmarks/eyelinux/README.md#same-machine-report)
-without transferring macOS binaries.
+using the checked-in numbers. For local investigation, the owner can also
+transfer selected Mac inputs and tools in a [private encrypted archive](native/boot/research-lab.md).
+See [the Linux session brief](native/boot/session-brief.md) for the order of work.
 
 The ARM guest exercised all seven Plymouth films, package builds, mapped model reads,
 software Vulkan and a Wayland window with Chromium and two test clients. Real

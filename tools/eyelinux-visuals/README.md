@@ -44,7 +44,7 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 
 | Selection | Theme | Plymouth at 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
-| `--film focus` | Focus | 201 frames · 8.04 s | 196 | 8,314,945 bytes |
+| `--film focus` | Focus | 201 frames · 8.04 s | 196 | 8,318,322 bytes |
 | `--film iris` | Iris | 181 frames · 7.24 s | 176 | 13,634,205 bytes |
 | `--film firstlight` | First Light | 201 frames · 8.04 s | 196 | 14,256,116 bytes |
 | `--film nocturne` | Nocturne | 126 frames · 5.04 s | 121 | 11,745,156 bytes |
@@ -99,7 +99,10 @@ his three eyes, pause on the l at frame 156 (6.24 seconds).
 The preview uses the 201 boot frames and 40 further zoom frames. The first
 session sprite matches the boot hold exactly and appears only once at the
 join. The silent MP4 runs 10.04 s. Frame 240 is opaque black and matches
-the opening pixel for pixel. See the [guest trial](CADENCE.md#focus--december-12).
+the opening pixel for pixel. The live [progress controller](CADENCE.md#focus--waiting-for-the-desktop)
+varies the pace and keeps three iris stars moving while it waits at 98%.
+In the ARM guest they lit and dimmed twice while every other pixel stayed
+unchanged. The fixed-duration video remains the original orange cut.
 
 ## Iris · timing and frame review
 
@@ -272,20 +275,26 @@ above still require every pose in order. Native boot time remains unmeasured.
 
 Plymouth has to release the display before Hyprland can draw. Waiting in Plymouth for a running
 desktop could deadlock boot. [Handoff.qml](Handoff.qml) is an opt-in Quickshell continuation
-for the **user session**. It paints the same hold behind application windows, without taking
-focus, pointer events or screen space. The read-only
+for the **user session**. In the Focus trial it waits behind the bar, then
+covers the bar while leaving the overlay plane available. The layer takes
+no keyboard focus, pointer events or exclusive area. An application,
+unrecognized prompt layer or output change interrupts it. The read-only
 [probe](ready.py) requires two consecutive samples of both
 [the Omarchy bar](https://github.com/omacom/omarchy/blob/quattro/shell/plugins/bar/Bar.qml)
 and [its wallpaper layer](https://github.com/omacom/omarchy/blob/quattro/shell/plugins/background/Background.qml)
-with positive geometry on that output. It discards the JSON.
+with stable positive geometry on that output. The Omarchy startup cover
+uses the wallpaper namespace too. Only the background level counts and an
+extra intro cover delays readiness. The probe discards the JSON.
 
-On success, Focus and Iris follow a 1.60 s clock with three asynchronous image
-slots. Frame 0 matches the boot hold. The image grows to cover the output before
+When the first three textures are ready, the camera uses a 200 ms
+lead-in and a 1.60 s render clock with three asynchronous image slots. Frame 0 matches the boot hold. The image grows to cover the output before
 the black matte disappears at frame 26. In Focus all 41 images are opaque.
-The last one fills the display with black before the panel fades away.
+The last one fills the display with black for at least two render callbacks
+and 40 ms before the 260 ms reveal. The native checklist collects fixed
+timing markers for readiness, zoom, black and release.
 In Iris the pupil becomes transparent, showing the real wallpaper.
 Missing sprites, an older film or a probe failure trigger a 260 ms fade.
-An independent six-second timer starts that fade even if the probe hangs.
+An independent 7.5-second timer starts that fade even if the probe hangs.
 
 With the two packages staged and reviewed on Linux, try a single preview from Hyprland
 with `quickshell --path /usr/lib/eyelinux-visuals/Handoff.qml`. The intended integration

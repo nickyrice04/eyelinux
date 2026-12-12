@@ -67,6 +67,26 @@ directory. The same optional third argument selects verified local weights.
 Native measurements require an ordinary user on J716c, kernel `7.3.0-1-58-ARCH`
 and one matching Apple integrated GPU. The software check emits no timings.
 
+### Offline shader fallback
+
+When both SPIR-V tools are present, the runners build and validate locally.
+A failure stops the run. If either tool is missing, a staged `build/astra-lab/`
+can supply `routed.spv`, `vkcompute.spv`, `basic.spv`, `subgroup.spv` and the
+[pinned SDK archive](../headers.py) `vulkan-headers.tar.gz`. The ARM VM compiled
+the modules with glslang 16.6.0 and validated all four with `spirv-val`.
+Check the set from the checkout root without opening a GPU device.
+
+```bash
+python3 -I -B benchmarks/eyelinux/vulkan/shaders.py --check
+```
+
+[The verifier](shaders.py) pins SHA-256 for the four modules, three GLSL
+sources and shared layout header. It reruns `spirv-val` when available.
+Missing or altered inputs stop staging. The benchmark loads only verified
+copies in its new results directory. The C programs still compile locally
+and all device, timing and numerical checks apply. Without either a staged
+bundle or a full toolchain, the native batch reports the Vulkan tests skipped.
+
 ## Reading the comparison
 
 The native batch saves `experts.jsonl` and [checks](../verify.py) the schedule

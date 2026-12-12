@@ -89,6 +89,20 @@ class Boot(unittest.TestCase):
     def test_focus(self):
         self.check_film("focus","Focus",201,(0,26,65,95,115,129,141,156,165,171,176,200))
 
+    def test_glint(self):
+        for scale in (1, 2, 3, 4):
+            size = 16 * scale
+            image = dict(chunks(build.glint(scale)))
+            self.assertEqual(struct.unpack(">IIBB",image[b"IHDR"][:10]),(size,size,8,6))
+            data = zlib.decompress(image[b"IDAT"])
+            stride = size*4+1
+            self.assertEqual(len(data),size*stride)
+            rows = [data[i+4:i+stride:4] for i in range(0,len(data),stride)]
+            self.assertTrue(all(a==a[::-1] and a[0]==0 for a in rows))
+            self.assertFalse(any(rows[0]))
+            self.assertEqual(rows,rows[::-1])
+            self.assertEqual(rows[size//2][size//2],255)
+
     def test_iris(self):
         self.check_film("iris","Iris",181,(0,26,65,95,132,139,148,157,165,180))
 
@@ -134,6 +148,10 @@ class Boot(unittest.TestCase):
             self.assertEqual((stage/build.THEME/"hold.png").read_bytes(),
                              (stage/build.THEME/f"frame-{count-1}.png").read_bytes())
             screenplay = (stage / build.THEME / "eyelinux.script").read_text()
+            self.assertIn(f"focus = {int(focus)};", screenplay.splitlines())
+            self.assertEqual((stage/build.THEME/"glint.png").is_file(),focus)
+            if focus:
+                self.assertEqual((stage/build.THEME/"glint.png").read_bytes(),build.glint(1))
             self.assertIn(f"last = {len(frames)-1};", screenplay)
             self.assertIn(f"lap = {65 if traced else 0};", screenplay.splitlines())
             self.assertIn("fraction / 0.40", screenplay)

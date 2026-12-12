@@ -8,6 +8,10 @@ test "$(findmnt -no FSTYPE /run)" = tmpfs
 systemctl show -p DropInPaths --value plymouth-start.service |grep -F /run/systemd/system/plymouth-start.service.d/eyelinux.conf
 test -r /run/systemd/user/graphical-session.target.d/eyelinux.conf
 grep -q '^ConditionUser=omarchy$' /run/systemd/user/eyelinux-focus.service
+grep -q '^Environment=EYELINUX_FOCUS=1$' /run/systemd/user/eyelinux-focus.service
+test -s "$a/theme/glint.png"
+/usr/lib/qt6/bin/qmlformat "$a/Handoff.qml" >/dev/null
+python3 -I -B "$a/ready.py" "" && exit 1
 test "$(find "$a/theme" -name 'frame-*.png'|wc -l)" = 201
 test "$(find "$a/iris" -name 'zoom-*.png'|wc -l)" = 41
 cmp "$a/theme/hold.png" "$a/theme/frame-200.png"

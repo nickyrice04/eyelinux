@@ -1,5 +1,5 @@
-# Play once. The display manager owns handoff. A slow start holds the final
-# frame indefinitely, with no image loading or sprite updates on the hold.
+# Play once. Only the display manager owns handoff. While waiting on the
+# dotted title Focus pulses three small sprites over the existing stars.
 Window.SetBackgroundTopColor (0, 0, 0);
 Window.SetBackgroundBottomColor (0, 0, 0);
 logo = Sprite ();
@@ -7,6 +7,11 @@ prompt = Sprite ();
 last = @LAST@;
 hold = @HOLD@;
 lap = @LAP@;
+focus = @FOCUS@;
+cursor = 0;
+speed = 0.5;
+age = 0;
+asking = 0;
 target = -1;
 target_tick = 0;
 lap_tick = -1;
@@ -17,15 +22,49 @@ shown = -1;
 wide = 0;
 tall = 0;
 if (Plymouth.GetMode () != "boot") {
+    focus = 0;
     lap = 0;
     tick = 2 * last;
 }
+if (focus) {
+    flare = Image ("glint.png");
+    north = Sprite ();
+    south = Sprite ();
+    west = Sprite ();
+}
 
-# Duration is in seconds since boot. Anchor at the first sample, then use
-# elapsed time as a lower bound after a delayed callback. Repeated or stale
-# samples cannot rewind the film. Refresh alone still plays all the poses.
+fun place (star, light, x, y) {
+    star.SetOpacity (0);
+    star.SetImage (light);
+    star.SetPosition (Math.Int (x), Math.Int (y), 1);
+}
+fun pulse (star, offset) {
+    phase = age - offset;
+    if (phase < 0) return;
+    phase = phase - 120 * Math.Int (phase / 120);
+    if (phase > 80) return;
+    p = phase / 80;
+    bell = 4 * p * (1 - p);
+    star.SetOpacity (0.88 * bell * bell);
+}
+
 fun progress (seconds, fraction) {
     if (shown >= hold) return;
+    # Focus uses a position target, never a seek. Reserve the last two
+    # percent for the desktop, even if this estimate already says 100%.
+    if (focus) {
+        if (fraction >= 0 && fraction <= 1) {
+            next_pose = lap * Math.Min (1, fraction / @FRACTION@);
+            tail = Math.Max (0, Math.Min (1, (fraction - @FRACTION@) / (0.98 - @FRACTION@)));
+            next_pose = next_pose + tail * (hold - lap);
+            if (next_pose > target) {
+                target = next_pose;
+                target_tick = tick;
+            }
+        }
+        return;
+    }
+    # Earlier films use the duration as a lower bound after a delay.
     if (first_time < 0) {
         first_time = seconds;
         first_tick = tick;
@@ -45,7 +84,29 @@ fun progress (seconds, fraction) {
 }
 fun refresh () {
     index = Math.Min (hold, Math.Int (tick / 2));
-    if (lap > 0) {
+    if (focus) {
+        if (Window.GetWidth () <= 0 || Window.GetHeight () <= 0) return;
+        index = Math.Min (hold, Math.Int (cursor));
+        if (shown < hold) {
+            # Approach the requested speed gradually. At 50 Hz this is
+            # 20 to 34 poses/s. No jump can skip a frame. If the estimate
+            # stalls behind us, coast back to 25 poses/s after half a second.
+            rate = 0.5;
+            if (target >= 0 && (target > cursor || tick - target_tick < 25))
+                rate = Math.Max (0.40, Math.Min (0.68, 0.5 + 0.012 * (target - cursor)));
+            speed = speed + (rate - speed) / 8;
+            cursor = cursor + speed;
+        } else if (asking == 0) {
+            # At most 25 updates/s, with no image decoding or large redraws.
+            age++;
+            if (age == 240) age = 120;
+            if (age == 2 * Math.Int (age / 2)) {
+                pulse (north, 0);
+                pulse (south, 40);
+                pulse (west, 80);
+            }
+        }
+    } else if (lap > 0) {
         if (lap_tick < 0) {
             # With no reports the normal 25 fps clock draws the whole lap.
             # After one second at the same target, continue from there.
@@ -70,14 +131,32 @@ fun refresh () {
     if (factor < 1)
         pic = pic.Scale (Math.Int (pic.GetWidth () * factor), Math.Int (pic.GetHeight () * factor));
     logo.SetImage (pic);
-    logo.SetPosition (Math.Int ((wide - pic.GetWidth ()) / 2),
-                      Math.Int ((tall - pic.GetHeight ()) / 2), 0);
+    left = Math.Int ((wide - pic.GetWidth ()) / 2);
+    top = Math.Int ((tall - pic.GetHeight ()) / 2);
+    logo.SetPosition (left, top, 0);
+    if (focus && index == hold) {
+        light = flare;
+        if (factor < 1)
+            light = flare.Scale (Math.Max (1, Math.Int (flare.GetWidth () * factor)),
+                                 Math.Max (1, Math.Int (flare.GetHeight () * factor)));
+        unit_x = pic.GetWidth () / 480;
+        unit_y = pic.GetHeight () / 270;
+        place (north, light, left + (272 - 8) * unit_x, top + (53 - 8) * unit_y);
+        place (south, light, left + (238 - 8) * unit_x, top + (111 - 8) * unit_y);
+        place (west, light, left + (208 - 8) * unit_x, top + (79 - 8) * unit_y);
+    }
     shown = index;
     if (lap > 0 && lap_tick < 0 && shown == lap) lap_tick = tick - 1;
 }
 
 # Let exceptional boots ask a real question instead of hiding a prompt.
 fun ask (message, answer) {
+    asking = 1;
+    if (focus) {
+        north.SetOpacity (0);
+        south.SetOpacity (0);
+        west.SetOpacity (0);
+    }
     label = Image.Text (message + " " + answer, 1, 1, 1);
     if (label.GetWidth () > 0.94 * Window.GetWidth ())
         label = label.Scale (0.94 * Window.GetWidth (),
@@ -91,7 +170,11 @@ fun password (message, count) {
     for (j = 0; j < count; j++) dots += "*";
     ask (message, dots);
 }
-fun normal () { prompt.SetOpacity (0); }
+fun normal () {
+    prompt.SetOpacity (0);
+    asking = 0;
+    age = 0;
+}
 Plymouth.SetDisplayPasswordFunction (password);
 Plymouth.SetDisplayQuestionFunction (ask);
 Plymouth.SetDisplayNormalFunction (normal);

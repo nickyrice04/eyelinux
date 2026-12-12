@@ -33,8 +33,13 @@ layer-zero weights. Native speed and energy remain unknown.
 
 **Ready for the same sitting.** The [comparison report](../benchmarks/eyelinux/README.md#same-machine-report)
 pairs up to 20 controls, and the [idle experiment](../tools/eyelinux-hardware/README.md#how-much-does-polling-disturb-idle)
-tests how much the measurement itself disturbs the machine. Keep the input
-model, Apple software and private analysis on their original system.
+tests how much the measurement itself disturbs the machine. A separate
+[encrypted handoff](../native/boot/research-lab.md) lets the owner investigate
+selected Mac performance inputs on this same laptop while Linux is running.
+The offline ARM guest recovered all 20 inputs and verified the shader set.
+Four representative three-function queries resolved in the isolated tool.
+The guest also verified movement through a 98% stall, all 196 ordered poses
+and the matching black exit. Native login timing remains open.
 
 ## December 12 · Iris
 

@@ -3,6 +3,31 @@
 **Goal.** Keep the film on its timeline after a long callback. When an image is already
 onscreen, avoid asking the splash plugin to decode identical copies of it.
 
+## Focus · waiting for the desktop
+
+**Current trial.** The [theme](eyelinux.script) maps a rising estimate onto
+the outline from 0 to 40%, then the galaxy, title and jump from 40 to 98%.
+An estimate selects a target, never a frame to jump to. The 201 original
+boot frames and 41 zoom images are unchanged. At the nominal 50 Hz refresh
+each update takes one eighth of the remaining difference to the requested
+rate, bounded between 20 and 34 poses per second. Only one new pose can
+appear per refresh. If the estimate stops advancing behind the artwork for
+half a second, playback returns toward 25 poses per second. Late starts and
+backward estimates do not rewind or skip Seymour's jump.
+
+At pose 195 the title stays put. Three stars in the iris take turns brightening
+and fading over a 2.4 s cycle. They share one small translucent sprite. At
+960 × 540 the sprite is 32 × 32. A prompt hides all glints. Neither a long wait
+at 98% nor a reported 100% starts the zoom. Only the graphical session can
+decide when the desktop is ready. See the [one-start trial](../../native/boot/README.md).
+The desktop can still take over before the entire film has played. A blocked
+renderer cannot paint, so absolute timing depends on the actual refresh rate.
+
+Use **Pause before zoom** in the Focus browser rehearsal to simulate a long
+98% wait. **Zoom in** simulates the desktop signal. The final 100% reading
+lands on the black frame. The rehearsal does not query the running system.
+The earlier measurements below describe the previous scheduling policy.
+
 ## The Mac observation
 
 **Confirmed in the local image.** The existing REA installation identified QuartzCore
@@ -38,7 +63,7 @@ This is a timing observation on the Mac. No wattage or visual smoothness was mea
 ## First Light · progress and time
 
 The [Plymouth callback](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
-provides both boot age in seconds and a fraction between zero and one. For Focus, Iris
+provides both boot age in seconds and a fraction between zero and one. For Iris
 and First Light, the [theme](eyelinux.script) maps the first **40%** to the 65 steps of the
 outline. It uses the integer part of `65 × min(1, fraction / 0.40)`. Each refresh
 advances by at most one step toward the latest target. Startup estimates can

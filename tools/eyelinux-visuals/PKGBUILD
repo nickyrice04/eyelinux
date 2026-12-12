@@ -1,7 +1,7 @@
 # Source-only build. Copy this folder and repository LICENSE into a fresh VM workdir.
 pkgname=eyelinux-scene
 pkgver=0.1.0
-pkgrel=9
+pkgrel=10
 pkgdesc='Offline living wallpaper and Omarchy theme generator'
 arch=('any')
 license=('MIT')
@@ -9,7 +9,7 @@ depends=('python')
 checkdepends=('gcc')
 optdepends=('ffmpeg: export or import motion clips using libx264')
 source=(build.py focus.c runner.h starlight.h counter.h iris.c outline.h firstlight.c nocturne.c stargazer.c parallax.c eyes.c studio.h letters.h raster.h eyelinux.plymouth eyelinux.script preview.html rehearse.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
-sha256sums=(24b0d7267551fe6704e410ae400e1745f068ee4c79a348663fdb1e6dffbe9438
+sha256sums=(931df26ae3f1ac9f43aa4fd8beb7c3ea8a12415ea8623202986b069e870cf72e
             698906d993e4bb031d1ed415dc5f48447366151a2f74c4bdc70392a5e9611986
             985b6267efa9cbea05f785359610a21bf969daa84040f0edca572306cff598c8
             1bf36f99167021ae599874a964b268b6e86dcd33f607083e0d31407d7954f103
@@ -25,14 +25,14 @@ sha256sums=(24b0d7267551fe6704e410ae400e1745f068ee4c79a348663fdb1e6dffbe9438
             f025ab11bf0885dcd853a363aecbbf5a03445d6098b264d293870dbee187fff4
             6fe4d6c2fda0aed78eebbe56737326167acecdf89240ea7890eac181821a88ad
             cb5557c36313b5a1b7437eb301b32cc1e0de1f4de7956f83fcdf262b1be55ec7
-            c37c62716426503cf141e07afa9933af53def0f8bc09959180aac6d130243f6e
+            758a1998e3ec3650661d544dd4be83f11a874a421249e384075032593630d634
             d932c8c6534285170b97d292e47589442da6ff6f34881887f9bd6cb7951e9cc4
-            d3c69f02f4e6c3c04a3ff90dcbc80891f8f254b8f287781b5443dce91ef5f3a1
+            d3515ba5ca892993c31f5edb0ed5d3994b8c489f74db42165edb9c9fc0b69928
             b19bd1e2e9578c2223c8da46880918b88122bb611080fe1be2858fb09af8167d
             7769cc1e22289eae3febc73b4cdb335d93f465a896b4f777af0c94b8af44c53f
-            c2ecff4f1795a8a6705c4437ee9e0f1f048c8a669b7ef97029129707732977d9
-            ee720edb7e4855620605defeed56cf1cb8d8987e8a23f97b5b4d5fe4c56ec0fe
-            106518fa1ceb23b601faf80e8642af68890249a97910e05453ed324de8ae12e7
+            3db30103aaeba2f47698c4af852f2a1944a8c3f7b36b185ff8802b4627455bcd
+            dc97a6aa01355641661d8438aef7d0f58cfbc8623244565923a3fa1bb3dbc7b4
+            5dfa76c654dd3b9df2ca8965324ed01b472f93ca72fe6e0c3341b3497e316c10
             566069bb67afe27dc4dccb4127aca65f0d737755087a1a0db9dad97a582fb9ea)
 
 check() {

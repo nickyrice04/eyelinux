@@ -49,3 +49,7 @@ node_modules/
 *.mp4
 *.mov
 *.gif
+# Same-Mac research inputs and offline results
+*.macho
+eyelinux-lab-*.pack
+*.cany/

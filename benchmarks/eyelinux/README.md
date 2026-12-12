@@ -122,7 +122,7 @@ and its importance depends on how much of a real workload it occupies.
 | High idle draw | Record PSTR, display rail and deep idle residency. Test the sampler on/off/on. The earlier brightness settings were uncontrolled, so no power ratio is calculated. |
 
 All variants run in user space. No driver or system settings change. Keep
-private macOS analysis local to that system. For any unexplained gap, send
+[private analysis](../../native/boot/research-lab.md) on this laptop. For any unexplained gap, send
 back the workload, versions, units and a specific hypothesis. Test the
 hypothesis with original code and fresh measurements. A boot or kernel
 change still needs separate verification.

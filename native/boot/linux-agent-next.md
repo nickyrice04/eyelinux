@@ -2,7 +2,8 @@
 
 ## 2026-12-12-eyelinux-v10 · Focus and first native measurements
 
-**Batch on hold until the owner chooses a Linux session.** Use the v10 session
+**Read the [session brief](session-brief.md) first.** Wait for the owner to
+choose the Linux session. Use the v10 session
 already running, either the [one-start Focus trial](README.md) or normal v10.
 Collect the hardware baseline, n-gram checks and desktop prerequisites during
 that one visit. Never request a separate start for a missed film or Desk.
@@ -25,7 +26,7 @@ test -r /usr/include/vulkan/vulkan.h && echo "SDK present" || echo "Check for he
 **Startup observation.** Ask what was visible before login and when the desktop
 appeared. Note the first pose, orange dot, any cuts or flashes, whether the
 zoom ended on black and whether the first input worked. Keep login private.
-Only check the flag and session result. Do not print the full command line,
+Check the flag, session result and fixed timing markers. Do not print the full command line,
 touch the boot volume, replay the service or promote the trial.
 
 ```bash
@@ -33,6 +34,8 @@ if grep -Eq '(^| )eyelinux\.focus=1( |$)' /proc/cmdline; then
   echo "Focus trial"
   test -r /run/eyelinux/ready && echo "Assets ready" || echo "Assets missing"
   systemctl --user show eyelinux-focus.service -p LoadState -p Result -p ExecMainStatus -p ConditionResult
+  journalctl --user -b -u eyelinux-focus.service --no-pager -o cat |
+    grep -Eo 'EYELINUX_FOCUS (start|ready|zoom|black|reveal|interrupted|fallback) [0-9]+ms' || true
 else
   echo "Normal v10"
 fi
@@ -41,7 +44,31 @@ fi
 The marker and service result alone cannot prove presentation. A healthy
 normal boot is fine for this batch. Stop for display or login faults.
 
-**Only if the headers are missing**, offer the owner the following optional download before
+Times are relative to the user bridge launch. A `black` record means the
+frame was selected, with `reveal` after the presentation allowance. If a
+marker is missing, say unknown. Do not export a journal or command line.
+
+**Owner-only private import before the idle period.** Show the
+[local import steps](research-lab.md#operator-on-linux). The owner opens
+a separate local terminal and types the following there. The command reads
+only the encrypted lab file from the existing EFI mount via noninteractive
+sudo. Never request the passphrase in chat or run a password prompt in the
+agent terminal. If already imported, skip directly to verification.
+
+```bash
+cd ~/eyelinux && python3 -I -B native/boot/private_lab.py receive
+```
+
+When imported, verify the kit before the baseline. If verification fails
+stop and report the category. No installs or network fallback for a
+broken kit. If unavailable or declined, skip the private experiment and
+use the ordinary benchmark prerequisites.
+
+```bash
+python3 -I -B benchmarks/eyelinux/vulkan/shaders.py --check
+```
+
+**Only if neither the system nor the private kit supplies headers**, offer the owner the following optional download before
 the idle period. [Khronos Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers/tree/vulkan-sdk-1.4.363.0)
 is a 3,416,321-byte source archive. This is the same tag and SHA-256 as the
 [project VM build](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/virtualization/qemu/build-qemu-virgl.sh). The
@@ -99,8 +126,11 @@ Check median, p95 and GPU time separately. Report a regression even when the
 median improves. Do not infer full-model speed from a single projection.
 Use the [Mac controls](../../benchmarks/results/macos-2026-12-11-eyelinux/README.md)
 and [Mac observations](../../research/eyelinux-build.md#how-this-mac-apportions-work).
-For an unresolved discrepancy, return a specific question with the workload and
-measurements. Keep Apple binaries, private traces and decompiler output on macOS.
+Keep the [private Mac images](research-lab.md) on this laptop only. After
+the idle check and other measurements, use the offline study helper for the
+largest relevant gap and test one change as described in the session brief.
+Only fixed performance counts and original observations may enter the chat.
+Skip if unavailable. Do not open the private lab files in a connected agent.
 
 **After a successful run and cooldown**, optionally check how much monitoring
 disturbs an otherwise stationary desktop. Keep AC, brightness and refresh fixed.
@@ -167,8 +197,9 @@ python3 -I -B "$q/gather/bench.py" "$g" --model "$m" --reps 5
 
 **Return compact notes** with the task ID, checkout revision, start and end UTC times, and
 
-- normal v10 or Focus, observed startup sequence and handoff result if applicable
-- largest relevant Mac comparison gap, optional idle experiment and one follow-up question
+- normal v10 or Focus, observed startup sequence, timing markers and handoff result
+- largest relevant Mac comparison gap, optional idle experiment and one follow-up comparison
+- private import outcome, selected study topic, aggregate result and any remaining question
 - kernel, graphics versions, power and panel conditions, changed fields and the two module checks
 - PSTR mean, median, low, high and sample count, PDBR, PHPC and largest other rails, idle driver
   and mean cores per idle state. Never add overlapping rail values

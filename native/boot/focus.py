@@ -16,7 +16,7 @@ VISUALS = HERE.parents[1] / 'tools/eyelinux-visuals'
 SPLASH = 'usr/share/plymouth/themes/eyelinux'
 ZOOM = 'usr/share/eyelinux/iris'
 # Mac render of the accepted orange cut, scale 2, --package-only.
-FILM = 'e746f1636133bd0ec9fe6cf974321d3d704629019661a4003fc120aa17f76588'
+FILM = '06ce9a5ff36536e404da9282c8a41bc1b2e915d8b4e166abd36b0fa9f5545df0'
 # Uncompressed SSD startup archive rebuilt from the v9 userland and v10 modules.
 INITRD = '4488f3774d061a8f92474a7a5a2f93dc418fd4d7775abfbed5e9d9c4e79939c7'
 KERNEL = 'ef12d993962674faeb48e5d95bd83b84910f728de4b410734450e665d169a11b'
@@ -71,7 +71,7 @@ def trial_stage(current, quiet, rescue):
 def payload(stage):
     """Whitelist every asset. Never extract a downloaded package into an initramfs."""
     names = [f'{SPLASH}/frame-{i}.png' for i in range(201)]
-    names += [f'{SPLASH}/{n}' for n in ('hold.png','eyelinux.script','eyelinux.plymouth')]
+    names += [f'{SPLASH}/{n}' for n in ('glint.png','hold.png','eyelinux.script','eyelinux.plymouth')]
     names += [f'{ZOOM}/zoom-{i}.png' for i in range(41)]
     inputs = {}
     for name in sorted(names):
@@ -106,6 +106,7 @@ PartOf=graphical-session.target
 
 [Service]
 Type=exec
+Environment=EYELINUX_FOCUS=1
 ExecStart=/usr/bin/quickshell --path /run/eyelinux/Handoff.qml
 RuntimeMaxSec=9
 TimeoutStopSec=1
