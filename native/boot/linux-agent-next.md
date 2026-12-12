@@ -12,25 +12,27 @@ sleep, power controls, device firmware and package configuration untouched. No a
 model installation, updates, channel changes, external inference, game launches or restarts.
 
 The owner moves between systems. When asked to check your next task, show and ask before
-each command as in [the agent guide](26b131-linux-agent.md). Start with the existing checkout.
+each command as in [the agent guide](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/native/boot/26b131-linux-agent.md). Use the separate Eyelinux checkout identified by the
+[iLinux handoff](https://github.com/nickyrice04/ilinux/blob/main/native/boot/linux-agent-next.md).
+Keep the session in the original agent and run the commands below from the Eyelinux root.
+Skip any step the owner declines. The measurement suite needs no submodule or account.
 
 ```bash
-git -C ~/ilinux pull --ff-only
-cd ~/ilinux
+cd ~/eyelinux && git rev-parse --short HEAD
 test -r /usr/include/vulkan/vulkan.h && echo "SDK present" || echo "Check for headers"
 ```
 
 **Only if the headers are missing**, offer the owner the following optional download before
 the idle period. [Khronos Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers/tree/vulkan-sdk-1.4.363.0)
 is a 3,416,321-byte source archive. This is the same tag and SHA-256 as the
-[project VM build](../../virtualization/qemu/build-qemu-virgl.sh). The
+[project VM build](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/virtualization/qemu/build-qemu-virgl.sh). The
 [extractor](../../benchmarks/eyelinux/headers.py) verifies the pin before reading any
 member and writes only C headers under the new results directory. No installation. If the
 archive already exists, leave it in place. If declined, omit this step. The runner can still
 measure power, CPU, memory and OpenGL without Vulkan development files.
 
 ```bash
-cd ~/ilinux && mkdir -p build/eyelinux && (
+cd ~/eyelinux && mkdir -p build/eyelinux && (
   set -eC
   f=build/eyelinux/vulkan-headers.tar.gz
   curl -q --proto '=https' -fsS --max-filesize 3416321 --max-time 60 \
@@ -127,7 +129,7 @@ python3 -I -B "$q/gather/bench.py" "$g" --model "$m" --reps 5
   each skipped test. An unmatched engine build stays exploratory
 - Qt Wayland and app availability, n-gram checks, first and repeated access times if available
 
-Use section 5 of [the guide](26b131-linux-agent.md#5-notes-and-logs-for-the-macos-agent) for the owner's
+Use section 5 of [the guide](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/native/boot/26b131-linux-agent.md#5-notes-and-logs-for-the-macos-agent) for the owner's
 approved notes transfer only. Do not copy raw logs into notes, include personal paths, devices,
 IDs, weights, calibration, credentials or model outputs, or change any other EFI content.
 The owner returns to macOS and uses the existing logs collector. No other task carries over.
