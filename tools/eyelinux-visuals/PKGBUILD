@@ -1,31 +1,33 @@
 # Source-only build. Copy this folder and repository LICENSE into a fresh VM workdir.
 pkgname=eyelinux-scene
 pkgver=0.1.0
-pkgrel=4
+pkgrel=5
 pkgdesc='Offline living wallpaper and Omarchy theme generator'
 arch=('any')
 license=('MIT')
 depends=('python')
 checkdepends=('gcc')
 optdepends=('ffmpeg: export or import motion clips using libx264')
-source=(build.py firstlight.c nocturne.c stargazer.c parallax.c eyes.c studio.h letters.h raster.h eyelinux.plymouth eyelinux.script preview.html rehearse.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
-sha256sums=(3530d268ceeb6238101bb00e817e6c4070c6e7b4c9b7bcbe0d6a5b5821600004
-            a5cb22684d8719203f107fc20bfe3862607febd67192f4105cc22957e47f7ed6
+source=(build.py iris.c outline.h firstlight.c nocturne.c stargazer.c parallax.c eyes.c studio.h letters.h raster.h eyelinux.plymouth eyelinux.script preview.html rehearse.html living.py observatory.py test_visuals.py Handoff.qml ready.py LICENSE)
+sha256sums=(48afcf85b48884774041b8d276f67e4c8744eda3af5c0bbfe7dcb69858135762
+            ca1f9dd70ef5f104eebefc6df52145f04a2840fe19b45557cbb71c59fc133fbc
+            0f1e33b9770c7793d1508d8cd923d27fe683f61ad937a462b3d5c67d721ac307
+            14b813409e52a907f880b9be60f00c6bd81946cd16a677262176c58908769e9d
             7fba8333efb521e9d5f2075f6fa152c92f2f485ece6bbcab0c91027d44321248
             10dfebbf3b7e55f844200d3fae3f79afe6681541ce53e84092d4060fe5b24a89
             3bee3b9fb8331bdae1eec450452b6809163527e13b43be88bbd0b1dfbd6ecb5b
             0a97e9bf0f024b9b2a0cc1d3cb060572758296277c0020917d557f21116f09cb
             c23822dfa7f866e36f51ee773cd18e91c6240f569ff3c7cd19336e9c419fb9e6
             f025ab11bf0885dcd853a363aecbbf5a03445d6098b264d293870dbee187fff4
-            f2f27b5f220ef12cc6de7aff8ab28eac9e20945214d0a5d38614b0aea103bb86
+            6fe4d6c2fda0aed78eebbe56737326167acecdf89240ea7890eac181821a88ad
             cb5557c36313b5a1b7437eb301b32cc1e0de1f4de7956f83fcdf262b1be55ec7
             c37c62716426503cf141e07afa9933af53def0f8bc09959180aac6d130243f6e
-            ab69e4f002b63a72e024af3ad1eb0209026106bad736cdcc2fc63e895b41b489
-            eb153d77bfdf29ad0e33971fa18e722d006c58f389260e0fbfd11edf4575ac89
+            3c3a194dc851e7365ead0cefb72bc579cc92b4ac62a53217749f50c55a10d37a
+            3542c2495d8a1e94ca8c6afd875031a900ed290f032c280395dfdf550f5c7283
             b19bd1e2e9578c2223c8da46880918b88122bb611080fe1be2858fb09af8167d
             7769cc1e22289eae3febc73b4cdb335d93f465a896b4f777af0c94b8af44c53f
-            3768e09cfa5229342607ab1ac8444363438e30572019b8f9b5b3053ea64fae67
-            f019a357010bf28ad892b478dbbfece8e35de63e12fdc586bea744e98dd1bc3e
+            094a34ebb0291dfe0a4a75bb879820b34e9d86e895348020d16426e7f312693c
+            ee720edb7e4855620605defeed56cf1cb8d8987e8a23f97b5b4d5fe4c56ec0fe
             106518fa1ceb23b601faf80e8642af68890249a97910e05453ed324de8ae12e7
             566069bb67afe27dc4dccb4127aca65f0d737755087a1a0db9dad97a582fb9ea)
 

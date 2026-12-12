@@ -86,6 +86,9 @@ class Boot(unittest.TestCase):
         layers["left"]["levels"]["0"][1]["w"] = 0
         self.assertFalse(ready.visible(layers,"left"))
 
+    def test_iris(self):
+        self.check_film("iris","Iris",181,(0,26,65,95,132,139,148,157,165,180))
+
     def test_firstlight(self):
         self.check_film("firstlight","First Light",201,(0,26,65,95,125,131,139,146,151,200))
 
@@ -104,7 +107,10 @@ class Boot(unittest.TestCase):
     def check_film(self, film, title, count, review):
         with tempfile.TemporaryDirectory(dir=".") as tmp:
             stage = Path(tmp)
-            options = {} if film=="firstlight" else {"film":film}
+            iris = film=="iris"
+            traced = iris or film=="firstlight"
+            total = count+40 if iris else count
+            options = {} if iris else {"film":film}
             report = build.build(stage, scale=1, **options)
             self.assertEqual(report["film"],film)
             frames = list((stage / build.THEME).glob("frame-*.png"))
@@ -112,28 +118,28 @@ class Boot(unittest.TestCase):
             self.assertEqual(len(frames), count)
             self.assertIn(title, (stage/"preview.html").read_text())
             rehearsal = stage/"rehearse.html"
-            self.assertEqual(rehearsal.is_file(), film=="firstlight")
+            self.assertEqual(rehearsal.is_file(), traced)
             if rehearsal.is_file():
                 player = rehearsal.read_text()
-                self.assertIn("const lap=65, end=195,", player)
+                self.assertIn(f"const lap=65, end={count-6},", player)
                 self.assertIn("lapPercent=40;", player)
                 self.assertIn('<canvas width="480" height="270"', player)
-                self.assertNotRegex(player, r"@[A-Z]+@")
+                self.assertNotRegex(player, r"@[A-Z_]+@")
             self.assertIn(f"Description={title}", (stage/build.THEME/"eyelinux.plymouth").read_text())
             self.assertEqual((stage/build.THEME/"hold.png").read_bytes(),
                              (stage/build.THEME/f"frame-{count-1}.png").read_bytes())
             screenplay = (stage / build.THEME / "eyelinux.script").read_text()
             self.assertIn(f"last = {len(frames)-1};", screenplay)
-            self.assertIn(f"lap = {65 if film=='firstlight' else 0};", screenplay.splitlines())
+            self.assertIn(f"lap = {65 if traced else 0};", screenplay.splitlines())
             self.assertIn("fraction / 0.40", screenplay)
             self.assertNotRegex(screenplay, r"@[A-Z]+@")
             self.assertIn("Plymouth.SetDisplayPasswordFunction", screenplay)
             self.assertIn("Plymouth.SetBootProgressFunction", screenplay)
             name = title.lower().replace(" ", "-") + ".png"
             animated = list(chunks((stage / name).read_bytes()))
-            self.assertEqual(sum(kind==b"fcTL" for kind,_ in animated), len(frames))
+            self.assertEqual(sum(kind==b"fcTL" for kind,_ in animated), total)
             ids = [struct.unpack_from(">I",value)[0] for k,value in animated if k in (b"fdAT",b"fcTL")]
-            self.assertEqual(ids,list(range(2*len(frames)-1)))
+            self.assertEqual(ids,list(range(2*total-1)))
             movie = [d if k==b"IDAT" else d[4:] for k,d in animated if k in (b"IDAT",b"fdAT")]
             for i, line in enumerate((stage/"frames.sha256").read_text().splitlines()):
                 digest, name = line.split("  ")
@@ -141,12 +147,29 @@ class Boot(unittest.TestCase):
                 self.assertEqual(digest, hashlib.sha256(data).hexdigest())
                 self.assertEqual(movie[i],dict(chunks(data))[b"IDAT"])
                 self.assertEqual(len(zlib.decompress(movie[i])), (3*480+1)*270)
+            self.assertEqual((stage/build.SESSION).is_dir(),iris)
+            if iris:
+                sprites = stage/build.SESSION
+                self.assertEqual(len(list(sprites.glob("zoom-*.png"))),41)
+                # PNG Sub encodes each alpha as a difference from its left neighbor.
+                for n in (0,26,32,40):
+                    parts = dict(chunks((sprites/f"zoom-{n}.png").read_bytes()))
+                    self.assertEqual(parts[b"IHDR"][9],6)
+                    raw = zlib.decompress(parts[b"IDAT"])
+                    self.assertEqual(len(raw),270*1921)
+                    row = raw[135*1921:136*1921]
+                    self.assertEqual(row[0],1)
+                    self.assertEqual(sum(row[4:965:4])%256,255 if n<=26 else 0)
+                    self.assertEqual(row[4],0 if n==40 else 255)
+                self.assertNotEqual(movie[180],movie[-1])
+                self.assertEqual(len(movie),221)
+                movie = movie[:count]
             outline_pixels = 0
             for i in review:
                 cells = stage/f"sheet-{i//60*60}.png"
                 sheet = zlib.decompress(dict(chunks(cells.read_bytes()))[b"IDAT"])
                 rows = unpaeth(zlib.decompress(movie[i]),480,270)
-                if film=="firstlight":
+                if traced:
                     rgb = b"".join(rows)
                     if i in (26,65):
                         # The lap grows in white. Purple only arrives after closure.
@@ -158,7 +181,24 @@ class Boot(unittest.TestCase):
                     if i==95:
                         purple = sum(b > g+24 and r > g+8 for r,g,b in struct.iter_unpack("BBB",rgb))
                         self.assertGreater(purple,100)
-                    if i in (125,131,139,146,151):
+                    if iris and i>=132:
+                        # Galaxy stays above the wordmark. The two e counters
+                        # are monochrome and close twice without moving the type.
+                        self.assertGreater(sum(b>g+24 for r,g,b in struct.iter_unpack(
+                            "BBB",b"".join(rows[30:150]))),1000)
+                        title = b"".join(rows[171:])
+                        self.assertEqual(title[::3],title[1::3])
+                        self.assertEqual(title[::3],title[2::3])
+                        for cx in (136,203):
+                            aperture = [v for row in rows[194:200] for v in row[3*(cx-8):3*(cx+8):3]]
+                            if i in (139,157):
+                                self.assertFalse(any(v>145 for v in aperture))
+                            else:
+                                self.assertGreater(sum(v>145 for v in aperture),30)
+                                if i==180:
+                                    self.assertEqual(rows[197][3*(cx+1)],0)
+                                    self.assertEqual(rows[194][3*(cx+3)],255)
+                    if not iris and i in (125,131,139,146,151):
                         # Three open eyes, two synchronized blinks and a full reopening.
                         for x in (192,225,258):
                             bright = sum(v>=192 for row in rows[103:141] for v in row[3*x:3*(x+30):3])
@@ -166,7 +206,7 @@ class Boot(unittest.TestCase):
                                 self.assertLess(bright,150)
                             else:
                                 self.assertGreater(bright,300)
-                    if i==count-1:
+                    if not iris and i==count-1:
                         # The last three contact sheet cells must be black.
                         for y in range(405,540):
                             start = y*(1440*3+1) + 1 + 720*3
@@ -181,14 +221,14 @@ class Boot(unittest.TestCase):
                     start = ((i%60//6)*135+j)*(1440*3+1) + 1 + (i%6)*240*3
                     line = b"".join(row[k:k+3] for k in range(0,len(row),6))
                     self.assertEqual(line,sheet[start:start+len(line)])
-            self.assertIn(f"frame-{count-1}.png", (stage/"preview.html").read_text())
+            self.assertIn(f"frame-{total-1}.png", (stage/"preview.html").read_text())
             self.assertIn("/hold.png", (build.HERE/"Handoff.qml").read_text())
             self.assertEqual(movie[-1],movie[-2])
             hold = max(i for i,d in enumerate(movie) if d!=movie[-1])+1
             self.assertIn(f"hold = {hold};", screenplay)
-            self.assertEqual(hold, {"firstlight":195, "nocturne":120, "stargazer":150,
+            self.assertEqual(hold, {"iris":175, "firstlight":195, "nocturne":120, "stargazer":150,
                                     "parallax":120, "waddle":212}[film])
-            if film in ("firstlight","nocturne"):
+            if traced or film=="nocturne":
                 self.assertEqual(report["unique"], hold+1)
             self.assertNotEqual(movie[review[-2]],movie[-1])
             with self.assertRaises(ValueError):

@@ -1,4 +1,4 @@
-# Display-free checks for all five boot films
+# Display-free checks for all six boot films
 
 This is a guest-only check for [the Eyelinux Plymouth theme](../../../../tools/eyelinux-visuals/README.md).
 The check runs from the repository root inside the guest after job 115 stages the selected film.
@@ -10,7 +10,7 @@ bash /mnt/job/plymouth/check.sh "$work/theme" "$work"
 The job's two arguments are the freshly staged package tree and the temporary job workspace.
 It checks the descriptor, frame count and the exact contents of the selected hold file.
 It rewrites the paths in a scratch copy of the descriptor, compiles the display harness
-and runs it as an unprivileged user with a 30 s time limit per full playback. Four more
+and runs it as an unprivileged user with a 30 s time limit per full playback. Five more
 unprivileged builds in scratch cover the remaining films. Only the first theme is packaged.
 There is no Plymouth daemon, display server, package operation, console, bootloader or physical
 display involved.
@@ -21,8 +21,8 @@ display involved.
   executes the original theme script in boot-up mode, using Plymouth's event loop, decoder,
   image and sprite functions.
 * A test implementation of the public pixel-display callbacks redirects drawing into a
-  RAM buffer at 1920 × 1200 for First Light and Nocturne, 1920 × 1080 for Stargazer, 1600 × 900
-  for Parallax and 1536 × 864 for One Small Step. These sizes
+  RAM buffer at 1920 × 1200 for Iris, First Light and Nocturne, 1920 × 1080 for Stargazer,
+  1600 × 900 for Parallax and 1536 × 864 for One Small Step. These sizes
   exercise different centering offsets at the same scale. The display functions are local
   to this test process.
   There is no live renderer. Pause and resume are no-ops because nothing is scanned out.
@@ -36,27 +36,42 @@ display involved.
   and a question using synthetic strings, checking that each paints and clears below the mark.
   It handles no user input and stores no image data.
 
+## Iris session frames
+
+Plymouth ends on the title at pose 175. The guest checks that the staging tree keeps
+the 41 zoom frames in `/usr/share/eyelinux/iris/`, separate from the boot theme.
+For Iris the [lab package](../../../../tools/eyelinux/PKGBUILD) installs these files
+for the user session. Earlier films omit this directory.
+
+The full Iris trial decodes each session PNG with the guest's image loader and
+requires 960 × 540, eight-bit RGBA. Zoom frame 0 must be fully opaque and match
+the RGB fingerprint of the last Plymouth pose. Frame 40 must be fully transparent.
+These checks cover the endpoints of the effect. They do not run Quickshell,
+probe a desktop or time the zoom.
+
 ## Outline progress
 
-The First Light trace trial feeds estimates and boot age to Plymouth and compares the
+For Iris and First Light a trace trial feeds estimates and boot age to Plymouth and compares the
 visible frame with the numbered PNGs. At 8.1% the outline must reach pose 13. A retreat
 to 1% must leave it there for 320 ms. At 20.1% the trace must advance to pose 32,
 then resume on its own after about one second of repeated estimates. A sudden rise to
 95% followed by a drop to 1% must still pass through pose 65, the complete outline,
 before the first frame of fill. The separate full run supplies no progress estimates
-and requires all 196 distinct poses in order.
+and requires all 176 distinct Iris poses and all 196 distinct First Light poses in order.
+Both films have six identical frames at the end.
 
 ## Cadence check
 
 Two more runs of the selected film deliberately stall the process event loop for 320 ms
 twice. Both start from the same staged files. The control plays with refresh alone.
 The second run sends elapsed seconds via the plugin's boot progress interface at a
-requested 40 ms interval. First Light receives a linear estimate reaching 40% at
-2.60 s and 100% at 6.50 s. Its stalls start at 1.20 s during tracing and 4.00 s during
-the finale. The other films receive a constant 51% estimate, with stalls at 1.20 s
+requested 40 ms interval. Iris and First Light use a linear estimate reaching 40%
+at 2.60 s and 100% at 6.50 s. The first hold is due at 7.00 s for Iris and 7.80 s for
+First Light. Stalls start at 1.20 s during tracing and 4.00 s during the finale.
+The other films receive a constant 51% estimate, with stalls at 1.20 s
 and 2.80 s. Only the second run can skip expired poses and the outline always has to
-play in order. The timer starts just
-before showing the splash and stops on the first matching draw of the final image.
+play in order. The timer starts just before showing the splash and stops on
+the first matching draw of the final image.
 The [timing note](../../../../tools/eyelinux-visuals/CADENCE.md) covers the measurements,
 the fallback and the distinction between a held image and the movie's nominal duration.
 
@@ -72,6 +87,5 @@ into this repository.
 This test can catch a parser failure, incompatible callback, wrong filename, position or
 frame sequence, a missing hold and hidden synthetic prompts. It does not test real prompt
 input, password masking fidelity, a cold cache, native refresh cadence, live mode changes,
-in-process reattachment, the
-startup image, the display-manager transition or the Quickshell desktop handoff. Keep native
-one-time trials separate.
+in-process reattachment, the startup image, the display-manager transition or the
+Quickshell desktop handoff. Keep native one-time trials separate.

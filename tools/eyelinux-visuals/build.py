@@ -14,9 +14,14 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 WIDTH, HEIGHT = 480, 270
-DEFAULT_FILM = "firstlight"
+DEFAULT_FILM = "iris"
+SESSION = Path("usr/share/eyelinux/iris")
+ZOOM = 40
 LAP_PERCENT = 40
 FILMS = {
+    "iris": ("iris.c", 181, "Iris",
+             "A white outline fills with a galaxy. Two eyes blink in the lowercase e’s "
+             "of eyelinux. The right pupil opens onto a simulated Omarchy desktop."),
     "firstlight": ("firstlight.c", 201, "First Light",
                    "Light traces Seymour’s outline. A purple galaxy fills it, three eyes form "
                    "from stardust and blink twice, then Eyelinux appears below."),
@@ -38,8 +43,8 @@ def chunk(kind, data=b""):
             struct.pack(">I", zlib.crc32(kind + data)))
 
 
-def header(w, h):
-    return PNG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+def header(w, h, mode=2):
+    return PNG + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, mode, 0, 0, 0))
 
 
 def pixels(w, h, rgb):
@@ -64,16 +69,78 @@ def check(index, w, h, rgb):
         raise ValueError(f"cropped artwork at {index}")
 
 
-def build(out, scale=2, preview=True, film=DEFAULT_FILM):
+def backdrop(w, h):
+    """Center-crop the existing Observatory scene for offline playback."""
+    import runpy
+    frame = next(runpy.run_path(str(HERE/"observatory.py"))["night"]())
+    xs = [(x*960//w)*3 for x in range(w)]
+    for y in range(h):
+        offset = (30 + y*540//h)*960*3
+        row = frame[offset:offset+960*3]
+        yield b"".join(row[x:x+3] for x in xs)
+
+
+def render(exe, out, scale, count, preview, iris, desktop):
+    """Yield boot frames, then optional composites. Keep the live zoom separate."""
+    w, h = WIDTH*scale, HEIGHT*scale
+    with subprocess.Popen([exe, str(scale), "--png-rows"], stdout=subprocess.PIPE) as process:
+        for i in range(count):
+            rgb = process.stdout.read(w*h*3)
+            check(i,w,h,rgb)
+            yield rgb, process.stdout.read((3*w+1)*h)
+        if process.stdout.read(1) or process.wait():
+            raise ValueError("unexpected boot frame count or encoder failure")
+    if not iris:
+        return
+    sprites = out/SESSION
+    sprites.mkdir(parents=True)
+    with tempfile.TemporaryFile(dir=out) as data:
+        if preview:
+            (out/"session").mkdir()
+            if desktop:
+                if desktop.stat().st_size != w*h*3:
+                    raise ValueError(f"expected a {w} × {h} RGB24 desktop")
+                data.write(desktop.read_bytes())
+            else:
+                data.writelines(backdrop(w,h))
+            data.seek(0)
+        flag = "--screening" if preview else "--session"
+        with subprocess.Popen([exe,str(scale),flag], stdin=data, stdout=subprocess.PIPE) as process:
+            for step in range(ZOOM+1):
+                rows = process.stdout.read((4*w+1)*h)
+                if len(rows)!=(4*w+1)*h or rows[::4*w+1]!=bytes([1])*h:
+                    raise ValueError(f"invalid RGBA session sprite {step}")
+                png = header(w,h,6) + chunk(b"IDAT",zlib.compress(rows,6)) + chunk(b"IEND")
+                (sprites/f"zoom-{step}.png").write_bytes(png)
+                if preview:
+                    pixels = process.stdout.read(3*w*h)
+                    filtered = process.stdout.read((3*w+1)*h)
+                    if step:
+                        yield pixels, filtered
+                    elif pixels!=rgb:
+                        raise ValueError("session opening does not match the boot hold")
+            if process.stdout.read(1) or process.wait():
+                raise ValueError("unexpected zoom frame count or encoder failure")
+
+
+def build(out, scale=2, preview=True, film=DEFAULT_FILM, desktop=None):
     source, count, title, description = FILMS[film]
-    lap = 65 if film == "firstlight" else 0
+    iris = film=="iris"
+    if desktop and not (iris and preview):
+        raise ValueError("a sample desktop is only used for Iris previews")
+    lap = 65 if iris or film=="firstlight" else 0
+    total = count + (ZOOM if iris and preview else 0)
     w, h = WIDTH*scale, HEIGHT*scale
 
     def stage(name, hold=None):
+        page = name.endswith(".html")
         text = (HERE / name).read_text()
-        (out / name if name.endswith(".html") else theme / name).write_text(
+        (out / name if page else theme / name).write_text(
             text.replace("@TITLE@", title).replace("@ALT@", description)
-            .replace("@LAST@", str(count-1)).replace("@HOLD@", str(hold))
+            .replace("@LAST@", str((total if page else count)-1))
+            .replace("@BOOT_LAST@", str(count-1))
+            .replace("@LAST_DIR@", "session" if iris else THEME.as_posix())
+            .replace("@HOLD@", str(hold))
             .replace("@LAP@", str(lap)).replace("@PERCENT@", str(LAP_PERCENT))
             .replace("@FRACTION@", f"{LAP_PERCENT / 100:.2f}")
             .replace("@WIDTH@", str(w)).replace("@HEIGHT@", str(h)))
@@ -91,36 +158,30 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM):
         subprocess.run([*shlex.split(os.environ.get("CC", "cc")), "-O2", "-Wall",
                         "-Wextra", "-Werror", "-std=c99", str(HERE / source),
                         "-o", exe, "-lm"], check=True, env={**os.environ, "TMPDIR": str(Path(temp).resolve())})
-        with subprocess.Popen([exe, str(scale), "--png-rows"], stdout=subprocess.PIPE) as process:
-            if preview:
-                movie = bytearray(header(w, h) + chunk(b"acTL", struct.pack(">II", count, 0)))
-            for i in range(count):
-                rgb = process.stdout.read(w*h*3)
-                check(i, w, h, rgb)
-                rows = process.stdout.read((w*3+1)*h)
-                if len(rows) != (w*3+1)*h or rows[::w*3+1] != b"\4"*h:
-                    raise ValueError(f"bad filtered rows at frame {i}")
-                data = zlib.compress(rows, 6)
-                path = theme / f"frame-{i}.png"
-                png = header(w,h) + chunk(b"IDAT",data) + chunk(b"IEND")
-                path.write_bytes(png)
-                digest = hashlib.sha256(png).hexdigest()
+        if preview:
+            movie = bytearray(header(w,h) + chunk(b"acTL",struct.pack(">II",total,0)))
+        stream = render(exe,out,scale,count,preview,iris,desktop)
+        for i,(rgb,rows) in enumerate(stream):
+            if len(rows)!=(w*3+1)*h or rows[::w*3+1]!=bytes([4])*h:
+                raise ValueError(f"bad filtered rows at frame {i}")
+            data = zlib.compress(rows,6)
+            path = (theme if i<count else out/"session") / f"frame-{i}.png"
+            png = header(w,h) + chunk(b"IDAT",data) + chunk(b"IEND")
+            path.write_bytes(png)
+            digest = hashlib.sha256(png).hexdigest()
+            if i<count:
                 hashes.add(digest)
-                digests.append(f"{digest}  {path.relative_to(out)}\n")
-                if preview:
-                    sheet.append(miniature(w,h,rgb))
-                    # 25 fps. The browser preview holds the last pose before replaying.
-                    delay = 150 if i == count-1 else 4
-                    movie += chunk(b"fcTL", struct.pack(">IIIIIHHBB", max(0,2*i-1),
-                                                        w,h,0,0,delay,100,0,0))
-                    movie += (chunk(b"fdAT", struct.pack(">I",2*i)+data)
-                              if i else chunk(b"IDAT",data))
-            if process.stdout.read(1) or process.wait():
-                raise ValueError("unexpected frame count or encoder failure")
-    if len(hashes) < count-10 or digests[-1][:64] != digests[-2][:64]:
+            digests.append(f"{digest}  {path.relative_to(out)}\n")
+            if preview:
+                sheet.append(miniature(w,h,rgb))
+                delay = 150 if i==total-1 else 4
+                movie += chunk(b"fcTL",struct.pack(">IIIIIHHBB",max(0,2*i-1),
+                                                    w,h,0,0,delay,100,0,0))
+                movie += chunk(b"fdAT",struct.pack(">I",2*i)+data) if i else chunk(b"IDAT",data)
+    if len(hashes) < count-10 or digests[count-1][:64] != digests[count-2][:64]:
         raise ValueError("unexpectedly static film or moving hold")
     hold = count-1
-    while hold and digests[hold-1][:64] == digests[-1][:64]:
+    while hold and digests[hold-1][:64] == digests[count-1][:64]:
         hold -= 1
     stage("eyelinux.script", hold)
     shutil.copyfile(theme / f"frame-{count-1}.png", theme / "hold.png")
@@ -128,7 +189,7 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM):
         movie_name = title.lower().replace(" ", "-") + ".png"
         (out / movie_name).write_bytes(movie + chunk(b"IEND"))
         (out / "frames.sha256").write_text("".join(digests))
-        for start in range(0, count, 60):
+        for start in range(0, total, 60):
             frames = sheet[start:start+60]
             # Pad only the contact sheet. Never lengthen a film to fill the last row.
             frames.extend([[bytes(240*3)] * 135] * (-len(frames) % 6))
@@ -140,7 +201,7 @@ def build(out, scale=2, preview=True, film=DEFAULT_FILM):
         stage("preview.html")
         if lap:
             stage("rehearse.html", hold)
-    return {"film":film, "frames":count, "unique":len(hashes), "size":[w,h],
+    return {"film":film, "frames":count, "session_frames":ZOOM+1 if iris else 0, "unique":len(hashes), "size":[w,h],
             "theme_bytes":sum(p.stat().st_size for p in theme.iterdir())}
 
 
@@ -150,5 +211,7 @@ if __name__ == "__main__":
     parser.add_argument("--scale", type=int, choices=(1,2,3,4), default=2)
     parser.add_argument("--film", choices=FILMS, default=DEFAULT_FILM)
     parser.add_argument("--package-only", action="store_true")
+    parser.add_argument("--desktop-rgb", type=Path,
+                        help="optional RGB24 backdrop matching Iris preview dimensions")
     args = parser.parse_args()
-    print(json.dumps(build(args.out, args.scale, not args.package_only, args.film)))
+    print(json.dumps(build(args.out, args.scale, not args.package_only, args.film, args.desktop_rgb)))

@@ -1,13 +1,13 @@
-# Eyelinux · First Light
+# Eyelinux · Iris
 
-A white line leaves the tuft between Seymour's horns and traces his silhouette
-against black. When the line meets itself, a violet galaxy spills down to his
-feet. The light pulls inward, pixel by pixel, until only three eyes and a small
-smile remain inside the outline. He blinks twice. The stars spread behind him
-and the last glint settles on the i in Eyelinux.
+A white line traces Seymour on black. When the line closes, a violet galaxy
+fills the silhouette and stays there. The title rises below his feet. Two
+eyes in the lowercase e’s blink twice, then the camera moves through the
+right pupil to reveal the desktop.
 
-**First Light** is the default in the offline builder. Existing Desk scenes,
-menu icons and the installed boot theme remain untouched. **Nocturne** follows a
+**Iris** is the default in the offline builder. Existing Desk scenes,
+menu icons and the installed boot theme remain untouched. **First Light**
+keeps the three eyes made of stardust on Seymour's face. **Nocturne** follows a
 reflection on a glass visor. **Stargazer** keeps the full figure and star toss.
 **Parallax** keeps the silver ribbon and three glass lenses. **One Small Step**
 keeps the walk, tumble and wave.
@@ -21,6 +21,7 @@ fresh destination for each build.
 
 ```sh
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/first-look
+python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/dust --film firstlight
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/glass --film nocturne
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/stars --film stargazer
 python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/silver --film parallax
@@ -28,16 +29,19 @@ python3 -I -B tools/eyelinux-visuals/build.py build/eyelinux-visuals/alternate -
 python3 -I -B tools/eyelinux-visuals/test_visuals.py
 ```
 
-Open `rehearse.html` in the First Light build to simulate startup. Set progress
+Open `rehearse.html` in an Iris or First Light build to simulate startup. Set progress
 to 20% for half a lap or 40% to trigger the full reveal. Dragging back below
 40% lets you try it again. The live theme ignores backward estimates.
+In Iris, **Pause before zoom** holds the title. **Zoom in** continues into
+the simulated desktop. Checking the box again at the end replays just that part.
 
 Open `preview.html` in any output directory. Play, pause and scrub with the slider or
 arrow keys. Reduced motion starts on the final pose. The player reads the same PNGs as
 Plymouth. A looping animated PNG, numbered contact sheets and a digest list accompany it.
 
-| Selection | Theme | At 25 fps | Ordered poses | 960 × 540 theme on macOS |
+| Selection | Theme | Plymouth at 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
+| `--film iris` | Iris | 181 frames · 7.24 s | 176 | 13,634,205 bytes |
 | `--film firstlight` | First Light | 201 frames · 8.04 s | 196 | 14,256,116 bytes |
 | `--film nocturne` | Nocturne | 126 frames · 5.04 s | 121 | 11,745,156 bytes |
 | `--film stargazer` | Stargazer | 156 frames · 6.24 s | 151 | 27,557,621 bytes |
@@ -45,7 +49,9 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 | `--film waddle` | One Small Step | 216 frames · 8.64 s | 213 | 29,881,825 bytes |
 
 Scale factors 1 to 4 give widths of 480, 960, 1440 and 1920 pixels. Use the default scale 2
-for boot. `--package-only` stages just the files under `usr/share/plymouth/themes/eyelinux/`.
+for boot. `--package-only` stages the theme under `usr/share/plymouth/themes/eyelinux/`.
+Iris also stages 2,887,440 bytes of user-session sprites at scale 2 under
+`usr/share/eyelinux/iris/`. These images stay outside the boot theme.
 The files in this source directory are templates. The builder fills in the film title,
 frame count and preview description and supplies `hold.png` for the user session.
 
@@ -56,14 +62,37 @@ geometry at 1920 × 1080. [film.swift](film.swift) reads the directory of PNGs a
 the resolution, timestamps and absence of audio on playback. It samples brightness
 on an eight-pixel grid to check the black opening and compare the closing frame to
 the source. It holds the last pose for 20 extra frames in Nocturne and Parallax
-or 25 extra frames in First Light, Stargazer and One Small Step. The movies stay outside the boot package.
+or 25 extra frames in Iris, First Light, Stargazer and One Small Step. The movies stay outside the boot package.
 
 ```sh
 base=build/eyelinux-visuals
-python3 -I -B tools/eyelinux-visuals/build.py --film firstlight --scale 4 --package-only "$base/master"
-swift tools/eyelinux-visuals/film.swift "$base/master/usr/share/plymouth/themes/eyelinux" \
-    "$base/First-Light.mp4"
+python3 -I -B tools/eyelinux-visuals/build.py --film iris --scale 4 "$base/master"
+swift tools/eyelinux-visuals/film.swift "$base/master" "$base/Iris.mp4"
 ```
+
+## Iris · timing and frame review
+
+[iris.c](iris.c) and First Light share [the outline and galaxy](outline.h).
+In Iris, the arch and crossbar of each e frame a white semicircle. A single
+round highlight follows the black pupil. The eye closes against the crossbar
+while the letter stays fixed. The renderer draws the curves at each camera
+distance so that the eye stays sharp through the zoom.
+
+| Preview frames | Motion |
+| --- | --- |
+| 0–65 | One clockwise lap around Seymour, driven by the boot estimate. |
+| 66–96 | Violet light fills the figure. The stars remain inside the outline. |
+| 97–135 | Seymour moves up to make room for the lowercase wordmark. The pupils glance right. |
+| 136–174 | Both eyes close at 139–140 and 157–158 and reopen after each blink. |
+| 175–180 | The boot animation holds on the title. Its first held pose lands at 7.00 s in the preview. |
+| 181–220 | A 1.60 s push into the second pupil reveals the sample desktop. |
+
+The browser and animated PNG combine 181 boot frames with 40 additional
+session frames. The H.264 screening has 246 silent frames and runs 9.84 s.
+The browser uses the Observatory scene by default. To supply a sample desktop
+for a preview, add `--desktop-rgb FILE` to the builder. The input must contain
+packed RGB24 pixels at the chosen resolution in top-to-bottom order. Only the
+preview files contain the sample. A package build rejects the option.
 
 ## First Light · timing and frame review
 
@@ -180,11 +209,12 @@ stroke. Each pixel has four samples. Rebuilding the alternate on the Mac reprodu
 
 **Measured on macOS.** The build rejects edge clipping and blank frames after the opening.
 The tests verify checksums, the animated PNG sequence, the themed script and the hold.
-An independent PNG filter decoder compares ten First Light poses and six poses from
-each earlier film with their contact sheets. A flood fill checks that the outline
+An independent PNG filter decoder compares ten poses from each outline film and
+six from each earlier film with their contact sheets. A flood fill checks that the outline
 closes before purple appears. Other checks cover both blinks, the monochrome face
+in First Light, both pupils and their highlights in Iris, the alpha transition
 and the gap between Stargazer's star and the stem of the i.
-All five 480 × 270 renders passed AddressSanitizer and
+All six 480 × 270 renders passed AddressSanitizer and
 UndefinedBehaviorSanitizer. After extracting the shared studio and lettering, all 342
 numbered PNGs from Parallax and One Small Step matched the earlier Mac renders byte for byte.
 
@@ -210,12 +240,18 @@ above still require every pose in order. Native boot time remains unmeasured.
 Plymouth has to release the display before Hyprland can draw. Waiting in Plymouth for a running
 desktop could deadlock boot. [Handoff.qml](Handoff.qml) is an opt-in Quickshell continuation
 for the **user session**. It paints the same hold behind application windows, without taking
-focus, pointer events or screen space. It then fades for 260 ms. The read-only
+focus, pointer events or screen space. The read-only
 [probe](ready.py) requires two consecutive samples of both
 [the Omarchy bar](https://github.com/omacom/omarchy/blob/quattro/shell/plugins/bar/Bar.qml)
 and [its wallpaper layer](https://github.com/omacom/omarchy/blob/quattro/shell/plugins/background/Background.qml)
-with positive geometry on that output. It discards the JSON. A missing shell or hung probe
-cannot leave the cover up beyond the six-second timeout and fade.
+with positive geometry on that output. It discards the JSON.
+
+On success, the Iris bridge follows a 1.60 s clock with three asynchronous image
+slots. Frame 0 matches the boot hold. The image grows to cover the output before
+the black matte disappears at frame 26. The pupil then becomes transparent,
+showing the real wallpaper. Frame 40 is clear across the entire display.
+Missing sprites, an older film or a probe failure trigger a 260 ms fade.
+An independent six-second timer starts that fade even if the probe hangs.
 
 With the two packages staged and reviewed on Linux, try a single preview from Hyprland
 with `quickshell --path /usr/lib/eyelinux-visuals/Handoff.qml`. The intended integration

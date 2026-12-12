@@ -38,8 +38,8 @@ This is a timing observation on the Mac. No wattage or visual smoothness was mea
 ## First Light · progress and time
 
 The [Plymouth callback](https://wiki.freedesktop.org/Software/Plymouth/Scripts/)
-provides both boot age in seconds and a fraction between zero and one. For First
-Light, the [theme](eyelinux.script) maps the first **40%** to the 65 steps of the
+provides both boot age in seconds and a fraction between zero and one. For Iris
+and First Light, the [theme](eyelinux.script) maps the first **40%** to the 65 steps of the
 outline. It uses the integer part of `65 × min(1, fraction / 0.40)`. Each refresh
 advances by at most one step toward the latest target. Startup estimates can
 jump forward, stall or retreat. The contour never goes backwards. It must reach
@@ -47,10 +47,11 @@ the complete outline before the first purple frame.
 
 The 40% threshold is a design choice to leave time for the eyes and title while
 startup continues. A full lap does **not** signal desktop readiness. Once frame
-65 has been shown, the script anchors the remaining 130 transitions to a new
-clock origin. At 25 fps the final pose arrives 5.20 seconds later. A linear
-6.50-second progress estimate gives the preview's 2.60-second lap and 7.80-second
-target for the first held frame. A different estimate gives a different lap time.
+65 has been shown, the script anchors the remaining transitions to a new clock
+origin. A linear 6.50-second progress estimate gives the preview's 2.60-second
+lap. At 25 fps Iris needs 110 more steps to reach the title hold at 7.00 s.
+First Light needs 130 more steps to reach its hold at 7.80 s. A different
+estimate gives a different lap time.
 
 With no reports, refresh alone plays the nominal timeline. If the target stays
 unchanged for one second the outline continues from there at 25 fps. Progress
@@ -162,3 +163,23 @@ Both timed trials stalled the event loop for 320 ms during the outline and
 skipped poses occurred after closure. These timings measure guest playback
 with a synthetic startup estimate. Native startup and display handoff are
 still unmeasured.
+
+## Iris · December 12
+
+Job 115 exercised Plymouth 26.134.222-3 in the ARM64 guest on a 1920 × 1200
+memory display. The 960 × 540 boot theme occupied 13,634,236 bytes. The full
+pass matched all 176 poses in order, held the title and displayed and cleared
+both synthetic prompts. The interruption test detached the display at pose 10
+and observed no further draws. A separate progress trial verified that the
+line could recover from repeated estimates and stayed closed before any fill.
+
+| Schedule | Injected stalls | First title hold | Skipped poses |
+| --- | ---: | ---: | ---: |
+| Refresh count | 640 ms | 8.175 s | 0 |
+| Boot estimate and elapsed time | 640 ms | 7.052 s | 8 |
+
+The [guest checker](../../virtualization/jobs/115-eyelinux/plymouth/README.md#iris-session-frames)
+decoded all 41 user-session images. The first was opaque and matched the last boot
+pose. The last was entirely transparent. The separate 1.60 s zoom starts after
+the desktop probe succeeds in the user session. The table measures only Plymouth.
+There is no native measurement of the login gap or desktop readiness yet.

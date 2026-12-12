@@ -6,10 +6,21 @@ December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](https://git
 README is a historical milestone. These experiments leave the working installation and boot
 chain alone. No native performance numbers for this build yet.
 
+## December 12 · Iris
+
+**[Iris](../tools/eyelinux-visuals/README.md)** is the default for new previews
+and staged themes. Seymour keeps the galaxy inside his outline. The two e’s
+blink in the lowercase wordmark. Plymouth holds this title until the display
+manager takes over. When enabled in the user session, the optional Quickshell
+transition waits for Omarchy's bar and wallpaper, then zooms through the second
+pupil. The 41 transparent images live outside the boot theme. An offline preview
+simulates the desktop. Native presentation across login remains unverified.
+Boot configuration, Desk and Waybar are unchanged.
+
 ## December 12 · First Light
 
-**[First Light](../tools/eyelinux-visuals/README.md)** is the default for new
-previews and staged themes. A white line follows the boot estimate around a
+**[First Light](../tools/eyelinux-visuals/README.md)** remains available with
+`--film firstlight`. A white line follows the boot estimate around a
 standing pixel portrait of Seymour. The first 40% draws the outline. The
 galaxy, three eyes, double blink and title then run on their own clock.
 The [Plymouth test](../tools/eyelinux-visuals/CADENCE.md#first-light--december-12)

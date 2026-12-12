@@ -7,16 +7,22 @@ import ImageIO
 
 let argv = CommandLine.arguments
 guard argv.count == 3 else {
-    fputs("Usage: swift film.swift FRAME_DIRECTORY NEW_OUTPUT.mp4\n", stderr)
+    fputs("Usage: swift film.swift PREVIEW_OR_FRAME_DIRECTORY NEW_OUTPUT.mp4\n", stderr)
     exit(2)
 }
 let input = URL(fileURLWithPath: argv[1], isDirectory: true)
 let output = URL(fileURLWithPath: argv[2])
 let width = 1920, height = 1080, fps: Int32 = 25
 enum Failure: Error { case input, output, timedOut, decode(Int), mismatch }
-let frames = try FileManager.default.contentsOfDirectory(atPath: input.path)
+// Passing a preview build lets the screening continue into the desktop.
+// A directory of boot frames alone still works for the earlier films.
+let theme = input.appendingPathComponent("usr/share/plymouth/themes/eyelinux")
+let boot = FileManager.default.fileExists(atPath: theme.path) ? theme : input
+let session = input.appendingPathComponent("session")
+let bootCount = try FileManager.default.contentsOfDirectory(atPath: boot.path)
     .filter { $0.hasPrefix("frame-") && $0.hasSuffix(".png") }.count
-guard [126, 156, 201, 216].contains(frames) else { throw Failure.input }
+let frames = bootCount == 181 ? bootCount + 40 : bootCount
+guard [126, 156, 201, 216, 221].contains(frames) else { throw Failure.input }
 let count = frames + (frames == 126 ? 20 : 25)
 guard !FileManager.default.fileExists(atPath: output.path) else { throw Failure.output }
 let settings: [String: Any] = [
@@ -87,7 +93,7 @@ func luma(_ frame: CVPixelBuffer) throws -> [Int] {
         try autoreleasepool {
             var frame: CVPixelBuffer?
             let name = "frame-\(min(i,frames-1)).png"
-            let file = input.appendingPathComponent(name)
+            let file = (i < bootCount || frames == bootCount ? boot : session).appendingPathComponent(name)
             guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
                   let pool = adaptor.pixelBufferPool,
                   CVPixelBufferPoolCreatePixelBuffer(nil,pool,&frame) == kCVReturnSuccess,

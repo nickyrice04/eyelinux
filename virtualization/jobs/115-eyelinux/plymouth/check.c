@@ -13,7 +13,7 @@
 
 enum { FW=960, FH=540, MAX_FRAMES=216, LAP=65 };
 static int W=1600, H=900, frames=126;
-static bool interrupt, delayed, paced, firstlight;
+static bool interrupt, delayed, paced, outlined;
 static double started, arrived;
 static unsigned skipped, pauses;
 
@@ -71,7 +71,7 @@ void ply_pixel_display_draw_area(ply_pixel_display_t *d, int x, int y, int w, in
     unsigned next=matched;
     /* The timed trial can skip late poses. The full checks require every
      * reference pose in order and are deliberately independent of this. */
-    if (paced && (!firstlight || matched>LAP))
+    if (paced && (!outlined || matched>LAP))
         while (next<count && expected[next]!=frame) next++;
     if (next<count && expected[next]==frame) {
         skipped+=next-matched;
@@ -80,25 +80,59 @@ void ply_pixel_display_draw_area(ply_pixel_display_t *d, int x, int y, int w, in
     }
 }
 
+static ply_image_t *load_frame(const char *dir, const char *prefix, int i) {
+    char path[4096];
+    int size=snprintf(path,sizeof path,"%s/%s-%d.png",dir,prefix,i);
+    if (size<=0 || size >= (int)sizeof path) exit(2);
+    ply_image_t *image=ply_image_new(path);
+    if (!image || !ply_image_load(image) || ply_image_get_width(image)!=FW ||
+        ply_image_get_height(image)!=FH) {
+        fprintf(stderr,"cannot decode %s at %d x %d\n",path,FW,FH);
+        exit(2);
+    }
+    return image;
+}
+
 static void reference(const char *theme) {
     for (int i=0;i<frames;i++) {
-        char path[4096];
-        int size = snprintf(path,sizeof path,"%s/frame-%d.png",theme,i);
-        if (size<=0 || size >= (int)sizeof path) exit(2);
-        ply_image_t *image = ply_image_new(path);
-        if (!image || !ply_image_load(image) || ply_image_get_width(image)!=FW ||
-            ply_image_get_height(image)!=FH) {
-            fprintf(stderr,"cannot decode reference frame %d\n",i);
-            exit(2);
-        }
+        ply_image_t *image=load_frame(theme,"frame",i);
         uint64_t value = fingerprint(ply_image_get_data(image),FW);
         if (!count || value!=expected[count-1]) expected[count++] = value;
         ply_image_free(image);
+        /* Both outline films end in six identical frames. Every earlier
+         * transition has to move, including the two blinks in Iris. */
+        if (outlined && count!=(unsigned)(i<frames-6 ? i+1 : frames-5)) {
+            fprintf(stderr,"unexpected outline film hold at frame %d, distinct poses %u\n",i,count);
+            exit(2);
+        }
     }
     /* The initial black canvas can be drawn before the first script refresh. */
     if (count+10<(unsigned)frames || current()!=expected[0]) exit(2);
-    if (firstlight && count!=196) exit(2);
     matched = 1;
+}
+
+/* The session images live outside the boot theme. Decode these without
+ * drawing them through Plymouth or requiring an active compositor. */
+static void check_zoom(const char *dir) {
+    for (int i=0;i<=40;i++) {
+        ply_image_t *image=load_frame(dir,"zoom",i);
+        const uint32_t *pixels=ply_image_get_data(image);
+        if (!i && fingerprint(pixels,FW)!=expected[count-1]) {
+            fprintf(stderr,"the first zoom frame differs from the Plymouth hold\n");
+            exit(2);
+        }
+        if (i==0 || i==40) {
+            unsigned alpha=i==0 ? 255 : 0;
+            for (int j=0;j<FW*FH;j++) {
+                if ((pixels[j]>>24)!=alpha) {
+                    fprintf(stderr,"wrong opacity at zoom frame %d, pixel %d\n",i,j);
+                    exit(2);
+                }
+            }
+        }
+        ply_image_free(image);
+    }
+    puts("Iris session images passed: 41 PNGs, opaque matching hold, clear exit");
 }
 
 static bool has_prompt(void) {
@@ -114,15 +148,15 @@ static void sample_clock(void *unused, ply_event_loop_t *loop) {
     (void)unused;
     if (arrived) return;
     double elapsed=now()-started;
-    if ((pauses==0 && elapsed>=1.2) || (pauses==1 && elapsed>=(firstlight?4.0:2.8))) {
+    if ((pauses==0 && elapsed>=1.2) || (pauses==1 && elapsed>=(outlined?4.0:2.8))) {
         struct timespec delay={.tv_nsec=320000000};
         if (nanosleep(&delay,NULL)) exit(2);
         pauses++;
         elapsed=now()-started;
     }
-    /* First Light reaches 40% at 2.60 s. The other films are time-only. */
+    /* Each outline reaches 40% at 2.60 s. The other films are time-only. */
     if (paced) {
-        double fraction=firstlight ? (elapsed<6.5 ? elapsed/6.5 : 1.0) : 0.51;
+        double fraction=outlined ? (elapsed<6.5 ? elapsed/6.5 : 1.0) : 0.51;
         api->on_boot_progress(splash,71.0+elapsed,fraction);
     }
     ply_event_loop_watch_for_timeout(loop,0.04,sample_clock,NULL);
@@ -256,10 +290,13 @@ fail:
 }
 
 int main(int argc, char **argv) {
-    if (argc!=5) return 2;
-    firstlight=!strcmp(argv[3],"firstlight");
-    if (firstlight) {
-        frames=201;
+    if (argc!=5 && argc!=6) return 2;
+    bool iris=!strcmp(argv[3],"iris");
+    bool full=!strcmp(argv[4],"full");
+    if (argc!=(iris && full ? 6 : 5)) return 2;
+    outlined=iris || !strcmp(argv[3],"firstlight");
+    if (outlined) {
+        frames=iris ? 181 : 201;
         W=1920;
         H=1200;
     } else if (!strcmp(argv[3],"waddle")) {
@@ -277,9 +314,9 @@ int main(int argc, char **argv) {
     } else if (strcmp(argv[3],"parallax")) return 2;
     interrupt=!strcmp(argv[4],"interrupt");
     paced=!strcmp(argv[4],"elapsed");
-    bool trace=firstlight && !strcmp(argv[4],"trace");
+    bool trace=outlined && !strcmp(argv[4],"trace");
     delayed=paced || !strcmp(argv[4],"refresh");
-    if (!interrupt && !delayed && !trace && strcmp(argv[4],"full")) return 2;
+    if (!interrupt && !delayed && !trace && !full) return 2;
     printf("Testing %s at %d x %d (%s)\n",argv[3],W,H,argv[4]);
     void *module = dlopen("/usr/lib/plymouth/script.so",RTLD_NOW | RTLD_LOCAL);
     if (!module) { fprintf(stderr,"%s\n",dlerror()); return 2; }
@@ -291,6 +328,7 @@ int main(int argc, char **argv) {
     canvas = ply_pixel_buffer_new(W,H);
     if (!canvas) return 2;
     reference(argv[2]);
+    if (argc==6) check_zoom(argv[5]);
     splash = api->create_plugin(key);
     if (!splash) return 2;
     api->add_pixel_display(splash,&display);

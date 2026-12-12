@@ -30,6 +30,10 @@ int main(int argc, char **argv) {
     int factor=atoi(argv[1]);
     if (factor<1 || factor>MAX_SCALE) return 2;
     scale=AA*factor; width=W*scale; height=H*scale;
+#ifdef SESSION_FRAMES
+    if (argc==3 && (!strcmp(argv[2],"--session") || !strcmp(argv[2],"--screening")))
+        return session(!strcmp(argv[2],"--screening"));
+#endif
     if (argc==3 && !strcmp(argv[2],"--png-rows")) {
         for (int i=0;i<N;i++) { draw(i); output(); filtered(); }
     } else if (argc>2) {

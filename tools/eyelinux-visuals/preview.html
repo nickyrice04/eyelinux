@@ -6,13 +6,15 @@
 <style>
 :root{color-scheme:dark;font:15px system-ui,sans-serif;background:#0e1014;color:#fff8e9}
 *{box-sizing:border-box}body{margin:0}main{background:#000;display:grid;place-items:center;height:calc(100dvh - 80px)}
+main{position:relative}
+#simulation{position:absolute;top:12px;right:4vw;background:#0e1014ed;color:#d6d8e5;padding:5px 10px;border-radius:5px;font-size:12px}
 img{display:block;width:min(95vw,1320px);max-height:78vh;object-fit:contain}
 footer{display:flex;gap:20px;align-items:center;height:80px;padding:0 4vw;max-width:1200px;margin:auto}
 small{display:block;color:#9ba5b3}button{border:1px solid #343847;border-radius:100px;padding:10px 16px;background:#151820;color:inherit;cursor:pointer;min-width:6rem}
 input{flex:1;min-width:0;accent-color:#c2d6ea}output{color:#bbcce0;font-variant-numeric:tabular-nums}button:hover{background:#262d3d}
 @media(max-width:550px){footer{gap:10px}strong{display:none}img{width:95vw}}
 </style>
-<main><img alt="@ALT@" src="usr/share/plymouth/themes/eyelinux/frame-@LAST@.png"></main>
+<main><img alt="@ALT@" src="@LAST_DIR@/frame-@LAST@.png"><span id="simulation" hidden>Simulated Omarchy desktop</span></main>
 <footer>
 <strong>@TITLE@<small>EYELINUX</small></strong>
 <button type="button">Replay</button>
@@ -21,9 +23,12 @@ input{flex:1;min-width:0;accent-color:#c2d6ea}output{color:#bbcce0;font-variant-
 </footer>
 <script>
 const $=s=>document.querySelector(s), scrub=$('input'), play=$('button');
+const bootLast=@BOOT_LAST@, simulation=$('#simulation');
 let timer, n=@LAST@;
+simulation.hidden=n<=bootLast;
 function frame(i){
-  n=i; $('img').src='usr/share/plymouth/themes/eyelinux/frame-'+i+'.png';
+  n=i; simulation.hidden=n<=bootLast;
+  $('img').src=(n>bootLast?'session':'usr/share/plymouth/themes/eyelinux')+'/frame-'+i+'.png';
   scrub.value=i; $('output').textContent=String(i).padStart(3,'0')+' / @LAST@';
 }
 function stop(){clearInterval(timer);timer=null;play.textContent=n===@LAST@?'Replay':'Play'}
