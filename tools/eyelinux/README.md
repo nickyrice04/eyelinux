@@ -23,8 +23,8 @@ reported a pending sync for AVD. Several unrelated controllers also had pending 
 **Hypothesis.** The missing decoder firmware may keep a power domain awake. Test AVD alone
 with matching idle and playback windows before changing the ALS input. First check whether
 the pending sync persists past boot. Do not remove idle=nop on the strength of the command
-line. Earlier [kernel notes](../../native/boot/26b131-usb1-omarchy-kit-v8.md) describe an
-override after probe. Follow the existing [suspend plan](../../native/power/j716c-suspend-plan.md)
+line. Earlier [kernel notes](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/native/boot/26b131-usb1-omarchy-kit-v8.md) describe an
+override after probe. Follow the existing [suspend plan](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/native/power/j716c-suspend-plan.md)
 only under a separately approved, attended trial. Keep the lid policy disabled.
 
 ## Private firmware inputs
@@ -61,14 +61,17 @@ after a forced kill. The initial curve is a hypothesis, not measured comfort or 
 
 ## Build and verification
 
-Use the existing disposable ARM guest from the checkout root
+The [VM wrapper](../vm-check.sh) needs two sibling directories on the Mac.
+`ilinux-publish` supplies the shared VM lock and `apple-silicon-linux-research`
+supplies the existing disposable ARM guest. Run from the Eyelinux checkout root.
 
 ```bash
-tools/vm-job.sh virtualization/jobs/115-eyelinux astra
+tools/vm-check.sh
 ```
 
-Check the **last** line of the job's out/run.log for exit=0. The VM wrapper may succeed on a
-guest test failure. Job 115 runs tests, verifies the same GGUF checksum as macOS, runs the
+The wrapper prints a fresh directory under `build/` for each run. It checks both
+the completion marker and the final `exit=0` in `job/out/run.log` inside that directory.
+[Job 115](../../virtualization/jobs/115-eyelinux/run.sh) runs tests, verifies the same GGUF checksum as macOS, runs the
 routed shader against software Vulkan in correctness-only mode, builds three packages with
 makepkg, and tests the example [ALPM hook](00-eyelinux-guard.hook) in a disposable scratch
 root. [ALPM hook syntax](https://man.archlinux.org/man/alpm-hooks.5.en) supports both package

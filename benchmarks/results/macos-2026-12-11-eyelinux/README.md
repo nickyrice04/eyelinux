@@ -81,10 +81,12 @@ Desktop work continued, including brief separate model checks. Retest with no ot
 repeat on battery before making power policy. A separate [instruction test](../../eyelinux/quality/README.md)
 found only two exact passes in 20 on this tiny checkpoint. Require external permission gates.
 
-To reproduce with the same local checkpoint and the variables from the inference lab
+Run the [inference lab setup](../../eyelinux/README.md#reproduce-on-macos) first in
+the same shell. Set `QWEN2_MODEL` to the local checkpoint directory if it differs
+from the default below.
 
 ```bash
-m=build/eyelinux/qwen
+m="${QWEN2_MODEL:-build/eyelinux/qwen}"
 caffeinate -i "$PY" -I -B "$b/engine.py" "$m" --length 16384 > "$o/qwen16k.jsonl"
 python3 -I -B "$b/compare.py" "$o/qwen16k.jsonl" --reference benchmarks/results/macos-2026-12-11-eyelinux/qwen16k.json
 caffeinate -i "$PY" -I -B "$b/engine.py" "$m" --energy 30 --balanced --tokens 256 --smcread "$o/smcread"
@@ -118,7 +120,7 @@ different kernels and timing boundaries. There is no native Honeykrisp measureme
 | 4 KiB durable writes, 1 and 4 threads | 260 and 296 IOPS | About 65% before v10 | Pending |
 | Total power at rest | No qualified sample | v8 about 30 W against earlier macOS 8.7 W | Pending |
 
-See the [historical comparison](../../../research/omarchy-m5-upstream-check-2026-12-10.md).
+See the [historical comparison](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/research/omarchy-m5-upstream-check-2026-12-10.md).
 Do not multiply the old ratios by the new baselines. The [storage control](storage.json)
 used one 8 GiB file, one pass, 5 s per random workload. Compare Linux fdatasync with
 macOS F_FULLFSYNC. The temporary file was removed. [llama.cpp](llama.jsonl) build 10280
@@ -128,14 +130,14 @@ on deterministic synthetic Llama 1B Q4_0 averaged 18,508 and 16,060 prompt tok/s
 **Discard the nominal idle figure in native.json for parity.** The battery controller's
 slow refresh gave 27.12 W in the last 25 s, above the next single-thread phase. Direct
 [PSTR](power.jsonl) over a separate 65 s window averaged 15.02 W (median 13.95, range
-11.37–39.64). PDBR averaged 7.11 W, versus [2.24 W in the older 50% display test](../macos-2026-12-02-smc-power/README.md).
+11.37–39.64). PDBR averaged 7.11 W, versus [2.24 W in the older 50% display test](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/benchmarks/results/macos-2026-12-02-smc-power/README.md).
 The display hypothesis needs a matched brightness sweep. Neither sample supports a
 battery-life estimate.
 
 ## Reproduce
 
-Follow the [inference lab](../../eyelinux/README.md). Other controls from the repository root
-with a new work directory and TMPDIR inside build
+For the other controls, run from the Eyelinux checkout root. The storage test
+writes an 8 GiB temporary file. Allow additional space for the GGUF fixture.
 
 ```bash
 mkdir -p build
@@ -150,15 +152,19 @@ caffeinate -i python3 -I -B tools/synth_gguf.py --preset llama3.2-1b --quant q4_
 caffeinate -i llama-bench -m "$o/fixture.gguf" -ngl 99 -t 6 -p 512,2048 -n 128 -r 5 -o jsonl
 ```
 
-The shader build uses the existing runtime in the research checkout. For the FMA test
-omit the routed define, use benchmarks/src/vkcompute.comp and pass 512 7 after the SPIR-V.
+For the shader build, keep the work directory above and set `VULKAN_SDK` to the
+absolute path of an existing runtime with `include/` and `lib/`. Set `MOLTENVK_ICD`
+if the MoltenVK driver manifest is elsewhere. The example uses `glslangValidator`
+and `spirv-val` from your PATH. For the FMA test omit the routed define, use
+`benchmarks/src/vkcompute.comp` and pass `512 7` after the SPIR-V.
 
 ```bash
-RT="$PWD/../apple-silicon-linux-research/virtualization/qemu/runtime"
+RT="${VULKAN_SDK:?Set VULKAN_SDK to the local Vulkan runtime directory}"
+icd="${MOLTENVK_ICD:-$RT/share/vulkan/icd.d/MoltenVK_icd.json}"
 glslangValidator -V benchmarks/eyelinux/routed.comp -o "$o/routed.spv"
 spirv-val "$o/routed.spv"
 clang -O3 -DEYELINUX_ROUTED -I"$RT/include" -L"$RT/lib" -lvulkan -Wl,-rpath,"$RT/lib" benchmarks/src/vkcompute.c -o "$o/routed"
-VK_ICD_FILENAMES="$RT/share/vulkan/icd.d/MoltenVK_icd.json" caffeinate -i "$o/routed" "$o/routed.spv"
+VK_ICD_FILENAMES="$icd" caffeinate -i "$o/routed" "$o/routed.spv"
 ```
 
 ## CPU priority

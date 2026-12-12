@@ -1,6 +1,6 @@
 # Eyelinux • first build plan
 
-December 11, 2026 · J716c · [software roadmap](software-roadmap-2026-12-11.md)
+December 11, 2026 · J716c · [software roadmap](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/research/software-roadmap-2026-12-11.md)
 
 **Start with inference and power.** The owner ranks local AI first. The early 30 W idle estimate
 comes from v8, and there is no matching native v10 inference result. Without the same input,

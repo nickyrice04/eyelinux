@@ -1,6 +1,6 @@
 # Eyelinux · first integrated build
 
-December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](software-roadmap-2026-12-11.md) · [Next native task](../native/boot/linux-agent-next.md)
+December 11, 2026 · [Plan](eyelinux-plan.md) · [Hardware baseline](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/research/software-roadmap-2026-12-11.md) · [Next native task](../native/boot/linux-agent-next.md)
 
 **Confirmed.** The current SSD system is v10. The October desktop described in the original
 README is a historical milestone. These experiments leave the working installation and boot
@@ -64,7 +64,7 @@ batch. No additional boot is needed for the VM tests.
 explains the choice and the uncertainty in third-party comparisons. A faster small model and
 a fast single projection are insufficient to predict full 35B performance. Keep permissions
 in the harness. Keep voice for later. Leave lid sleep disabled until the attended stages of
-the [suspend plan](../native/power/j716c-suspend-plan.md) have passed.
+the [suspend plan](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/native/power/j716c-suspend-plan.md) have passed.
 
 ## How this Mac apportions work
 

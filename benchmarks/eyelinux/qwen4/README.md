@@ -32,16 +32,20 @@ plugin, local conversion or second copy of the weights is needed.
 
 ## Run
 
-Use the existing interpreter with MLX, mlx-lm, NumPy and regex. Set `m` to a verified
-local directory containing the exact files in the manifest. Run the full audit after
+Run from the Eyelinux checkout root. Set `MLX_PYTHON` to the path of an interpreter
+with MLX, mlx-lm, NumPy and regex if it differs from `python3`. Set `QWEN4_MODEL`
+to the existing local checkpoint directory if it lives outside the default path
+below. You can use the files in place. Run the full audit after
 obtaining weights and again after any move or repair. This reads about 62 GB from disk.
 Quit the interactive session with Ctrl+D. Generated text has no authority to run tools.
 
 ```bash
 b=benchmarks/eyelinux/qwen4
-py=../apple-silicon-linux-research/tools/venv/bin/python
-m=build/eyelinux/Qwen4-35B-A3B-oQ8e-mtp
-export TMPDIR="$PWD/$(mktemp -d build/qwen4.XXXXXXXX)"
+py="${MLX_PYTHON:-python3}"
+m="${QWEN4_MODEL:-build/eyelinux/Qwen4-35B-A3B-oQ8e-mtp}"
+mkdir -p build
+o=$(mktemp -d build/qwen4.XXXXXXXX)
+export TMPDIR="$PWD/$o"
 caffeinate -i python3 -I -B "$b/checkpoint.py" "$m" --full
 python3 -I -B "$b/test_checkpoint.py"
 QWEN4_MODEL="$m" "$py" -I -B "$b/test_codec.py"

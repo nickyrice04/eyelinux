@@ -128,9 +128,9 @@ No part of this helper controls a login prompt.
 
 ## The future v10 trial
 
-**Confirmed in source.** [apply-v10](../usb1-omarchy/ssd/update-v10/apply-v10) copies the v9 kernel
+**Confirmed in source.** [apply-v10](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/tools/usb1-omarchy/ssd/update-v10/apply-v10) copies the v9 kernel
 arguments verbatim in `stage2_for`. Its quiet variant only suppresses Aura output. The
-[initramfs](../usb1-omarchy/ssd/ilinux-ssd-install) has a console failure path. Preserve it.
+[initramfs](https://github.com/nickyrice04/ilinux/blob/17b7aa7f25122b6ef970d468de24c87acfc7538d/tools/usb1-omarchy/ssd/ilinux-ssd-install) has a console failure path. Preserve it.
 Nothing here runs a boot updater, changes the theme selection, writes EFI files or replaces
 Omarchy's defaults.
 

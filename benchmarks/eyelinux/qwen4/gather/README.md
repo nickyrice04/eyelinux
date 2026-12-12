@@ -78,15 +78,17 @@ speed remain unmeasured.
 ## Build and verify
 
 From the checkout root, use the same CPython and headers for the build and trial.
+Set `MLX_PYTHON` to the interpreter you plan to use for inference if it differs from `python3`.
 Run as a normal user in a private directory outside any checkpoint. No installation,
 model download or administrative access is required.
 
 ```sh
 q=benchmarks/eyelinux/qwen4
+py="${MLX_PYTHON:-python3}"
 mkdir -p build
 g=$(mktemp -d build/eyelinux-gather.XXXXXXXX)
-python3 -I -B "$q/gather/build.py" "$g"
-python3 -I -B "$q/gather/bench.py" "$g" --reps 5
+"$py" -I -B "$q/gather/build.py" "$g"
+"$py" -I -B "$q/gather/bench.py" "$g" --reps 5
 ```
 
 The default uses a small generated table. Each invocation checks first and last
@@ -101,7 +103,7 @@ is optional and applies only to file-backed mappings.
 ```sh
 for hint in default random random default default random random default
 do
-    python3 -I -B "$q/gather/bench.py" "$g" --model "$MODEL" --batch 1 --tokens 128 --reps 30 --hint "$hint"
+    "$py" -I -B "$q/gather/bench.py" "$g" --model "$MODEL" --batch 1 --tokens 128 --reps 30 --hint "$hint"
 done
 ```
 

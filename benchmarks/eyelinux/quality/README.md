@@ -7,17 +7,21 @@ answer keys are in [quality.py](quality.py). Only the prompt enters the chat.
 
 ## Reproduce
 
-Run from the checkout root with an existing MLX environment. Use a verified, local
+Run from the Eyelinux checkout root. Set `MLX_PYTHON` to your MLX interpreter if it
+differs from `python3`. Set `QWEN2_MODEL` to the directory of your verified local
 safetensors checkpoint with its tokenizer and chat template. Hugging Face offline mode
 is enforced. The runner rejects custom model and tokenizer code declarations.
 It uses the adjacent [engine helpers](../engine.py) for environment and model identity.
 
 ```bash
 q=benchmarks/eyelinux/quality
-py=../apple-silicon-linux-research/tools/venv/bin/python
+py="${MLX_PYTHON:-python3}"
+m="${QWEN2_MODEL:-build/eyelinux/qwen}"
+mkdir -p build
 o=$(mktemp -d build/quality.XXXXXXXX)
-TMPDIR="$PWD/$o" python3 -I -B "$q/test_quality.py"
-caffeinate -i "$py" -I -B "$q/quality.py" build/eyelinux/qwen > "$o/stock.jsonl"
+export TMPDIR="$PWD/$o"
+python3 -I -B "$q/test_quality.py"
+caffeinate -i "$py" -I -B "$q/quality.py" "$m" > "$o/stock.jsonl"
 python3 -I -B "$q/quality.py" --compare "$q/qwen2-05b-4bit.jsonl" "$o/stock.jsonl"
 ```
 

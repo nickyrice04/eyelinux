@@ -33,12 +33,14 @@ for throughput, power and the separate prompt partition test that still fails.
 
 ## Reproduce on macOS
 
-From the checkout root, choose the existing project interpreter with MLX 0.32.3 and mlx-lm
-0.32.0. Set TMPDIR under build before compiling. The directory argument must be new.
+Run from the Eyelinux checkout root. The reference used MLX 0.32.3 and mlx-lm 0.32.0.
+If your MLX interpreter differs from `python3`, set `MLX_PYTHON` to its absolute path
+before running these commands. Each trial creates a fresh directory under `build/`.
 
 ```bash
-export PY=../apple-silicon-linux-research/tools/venv/bin/python
+PY="${MLX_PYTHON:-python3}"
 b=benchmarks/eyelinux
+mkdir -p build
 o=$(mktemp -d build/eyelinux-run.XXXXXXXX)
 export TMPDIR="$PWD/$o"
 clang -O2 benchmarks/src/smcread.c -framework IOKit -o "$o/smcread"
