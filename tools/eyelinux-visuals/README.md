@@ -1,7 +1,7 @@
 # Eyelinux · Focus
 
 A white outline traces a pixel eye on black. A violet galaxy fills the iris.
-Grains of light spill down to form the lowercase title. A tiny silhouette flips
+Grains of light spill down to form the lowercase title. A tiny orange figure flips
 over the y, vaults off the second e and leaps from the l to dot the i.
 The camera moves straight into the pupil until the screen is black.
 
@@ -44,7 +44,7 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 
 | Selection | Theme | Plymouth at 25 fps | Ordered poses | 960 × 540 theme on macOS |
 |---|---|---|---|---|
-| `--film focus` | Focus | 201 frames · 8.04 s | 196 | 8,317,364 bytes |
+| `--film focus` | Focus | 201 frames · 8.04 s | 196 | 8,314,945 bytes |
 | `--film iris` | Iris | 181 frames · 7.24 s | 176 | 13,634,205 bytes |
 | `--film firstlight` | First Light | 201 frames · 8.04 s | 196 | 14,256,116 bytes |
 | `--film nocturne` | Nocturne | 126 frames · 5.04 s | 121 | 11,745,156 bytes |
@@ -55,7 +55,7 @@ Plymouth. A looping animated PNG, numbered contact sheets and a digest list acco
 Scale factors 1 to 4 give widths of 480, 960, 1440 and 1920 pixels. Use the default scale 2
 for boot. `--package-only` stages the theme under `usr/share/plymouth/themes/eyelinux/`.
 Focus and Iris also stage 41 user-session sprites under `usr/share/eyelinux/iris/`.
-At scale 2 these occupy 10,744,608 bytes for Focus and 2,887,440 bytes for Iris.
+At scale 2 these occupy 10,745,177 bytes for Focus and 2,887,440 bytes for Iris.
 Only the selected film goes into the package. The sprites stay outside the boot theme.
 The files in this source directory are templates. The builder fills in the film title,
 frame count and preview description and supplies `hold.png` for the user session.
@@ -83,7 +83,7 @@ uses a pointed lens. The [pixel icon](https://github.com/nickyrice04/local-llm-h
 has a stepped eye, iris and pupil. [focus.c](focus.c) draws an original
 69-column eye with a black center. The angular outline, moving star field
 and [tiny articulated sprite](runner.h) are rendered at the requested size.
-Both e’s stay plain. A faint violet rim picks out Seymour’s silhouette.
+Both e’s stay plain. The orange rim on Seymour matches the dot of the i.
 He stands just 14 pixels tall in the 960 × 540 theme. For a glimpse of
 his three eyes, pause on the l at frame 156 (6.24 seconds).
 
@@ -93,7 +93,7 @@ his three eyes, pause on the l at frame 156 (6.24 seconds).
 | 66–106 | A violet galaxy fills the iris. The eye rises and stardust collects in the letters below. |
 | 107–141 | Seymour lands on the first e, flips to the right fork of the y and plants a hand on the second e. |
 | 142–171 | He vaults onto the l, springs up and lands on the undotted i. |
-| 172–200 | A small gold flash settles into a white dot. The title holds from frame 195. |
+| 172–200 | Seymour becomes the orange dot of the i. A small flare fades behind it. The title holds from frame 195. |
 | 201–240 | The camera centers on the main pupil and accelerates until black reaches the corners. |
 
 The preview uses the 201 boot frames and 40 further zoom frames. The first
@@ -243,7 +243,7 @@ The tests verify checksums, the animated PNG sequence, the themed script and the
 An independent PNG filter decoder compares twelve Focus poses, ten from each
 of Iris and First Light and six from each earlier film with their contact sheets.
 The Focus checks verify the open space in both e’s, the size and landings of
-the sprite, the dot above the i and the black pupil. A flood fill checks that the outline
+the sprite, the orange dot above the white stem and the black pupil. A flood fill checks that the outline
 closes before purple appears. Other checks cover both blinks, the monochrome face
 in First Light, both pupils and their highlights in Iris, the alpha transition
 and the gap between Stargazer's star and the stem of the i.

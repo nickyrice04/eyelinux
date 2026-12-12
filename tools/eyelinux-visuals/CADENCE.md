@@ -187,16 +187,16 @@ There is no native measurement of the login gap or desktop readiness yet.
 ## Focus · December 12
 
 Job 115 used Plymouth 26.134.222-3 in the ARM64 guest with a 1920 × 1200
-memory display. The 960 × 540 Focus boot theme with a 14-pixel Seymour occupied 8,317,294 bytes.
+memory display. The 960 × 540 Focus boot theme with a 14-pixel orange Seymour occupied 8,314,903 bytes.
 The full run matched all 196 distinct poses from 201 files and verified
-the title hold and synthetic prompts. Removing the display at pose 10
+the title hold and synthetic prompts. Removing the display at pose 14
 stopped drawing. A backward progress report did not undo the outline,
 and a jump to 95% still showed the complete eye before the first violet fill.
 
 | Schedule | Injected stalls | First title hold | Skipped poses |
 | --- | ---: | ---: | ---: |
-| Refresh count | 640 ms | 8.973 s | 0 |
-| Boot estimate and elapsed time | 640 ms | 7.868 s | 7 |
+| Refresh count | 640 ms | 8.958 s | 0 |
+| Boot estimate and elapsed time | 640 ms | 7.825 s | 10 |
 
 The [session check](../../virtualization/jobs/115-eyelinux/plymouth/README.md#focus-session-frames)
 verified the color and opacity of the first and last zoom frames and the

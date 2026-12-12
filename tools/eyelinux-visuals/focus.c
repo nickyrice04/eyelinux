@@ -9,7 +9,6 @@ static int session(int preview);
 #include "counter.h"
 
 static const float em=2.30f, cap=185.f, mid=55.28f;
-static const RGB gold={255,217,151};
 static float frame,zoom,cy,cell;
 static float sx(float x) {return 240+cell*x;}
 static float sy(float y) {return cy+cell*y;}
@@ -150,7 +149,7 @@ static void pose(int stance,int beat,float x,float y,float angle,float size,floa
         float u=((i+.5f)/scale-x)/size,v=((j+.5f)/scale-y)/size;
         int a=(int)floorf(u*c+v*s+.5f)+12,b=(int)floorf(v*c-u*s)+12;
         if(a<0 || a>=25 || b<0 || b>=22 || !sprite[b][a]) continue;
-        scene[j*width+i]=pack(tint(rgb(sprite[b][a]),white,flare));
+        scene[j*width+i]=pack(tint(rgb(sprite[b][a]),rgb(RUNNER_ORANGE),flare));
     }
 }
 
@@ -162,7 +161,7 @@ static void sparks(float x,float y,float age) {
         float v=1.1f+rnd()*1.4f, r=age*v*(1-.27f*t);
         float u=x+r*cosf(a),w=y-r*fabsf(sinf(a))+.08f*age*age;
         float rad=.68f+rnd()*.68f;
-        spot(u,w,rad,rad,mul(tint(lilac,gold,rnd()),1-t));
+        spot(u,w,rad,rad,mul(tint(rgb(RUNNER_ORANGE),rgb(0xffd997),rnd()),1-t));
     }
 }
 
@@ -173,13 +172,13 @@ static void relay(void) {
         float a=frame-171,t=ease(a,0,6);
         float r=1.41f*em*zoom*t*(1+.20f*soft((a-6)*.47f));
         float y=mix(ty(5.5f),dotY,t);
-        unsigned color=pack(tint(gold,white,ease(a,6,20)));
+        // Put the flare behind the dot so its center stays orange.
+        float flash=soft((a-5)/2.5f)*ease(a,0,4)*ease(a,19,14);
+        if(flash>0) star(dot,y,2.10f*flash,mul(rgb(RUNNER_ORANGE),flash));
+        sparks(dot,y,a-3);
         for(int j=fmaxf(0,(y-r)*scale);j<fminf(height,ceilf((y+r)*scale));j++)
             for(int i=fmaxf(0,(dot-r)*scale);i<fminf(width,ceilf((dot+r)*scale));i++)
-                if(sq((i+.5f)/scale-dot)+sq((j+.5f)/scale-y)<sq(r)) scene[j*width+i]=color;
-        float flash=soft((a-5)/2.5f)*ease(a,0,4)*ease(a,19,14);
-        if(flash>0) star(dot,y,2.10f*flash,mul(gold,flash));
-        sparks(dot,y,a-3);
+                if(sq((i+.5f)/scale-dot)+sq((j+.5f)/scale-y)<sq(r)) scene[j*width+i]=RUNNER_ORANGE;
     }
     if(frame>=177) return;
     /* Land on the first e, push off the right fork of the y, plant

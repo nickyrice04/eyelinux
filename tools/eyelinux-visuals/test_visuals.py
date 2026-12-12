@@ -209,14 +209,14 @@ class Boot(unittest.TestCase):
                             span = slice(3*(cx-6),3*(cx+6))
                             self.assertFalse(any(any(r[span]) for r in rows[205:211]))
                             self.assertEqual(min(rows[214][span]),255)
-                        # Keep the runner small but legible. Check that the
+                        # Keep the orange runner small but legible. Check that the
                         # silhouette touches each letter between jumps.
                         at = {115:(129,196),129:(176,198),141:(200,196),
                               156:(229,184),165:(238,169),171:(246,198)}
                         if i in at:
                             x,y = at[i]
                             span = slice(3*(x-12),3*(x+12))
-                            footprint = [sum(b>g+15 for r,g,b in struct.iter_unpack("BBB",row[span]))
+                            footprint = [sum(r>g+40 and g>b+20 for r,g,b in struct.iter_unpack("BBB",row[span]))
                                          for row in rows[y-22:y]]
                             self.assertTrue(20 <= sum(footprint) <= 50, (i,footprint))
                             if i != 165:  # Midair on the final leap.
@@ -224,7 +224,8 @@ class Boot(unittest.TestCase):
                         if i in (115,129,141):
                             self.assertLess(max(rows[187][3*244:3*248]),10)
                         if i in (176,200):
-                            self.assertGreater(min(rows[187][3*246:3*247]),120)
+                            # The landing flash and title hold both keep the orange dot.
+                            self.assertEqual(tuple(rows[187][3*246:3*247]),(255,137,54))
                         if i==200:
                             self.assertFalse(any(rows[194][3*244:3*248]))
                             self.assertGreater(min(rows[201][3*246:3*247]),230)

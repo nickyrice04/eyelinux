@@ -4,6 +4,9 @@
 #ifndef EYELINUX_RUNNER_H
 #define EYELINUX_RUNNER_H
 
+// The same orange lights the rim of the sprite and dots the i.
+enum { RUNNER_ORANGE = 0xff8936 };
+
 typedef unsigned char runner_cell[22][25];
 static inline void runner_put(runner_cell pic,int x,int y,int color) {
     if (x>=-12 && x<=12 && y>=-22 && y<0) pic[y+22][x+12]=(unsigned char)color;
@@ -36,9 +39,9 @@ static inline void runner_limb(runner_cell pic,int x,int y,int u,int v,
 
 /* 0 stand, 1 run, 2 land, 3 leap, 4 tuck, 5 vault, 6 reach, 7 cheer. */
 static inline void runner(int stance,int beat) {
-    // The iris lights the upper rim. Only the pause on the l reveals a face.
+    // Only the pause on the l reveals a face.
     static const unsigned colors[]={
-        0,0x26233e,0x383453,0x49456a,0x5b567e,0x726c95,0x8c86af,0xb5afd7
+        0,0x512314,0x7c3419,0xa3491e,0xcf6022,0xe97429,RUNNER_ORANGE,0xffbf7a
     };
     static const char *const body[]={
         "..6.....6.....6..",
