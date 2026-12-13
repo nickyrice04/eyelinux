@@ -198,6 +198,12 @@ def answers(s):
                  '--lexical','random','--submit-every','1'],timeout=135,tail=8)
 
 
+def resume(s):
+    model=Path(os.environ.get('QWEN4_MODEL',ROOT/'build/eyelinux/Qwen4-35B-A3B-oQ8e-mtp'))
+    s.cool(threshold=62,minimum=12)
+    s.job('resume',[mlx_python(),'-I','-B',HERE/'resume.py',model],timeout=240,tail=8)
+
+
 def trained_experts(s):
     model=Path(os.environ.get('QWEN4_MODEL',ROOT/'build/eyelinux/Qwen4-35B-A3B-oQ8e-mtp'))
     for i in range(4):
@@ -261,4 +267,5 @@ def delays(s):
 if __name__ == '__main__':
     main({fn.__name__:fn for fn in (prefix,submit,native,qos,video,smoke,fixture,avcontrol,
          background,utility,trained,grouped,fingerprint,delays,foreground,locality,stride,metal,
-         decode,uhd,encoding,encodecheck,display,trained_experts,isolation,sparse,inventories,answers,forks)} | series.plans)
+         decode,uhd,encoding,encodecheck,display,trained_experts,isolation,sparse,inventories,answers,
+         resume,forks)} | series.plans)

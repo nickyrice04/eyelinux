@@ -135,7 +135,35 @@ def aggregate(folder):
                 periods=result, median_phase=phases_median)
 
 
+def period_rows(data):
+    """Fixed, numeric per-cycle summaries. Omit clocks, paths and the source trace."""
+    fields=('period','scheduled','on_time','late','skipped','late_or_skipped_pct',
+            'wakeup_us_p99','response_us_p99','work_system_W','cycle_system_J','high_C')
+    if data['workers']:
+        fields+=('blocks_s',)
+    if data['chains_per_tick']:
+        fields+=('gpu_host_us_p99',)
+    need(data['version']==1 and data['platform'] in ('macos','linux')
+         and data['plan']==PLANS[(data['workers'],data['chains_per_tick'])]
+         and len(data['periods'])==30,'unknown series')
+    for i,row in enumerate(data['periods'],1):
+        need(row['period']==i and sum(row[k] for k in ('late','skipped','on_time'))
+             ==row['scheduled']==5400,'missing period or tick')
+        values={k:row[k] for k in fields}
+        need(all(type(v) in (int,float) and 0<=v<float('inf') for v in values.values()),
+             'invalid period value')
+        yield dict(protocol=1,system=data['platform'],plan=data['plan'],
+                   **{k:round(v,6) for k,v in values.items()})
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('folder',type=Path)
-    print(json.dumps(aggregate(p.parse_args().folder),indent=2,allow_nan=False))
+    p.add_argument('--periods-only',action='store_true',help='one numeric summary per minute in JSONL')
+    args=p.parse_args()
+    data=aggregate(args.folder)
+    if args.periods_only:
+        for row in list(period_rows(data)):
+            print(json.dumps(row,allow_nan=False))
+    else:
+        print(json.dumps(data,indent=2,allow_nan=False))

@@ -1,0 +1,327 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "layout",
+  "metrics": {
+    "4 KiB 1t read split_first_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 3035.667,
+      "median": 3172.5625,
+      "high": 41257.416,
+      "prefer": "context"
+    },
+    "4 KiB 1t read packed_first_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 1000.209,
+      "median": 1054.938,
+      "high": 12938.041,
+      "prefer": "context"
+    },
+    "4 KiB 1t read split_blocks": {
+      "unit": "blocks",
+      "n": 96,
+      "low": 46,
+      "median": 48.0,
+      "high": 48,
+      "prefer": "context"
+    },
+    "4 KiB 1t read packed_blocks": {
+      "unit": "blocks",
+      "n": 96,
+      "low": 16,
+      "median": 16.0,
+      "high": 16,
+      "prefer": "context"
+    },
+    "4 KiB 1t read packed_first_ratio": {
+      "unit": "×",
+      "n": 96,
+      "low": 0.209527,
+      "median": 0.3341,
+      "high": 1.072387,
+      "prefer": "context"
+    },
+    "4 KiB 32t read split_first_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 93626.416,
+      "median": 95957.6875,
+      "high": 98974.708,
+      "prefer": "context"
+    },
+    "4 KiB 32t read packed_first_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 33646.208,
+      "median": 34411.5625,
+      "high": 36004.667,
+      "prefer": "context"
+    },
+    "4 KiB 32t read split_blocks": {
+      "unit": "blocks",
+      "n": 12,
+      "low": 1392,
+      "median": 1418.0,
+      "high": 1461,
+      "prefer": "context"
+    },
+    "4 KiB 32t read packed_blocks": {
+      "unit": "blocks",
+      "n": 12,
+      "low": 506,
+      "median": 509.5,
+      "high": 511,
+      "prefer": "context"
+    },
+    "4 KiB 32t read packed_first_ratio": {
+      "unit": "×",
+      "n": 12,
+      "low": 0.344616,
+      "median": 0.36076,
+      "high": 0.368752,
+      "prefer": "context"
+    },
+    "4 KiB 1t map split_first_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 592.792,
+      "median": 1168.604,
+      "high": 4020.833,
+      "prefer": "context"
+    },
+    "4 KiB 1t map packed_first_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 633.791,
+      "median": 1163.917,
+      "high": 1549.75,
+      "prefer": "context"
+    },
+    "4 KiB 1t map split_warm_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 0.125,
+      "median": 0.125,
+      "high": 0.167,
+      "prefer": "context"
+    },
+    "4 KiB 1t map packed_warm_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 0.0625,
+      "median": 0.083,
+      "high": 0.084,
+      "prefer": "context"
+    },
+    "4 KiB 1t map packed_first_ratio": {
+      "unit": "×",
+      "n": 96,
+      "low": 0.294321,
+      "median": 0.957252,
+      "high": 1.546287,
+      "prefer": "context"
+    },
+    "4 KiB 32t map split_first_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 5149.375,
+      "median": 10636.0205,
+      "high": 23214.875,
+      "prefer": "context"
+    },
+    "4 KiB 32t map packed_first_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 6829.459,
+      "median": 14629.687,
+      "high": 29110.042,
+      "prefer": "context"
+    },
+    "4 KiB 32t map split_warm_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 3.542,
+      "median": 3.8025,
+      "high": 4.2915,
+      "prefer": "context"
+    },
+    "4 KiB 32t map packed_warm_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 2.375,
+      "median": 2.4375,
+      "high": 2.5,
+      "prefer": "context"
+    },
+    "4 KiB 32t map packed_first_ratio": {
+      "unit": "×",
+      "n": 12,
+      "low": 1.140142,
+      "median": 1.315953,
+      "high": 1.502244,
+      "prefer": "context"
+    },
+    "16 KiB 1t read split_first_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 3236.459,
+      "median": 3519.979,
+      "high": 35517.541,
+      "prefer": "context"
+    },
+    "16 KiB 1t read packed_first_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 1062.5,
+      "median": 1184.687,
+      "high": 8768.917,
+      "prefer": "context"
+    },
+    "16 KiB 1t read split_blocks": {
+      "unit": "blocks",
+      "n": 96,
+      "low": 44,
+      "median": 48.0,
+      "high": 48,
+      "prefer": "context"
+    },
+    "16 KiB 1t read packed_blocks": {
+      "unit": "blocks",
+      "n": 96,
+      "low": 15,
+      "median": 16.0,
+      "high": 16,
+      "prefer": "context"
+    },
+    "16 KiB 1t read packed_first_ratio": {
+      "unit": "×",
+      "n": 96,
+      "low": 0.125853,
+      "median": 0.3385,
+      "high": 0.383377,
+      "prefer": "context"
+    },
+    "16 KiB 32t read split_first_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 81537.25,
+      "median": 86371.104,
+      "high": 91994.833,
+      "prefer": "context"
+    },
+    "16 KiB 32t read packed_first_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 35348.5,
+      "median": 37638.354,
+      "high": 39669.0,
+      "prefer": "context"
+    },
+    "16 KiB 32t read split_blocks": {
+      "unit": "blocks",
+      "n": 12,
+      "low": 1116,
+      "median": 1146.5,
+      "high": 1180,
+      "prefer": "context"
+    },
+    "16 KiB 32t read packed_blocks": {
+      "unit": "blocks",
+      "n": 12,
+      "low": 488,
+      "median": 501.0,
+      "high": 504,
+      "prefer": "context"
+    },
+    "16 KiB 32t read packed_first_ratio": {
+      "unit": "×",
+      "n": 12,
+      "low": 0.411114,
+      "median": 0.435711,
+      "high": 0.47182,
+      "prefer": "context"
+    },
+    "16 KiB 1t map split_first_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 559.25,
+      "median": 1215.7915,
+      "high": 4151.0,
+      "prefer": "context"
+    },
+    "16 KiB 1t map packed_first_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 720.083,
+      "median": 1173.208,
+      "high": 1552.542,
+      "prefer": "context"
+    },
+    "16 KiB 1t map split_warm_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 0.125,
+      "median": 0.125,
+      "high": 0.166,
+      "prefer": "context"
+    },
+    "16 KiB 1t map packed_warm_us": {
+      "unit": "µs",
+      "n": 96,
+      "low": 0.042,
+      "median": 0.083,
+      "high": 0.084,
+      "prefer": "context"
+    },
+    "16 KiB 1t map packed_first_ratio": {
+      "unit": "×",
+      "n": 96,
+      "low": 0.334166,
+      "median": 0.976936,
+      "high": 1.583771,
+      "prefer": "context"
+    },
+    "16 KiB 32t map split_first_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 4648.125,
+      "median": 10780.167,
+      "high": 23113.959,
+      "prefer": "context"
+    },
+    "16 KiB 32t map packed_first_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 6053.291,
+      "median": 13816.3125,
+      "high": 28667.208,
+      "prefer": "context"
+    },
+    "16 KiB 32t map split_warm_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 3.5415,
+      "median": 3.625,
+      "high": 4.229,
+      "prefer": "context"
+    },
+    "16 KiB 32t map packed_warm_us": {
+      "unit": "µs",
+      "n": 12,
+      "low": 2.3545,
+      "median": 2.417,
+      "high": 2.5,
+      "prefer": "context"
+    },
+    "16 KiB 32t map packed_first_ratio": {
+      "unit": "×",
+      "n": 12,
+      "low": 1.139568,
+      "median": 1.293553,
+      "high": 1.412734,
+      "prefer": "context"
+    }
+  }
+}

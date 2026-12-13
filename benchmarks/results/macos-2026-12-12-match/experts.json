@@ -1,0 +1,455 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "experts",
+  "metrics": {
+    "separate wall": {
+      "unit": "µs",
+      "n": 4,
+      "low": 839.542,
+      "median": 907.89575,
+      "high": 955.9375,
+      "prefer": "lower"
+    },
+    "separate encode": {
+      "unit": "µs",
+      "n": 4,
+      "low": 9.2085,
+      "median": 9.448,
+      "high": 9.729,
+      "prefer": "context"
+    },
+    "separate submit": {
+      "unit": "µs",
+      "n": 4,
+      "low": 9.1035,
+      "median": 9.708,
+      "high": 9.895,
+      "prefer": "context"
+    },
+    "separate wait": {
+      "unit": "µs",
+      "n": 4,
+      "low": 818.751,
+      "median": 886.417,
+      "high": 935.1875,
+      "prefer": "context"
+    },
+    "separate span": {
+      "unit": "µs",
+      "n": 4,
+      "low": 704.8125,
+      "median": 706.52075,
+      "high": 721.2085,
+      "prefer": "context"
+    },
+    "separate sum": {
+      "unit": "µs",
+      "n": 4,
+      "low": 56.6045,
+      "median": 56.7815,
+      "high": 57.104,
+      "prefer": "context"
+    },
+    "separate pooled p95": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1809.1399,
+      "median": 1809.1399,
+      "high": 1809.1399,
+      "prefer": "lower"
+    },
+    "drain wall": {
+      "unit": "µs",
+      "n": 4,
+      "low": 217.896,
+      "median": 233.21875,
+      "high": 248.5,
+      "prefer": "lower"
+    },
+    "drain encode": {
+      "unit": "µs",
+      "n": 4,
+      "low": 9.917,
+      "median": 10.15625,
+      "high": 10.271,
+      "prefer": "context"
+    },
+    "drain submit": {
+      "unit": "µs",
+      "n": 4,
+      "low": 3.0,
+      "median": 3.1565,
+      "high": 3.25,
+      "prefer": "context"
+    },
+    "drain wait": {
+      "unit": "µs",
+      "n": 4,
+      "low": 203.8335,
+      "median": 218.24975,
+      "high": 235.604,
+      "prefer": "context"
+    },
+    "drain span": {
+      "unit": "µs",
+      "n": 4,
+      "low": 57.0415,
+      "median": 57.396,
+      "high": 58.25,
+      "prefer": "context"
+    },
+    "drain sum": {
+      "unit": "µs",
+      "n": 4,
+      "low": 56.375,
+      "median": 56.708,
+      "high": 57.354,
+      "prefer": "context"
+    },
+    "drain pooled p95": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1178.84605,
+      "median": 1178.84605,
+      "high": 1178.84605,
+      "prefer": "lower"
+    },
+    "recorded wall": {
+      "unit": "µs",
+      "n": 4,
+      "low": 214.792,
+      "median": 226.55225,
+      "high": 258.9165,
+      "prefer": "lower"
+    },
+    "recorded encode": {
+      "unit": "µs",
+      "n": 4,
+      "low": 3.521,
+      "median": 3.67725,
+      "high": 3.771,
+      "prefer": "context"
+    },
+    "recorded submit": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1.833,
+      "median": 1.87525,
+      "high": 1.9375,
+      "prefer": "context"
+    },
+    "recorded wait": {
+      "unit": "µs",
+      "n": 4,
+      "low": 208.6875,
+      "median": 219.87525,
+      "high": 253.083,
+      "prefer": "context"
+    },
+    "recorded span": {
+      "unit": "µs",
+      "n": 4,
+      "low": 52.4165,
+      "median": 52.75025,
+      "high": 53.0415,
+      "prefer": "context"
+    },
+    "recorded sum": {
+      "unit": "µs",
+      "n": 4,
+      "low": 52.4165,
+      "median": 52.75025,
+      "high": 53.0415,
+      "prefer": "context"
+    },
+    "recorded pooled p95": {
+      "unit": "µs",
+      "n": 1,
+      "low": 677.71655,
+      "median": 677.71655,
+      "high": 677.71655,
+      "prefer": "lower"
+    },
+    "fused wall": {
+      "unit": "µs",
+      "n": 4,
+      "low": 209.7705,
+      "median": 225.906,
+      "high": 242.7085,
+      "prefer": "lower"
+    },
+    "fused encode": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2.792,
+      "median": 2.854,
+      "high": 3.0,
+      "prefer": "context"
+    },
+    "fused submit": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1.8545,
+      "median": 1.88525,
+      "high": 1.917,
+      "prefer": "context"
+    },
+    "fused wait": {
+      "unit": "µs",
+      "n": 4,
+      "low": 204.9165,
+      "median": 219.9275,
+      "high": 237.625,
+      "prefer": "context"
+    },
+    "fused span": {
+      "unit": "µs",
+      "n": 4,
+      "low": 46.25,
+      "median": 47.177,
+      "high": 47.792,
+      "prefer": "context"
+    },
+    "fused sum": {
+      "unit": "µs",
+      "n": 4,
+      "low": 46.25,
+      "median": 47.177,
+      "high": 47.792,
+      "prefer": "context"
+    },
+    "fused pooled p95": {
+      "unit": "µs",
+      "n": 1,
+      "low": 763.1852,
+      "median": 763.1852,
+      "high": 763.1852,
+      "prefer": "lower"
+    },
+    "down-mix wall": {
+      "unit": "µs",
+      "n": 4,
+      "low": 201.958,
+      "median": 215.20875,
+      "high": 231.542,
+      "prefer": "lower"
+    },
+    "down-mix encode": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2.583,
+      "median": 2.6565,
+      "high": 2.729,
+      "prefer": "context"
+    },
+    "down-mix submit": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1.8545,
+      "median": 1.91675,
+      "high": 2.0205,
+      "prefer": "context"
+    },
+    "down-mix wait": {
+      "unit": "µs",
+      "n": 4,
+      "low": 197.354,
+      "median": 210.40625,
+      "high": 226.271,
+      "prefer": "context"
+    },
+    "down-mix span": {
+      "unit": "µs",
+      "n": 4,
+      "low": 37.8125,
+      "median": 38.38525,
+      "high": 39.0625,
+      "prefer": "context"
+    },
+    "down-mix sum": {
+      "unit": "µs",
+      "n": 4,
+      "low": 37.8125,
+      "median": 38.38525,
+      "high": 39.0625,
+      "prefer": "context"
+    },
+    "down-mix pooled p95": {
+      "unit": "µs",
+      "n": 1,
+      "low": 475.1125,
+      "median": 475.1125,
+      "high": 475.1125,
+      "prefer": "lower"
+    },
+    "up-simd wall": {
+      "unit": "µs",
+      "n": 4,
+      "low": 209.375,
+      "median": 217.823,
+      "high": 241.4165,
+      "prefer": "lower"
+    },
+    "up-simd encode": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2.8545,
+      "median": 2.88525,
+      "high": 2.958,
+      "prefer": "context"
+    },
+    "up-simd submit": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1.813,
+      "median": 1.917,
+      "high": 2.0,
+      "prefer": "context"
+    },
+    "up-simd wait": {
+      "unit": "µs",
+      "n": 4,
+      "low": 204.417,
+      "median": 213.0005,
+      "high": 235.063,
+      "prefer": "context"
+    },
+    "up-simd span": {
+      "unit": "µs",
+      "n": 4,
+      "low": 45.3545,
+      "median": 45.89575,
+      "high": 46.271,
+      "prefer": "context"
+    },
+    "up-simd sum": {
+      "unit": "µs",
+      "n": 4,
+      "low": 45.3545,
+      "median": 45.89575,
+      "high": 46.271,
+      "prefer": "context"
+    },
+    "up-simd pooled p95": {
+      "unit": "µs",
+      "n": 1,
+      "low": 591.74025,
+      "median": 591.74025,
+      "high": 591.74025,
+      "prefer": "lower"
+    },
+    "fused-simd wall": {
+      "unit": "µs",
+      "n": 4,
+      "low": 197.4165,
+      "median": 215.1355,
+      "high": 230.0205,
+      "prefer": "lower"
+    },
+    "fused-simd encode": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2.8545,
+      "median": 2.9895,
+      "high": 3.084,
+      "prefer": "context"
+    },
+    "fused-simd submit": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1.875,
+      "median": 1.89575,
+      "high": 1.9165,
+      "prefer": "context"
+    },
+    "fused-simd wait": {
+      "unit": "µs",
+      "n": 4,
+      "low": 190.625,
+      "median": 209.9065,
+      "high": 224.9375,
+      "prefer": "context"
+    },
+    "fused-simd span": {
+      "unit": "µs",
+      "n": 4,
+      "low": 44.146,
+      "median": 44.33325,
+      "high": 44.833,
+      "prefer": "context"
+    },
+    "fused-simd sum": {
+      "unit": "µs",
+      "n": 4,
+      "low": 44.146,
+      "median": 44.33325,
+      "high": 44.833,
+      "prefer": "context"
+    },
+    "fused-simd pooled p95": {
+      "unit": "µs",
+      "n": 1,
+      "low": 346.8023,
+      "median": 346.8023,
+      "high": 346.8023,
+      "prefer": "lower"
+    },
+    "down-mix-simd wall": {
+      "unit": "µs",
+      "n": 4,
+      "low": 193.396,
+      "median": 202.344,
+      "high": 215.292,
+      "prefer": "lower"
+    },
+    "down-mix-simd encode": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2.521,
+      "median": 2.6045,
+      "high": 2.667,
+      "prefer": "context"
+    },
+    "down-mix-simd submit": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1.8335,
+      "median": 1.8955,
+      "high": 1.9165,
+      "prefer": "context"
+    },
+    "down-mix-simd wait": {
+      "unit": "µs",
+      "n": 4,
+      "low": 188.792,
+      "median": 197.4375,
+      "high": 211.021,
+      "prefer": "context"
+    },
+    "down-mix-simd span": {
+      "unit": "µs",
+      "n": 4,
+      "low": 37.271,
+      "median": 37.677,
+      "high": 49.2085,
+      "prefer": "context"
+    },
+    "down-mix-simd sum": {
+      "unit": "µs",
+      "n": 4,
+      "low": 37.271,
+      "median": 37.677,
+      "high": 49.2085,
+      "prefer": "context"
+    },
+    "down-mix-simd pooled p95": {
+      "unit": "µs",
+      "n": 1,
+      "low": 515.78935,
+      "median": 515.78935,
+      "high": 515.78935,
+      "prefer": "lower"
+    }
+  }
+}

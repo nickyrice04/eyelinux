@@ -1,0 +1,103 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "encoding",
+  "metrics": {
+    "CPU ssim": {
+      "unit": "SSIM",
+      "n": 4,
+      "low": 0.998593,
+      "median": 0.998593,
+      "high": 0.998593,
+      "prefer": "context"
+    },
+    "CPU worst_frame_ssim": {
+      "unit": "SSIM",
+      "n": 4,
+      "low": 0.998203,
+      "median": 0.998203,
+      "high": 0.998203,
+      "prefer": "context"
+    },
+    "CPU mbps": {
+      "unit": "Mb/s",
+      "n": 4,
+      "low": 10.046173,
+      "median": 10.046173,
+      "high": 10.046173,
+      "prefer": "context"
+    },
+    "CPU max_gop": {
+      "unit": "frames",
+      "n": 4,
+      "low": 30,
+      "median": 30.0,
+      "high": 30,
+      "prefer": "context"
+    },
+    "CPU elapsed": {
+      "unit": "s",
+      "n": 4,
+      "low": 19.564707,
+      "median": 19.629877,
+      "high": 19.931906,
+      "prefer": "context"
+    },
+    "CPU system with 4s tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 524.930986,
+      "median": 530.300571,
+      "high": 541.082003,
+      "prefer": "context"
+    },
+    "hardware ssim": {
+      "unit": "SSIM",
+      "n": 4,
+      "low": 0.995557,
+      "median": 0.995557,
+      "high": 0.995557,
+      "prefer": "context"
+    },
+    "hardware worst_frame_ssim": {
+      "unit": "SSIM",
+      "n": 4,
+      "low": 0.990346,
+      "median": 0.990346,
+      "high": 0.990346,
+      "prefer": "context"
+    },
+    "hardware mbps": {
+      "unit": "Mb/s",
+      "n": 4,
+      "low": 9.988964,
+      "median": 9.988964,
+      "high": 9.988964,
+      "prefer": "context"
+    },
+    "hardware max_gop": {
+      "unit": "frames",
+      "n": 4,
+      "low": 30,
+      "median": 30.0,
+      "high": 30,
+      "prefer": "context"
+    },
+    "hardware elapsed": {
+      "unit": "s",
+      "n": 4,
+      "low": 2.863827,
+      "median": 2.869231,
+      "high": 2.87432,
+      "prefer": "context"
+    },
+    "hardware system with 4s tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 134.473377,
+      "median": 140.886268,
+      "high": 151.656659,
+      "prefer": "context"
+    }
+  }
+}

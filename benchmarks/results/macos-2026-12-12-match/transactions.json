@@ -1,0 +1,79 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "transactions",
+  "metrics": {
+    "group 1 total_ms": {
+      "unit": "ms",
+      "n": 6,
+      "low": 2789.089542,
+      "median": 2812.971062,
+      "high": 2880.167875,
+      "prefer": "lower"
+    },
+    "group 1 commit_us_p99": {
+      "unit": "µs",
+      "n": 6,
+      "low": 4210.833,
+      "median": 4253.75,
+      "high": 4708.334,
+      "prefer": "lower"
+    },
+    "group 1 wal_bytes": {
+      "unit": "bytes",
+      "n": 6,
+      "low": 9496632,
+      "median": 9496632.0,
+      "high": 9496632,
+      "prefer": "lower"
+    },
+    "group 8 total_ms": {
+      "unit": "ms",
+      "n": 6,
+      "low": 393.496833,
+      "median": 396.867521,
+      "high": 402.549917,
+      "prefer": "lower"
+    },
+    "group 8 commit_us_p99": {
+      "unit": "µs",
+      "n": 6,
+      "low": 7789.042,
+      "median": 7886.7915,
+      "high": 8736.917,
+      "prefer": "lower"
+    },
+    "group 8 wal_bytes": {
+      "unit": "bytes",
+      "n": 6,
+      "low": 3963472,
+      "median": 3963472.0,
+      "high": 3963472,
+      "prefer": "lower"
+    },
+    "group 32 total_ms": {
+      "unit": "ms",
+      "n": 6,
+      "low": 110.420709,
+      "median": 112.951396,
+      "high": 115.323666,
+      "prefer": "lower"
+    },
+    "group 32 commit_us_p99": {
+      "unit": "µs",
+      "n": 6,
+      "low": 7652.167,
+      "median": 7875.646,
+      "high": 8863.25,
+      "prefer": "lower"
+    },
+    "group 32 wal_bytes": {
+      "unit": "bytes",
+      "n": 6,
+      "low": 3370192,
+      "median": 3370192.0,
+      "high": 3370192,
+      "prefer": "lower"
+    }
+  }
+}

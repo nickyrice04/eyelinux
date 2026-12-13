@@ -1,0 +1,66 @@
+{
+  "protocol": 1,
+  "ffmpeg": {
+    "ffmpeg": "9.0.2",
+    "x264_core": "165",
+    "x264_revision": "3222",
+    "x264_commit": "b35605a"
+  },
+  "source": {
+    "count": 120,
+    "digest": "7da0ced02b0735aa9fd99382d0b26b02c63d453cf51384e8ba88df4d92719a9d",
+    "blocks": [
+      "bb4a7000be4968785f50f50f3ee853164d57ae301d28ae71999cdd520f5587b5",
+      "05f0071ea1047e0c26fac67bfeb4ceb96ff2118af69eec7ba2e783b9a2bd0dea",
+      "ae089e4ca4b1bd7c9c48b8e39a67b1d6dfe776101f30e9c60ce28395fdb6e048",
+      "90b4385019534ef2720771d2cb4781a00e87076ea24803f7680ace53e4541eeb",
+      "b66b4186f3679eab79b762f54ce0c6fd6126d4ee31376ce6f2fc8a6fcc22f01a",
+      "27a5520bfa152505d7f6d980c7883fbce3fe01af3abd61484f2c6a61b2fa9647",
+      "d65137508485930bb04d1fc1d1e28695a7b85a17e2459c4c99dcadff6118f4db",
+      "cc456b820549a8740bce5dd6d4c01b97113fca664f303aee59c10c533da83712",
+      "e6c8a749f3fc6ff4099a91c9009e49fff3f98e41554e3754fa21a2b895fe6c05",
+      "4b41a19faadc6c369227aecc357492eacf44d15e15bb173766ed0a343b958d5b",
+      "cc63ea69a6f26a5dc2db654ab8f06aab2715f75e6cfc69569d2a05feb79549c1",
+      "2e29d366e155376ebb0e7db84fdc9897d1731e60ff480a4a553c524581918ceb"
+    ]
+  },
+  "decoded": {
+    "count": 120,
+    "digest": "7e3b6d54800cbfb45884da6fb8f0f865d96949fc04a72a822cc0d30da199ce2d",
+    "blocks": [
+      "ad1f187b8a585b08abf831bce776a6654d5f3e40de4de0a83caa1fe081b0d276",
+      "740cdf286892eb244c2befc584658f56a06dceccb7c27c9188dc972db9677080",
+      "5d7157df735086f1bd9e63407fb4f89a1136044de4f6923fc5f5fe77795e5493",
+      "370bc7acdaaa1b41d6f403f9732206c366d446d847720b1f58d18859385a65a0",
+      "948c56c4dd18cc80f37b85fcc3fa9d7fd501f6e93513f8ca5bf98a5e4c1d4c3b",
+      "6d713a9c41c35f5c44652ce7884e2e661e7cd7d99c37fc10332361eb2d9dcad2",
+      "e5968fa1ed4959c51c37eaf542b0caffb1fec4337993f577d7c31b77fc95133f",
+      "0948ca32d65cd8e5dccfdff822c3a69f76d0afc449a6a85d1a98586342ac546f",
+      "75d95bd14ff81f2557aaf98179b0d55e22a40d5b665d5dbc234ae882cfed25cd",
+      "9f910c307903c7ed939d22ba62149cee0512099266f3e4894758716bd7c44258",
+      "b6d96e20a8b00e547eed0934b6f12a5a2f5781578c3e4db927308fbdd09c2d9b",
+      "e98c2ca796f4134d1d5158ddb95edb6322831d70b85de6c054c483edcde9f365"
+    ]
+  },
+  "nals": {
+    "vcl": {
+      "count": 120,
+      "digest": "62bff60d0eac7c9c0628967f714f29fe789aae095260c4955fc880417cfbcc71"
+    },
+    "sei": {
+      "count": 1,
+      "digest": "a9e86dbbef8d29e00500cb7b8104c9e59f5ec75a7429c9ee3d53acb098de88f2"
+    },
+    "parameter": {
+      "count": 2,
+      "digest": "0394d0e0f42657761f5e4660deeae304c859064a0f4ede7f4476478ff82a7680"
+    },
+    "other": {
+      "count": 0,
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "stream": "f86743a5b2a537b07b0364dfaf61d8cac3a56807f494e1b717491d66d291c87e",
+  "hash_muxer": "f86743a5b2a537b07b0364dfaf61d8cac3a56807f494e1b717491d66d291c87e",
+  "bytes": 4253033
+}

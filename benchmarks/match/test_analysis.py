@@ -41,6 +41,48 @@ class Temporary(unittest.TestCase):
 
 
 class Handoff(Temporary):
+    def test_period_totals(self):
+        from statistics import median
+        rows=read(readout.REFERENCE/'periods.jsonl')
+        self.assertEqual(len(rows),90)
+        for (workers,chains),plan in series_report.PLANS.items():
+            mac=readout.load_reference(plan)['metrics']
+            values=[r for r in rows if r['plan']==plan]
+            data=dict(version=1,platform='macos',plan=plan,periods=values,
+                      workers=workers,chains_per_tick=chains)
+            self.assertEqual(list(series_report.period_rows(data)),values)
+            for k in ('late','skipped','on_time'):
+                self.assertEqual(sum(r[k] for r in values),mac[k]['median'])
+            for k in ('wakeup_us_p99','response_us_p99','late_or_skipped_pct',
+                      'work_system_W','cycle_system_J','high_C'):
+                self.assertAlmostEqual(median(r[k] for r in values),mac[k]['median'],delta=1.5e-6)
+            values[-1]=dict(values[-1],scheduled=5399)
+            with self.assertRaises(ValueError):
+                list(series_report.period_rows(data))
+
+    def test_shipped_references(self):
+        """Every advertised group must be comparable from a source-only clone."""
+        import fingerprint
+        plans=[p for group in visit.GROUPS.values() for p in group]
+        self.assertCountEqual(plans,(*readout.PLANS,'fingerprint'))
+        self.assertEqual({p.stem for p in readout.REFERENCE.glob('*.json')},set(plans))
+        for name in plans:
+            with self.subTest(plan=name):
+                ref=readout.load_reference(name)
+                if name=='fingerprint':
+                    self.assertTrue(all(fingerprint.compare(ref,ref)['equal'].values()))
+                    continue
+                self.assertEqual(set(ref),{'protocol','plan','system','metrics'})
+                # Exercise formatting without a physical sensor or a fabricated run.
+                control=dict(ref,diagnostics=dict(jobs=0,samples=0))
+                with contextlib.redirect_stdout(io.StringIO()) as text:
+                    readout.show(control,ref)
+                results=[s for s in text.getvalue().splitlines() if s.startswith('| ')][2:]
+                self.assertEqual(len(results),len(ref['metrics']))
+                for row,value in zip(results,ref['metrics'].values()):
+                    comparable=value['prefer']!='context' and value['median']>0
+                    self.assertTrue(row.endswith(' 1.000× |' if comparable else ' — |'))
+
     def test_preview(self):
         for group,plans in visit.GROUPS.items():
             jobs=visit.schedule(group,'a-1',self.root)

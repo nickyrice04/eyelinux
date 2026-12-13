@@ -1,0 +1,127 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "storage",
+  "metrics": {
+    "seqwrite 1T 8192 KiB": {
+      "unit": "MB/s",
+      "n": 3,
+      "low": 5911.7,
+      "median": 8472.9,
+      "high": 8829.8,
+      "prefer": "higher"
+    },
+    "seqread 1T 8192 KiB": {
+      "unit": "MB/s",
+      "n": 3,
+      "low": 10191.6,
+      "median": 10262.4,
+      "high": 10296.2,
+      "prefer": "higher"
+    },
+    "seqread 4T 8192 KiB": {
+      "unit": "MB/s",
+      "n": 3,
+      "low": 12212.3,
+      "median": 12335.1,
+      "high": 12342.1,
+      "prefer": "higher"
+    },
+    "randread 1T 4 KiB": {
+      "unit": "MB/s",
+      "n": 3,
+      "low": 69.0,
+      "median": 69.3,
+      "high": 69.5,
+      "prefer": "higher"
+    },
+    "randread 1T 4 KiB lat_us_p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 57.0,
+      "median": 57.0,
+      "high": 57.0,
+      "prefer": "lower"
+    },
+    "randread 1T 4 KiB lat_us_p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 79.0,
+      "median": 79.0,
+      "high": 80.0,
+      "prefer": "lower"
+    },
+    "randread 8T 4 KiB": {
+      "unit": "MB/s",
+      "n": 3,
+      "low": 514.4,
+      "median": 521.0,
+      "high": 524.9,
+      "prefer": "higher"
+    },
+    "randread 8T 4 KiB lat_us_p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 60.0,
+      "median": 60.0,
+      "high": 61.0,
+      "prefer": "lower"
+    },
+    "randread 8T 4 KiB lat_us_p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 95.0,
+      "median": 95.0,
+      "high": 95.0,
+      "prefer": "lower"
+    },
+    "randread 1T 16 KiB": {
+      "unit": "MB/s",
+      "n": 3,
+      "low": 245.7,
+      "median": 249.4,
+      "high": 252.1,
+      "prefer": "higher"
+    },
+    "randread 1T 16 KiB lat_us_p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 63.0,
+      "median": 64.0,
+      "high": 65.0,
+      "prefer": "lower"
+    },
+    "randread 1T 16 KiB lat_us_p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 86.0,
+      "median": 88.0,
+      "high": 88.0,
+      "prefer": "lower"
+    },
+    "fullsyncwrite 1T 4 KiB": {
+      "unit": "MB/s",
+      "n": 3,
+      "low": 1.1,
+      "median": 1.1,
+      "high": 1.1,
+      "prefer": "higher"
+    },
+    "fullsyncwrite 1T 4 KiB lat_us_p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 3861.0,
+      "median": 3906.0,
+      "high": 3922.0,
+      "prefer": "lower"
+    },
+    "fullsyncwrite 1T 4 KiB lat_us_p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 4246.0,
+      "median": 4402.0,
+      "high": 4594.0,
+      "prefer": "lower"
+    }
+  }
+}

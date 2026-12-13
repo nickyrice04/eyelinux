@@ -1,0 +1,23 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "uhd",
+  "metrics": {
+    "CPU local movie and 3 s tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 308.710511,
+      "median": 314.768012,
+      "high": 319.785463,
+      "prefer": "context"
+    },
+    "hardware local movie and 3 s tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 246.136965,
+      "median": 251.418347,
+      "high": 264.806279,
+      "prefer": "context"
+    }
+  }
+}

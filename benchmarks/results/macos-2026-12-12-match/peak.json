@@ -1,0 +1,143 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "peak",
+  "metrics": {
+    "fma 1T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 121.557,
+      "median": 122.529,
+      "high": 123.897,
+      "prefer": "higher"
+    },
+    "fma 6T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 679.154,
+      "median": 687.392,
+      "high": 689.186,
+      "prefer": "higher"
+    },
+    "fma 12T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 1155.903,
+      "median": 1160.392,
+      "high": 1171.726,
+      "prefer": "higher"
+    },
+    "fma 18T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 1588.761,
+      "median": 1613.185,
+      "high": 1629.504,
+      "prefer": "higher"
+    },
+    "freq 1T": {
+      "unit": "GHz(est)",
+      "n": 5,
+      "low": 4.406,
+      "median": 4.476,
+      "high": 4.482,
+      "prefer": "higher"
+    },
+    "intmix 1T": {
+      "unit": "Gop/s",
+      "n": 5,
+      "low": 20.392,
+      "median": 20.718,
+      "high": 20.771,
+      "prefer": "higher"
+    },
+    "intmix 6T": {
+      "unit": "Gop/s",
+      "n": 5,
+      "low": 113.636,
+      "median": 114.936,
+      "high": 115.385,
+      "prefer": "higher"
+    },
+    "intmix 12T": {
+      "unit": "Gop/s",
+      "n": 5,
+      "low": 185.071,
+      "median": 191.121,
+      "high": 192.555,
+      "prefer": "higher"
+    },
+    "intmix 18T": {
+      "unit": "Gop/s",
+      "n": 5,
+      "low": 254.79,
+      "median": 259.759,
+      "high": 261.997,
+      "prefer": "higher"
+    },
+    "pingpong 1T": {
+      "unit": "us",
+      "n": 5,
+      "low": 3.983,
+      "median": 4.081,
+      "high": 4.194,
+      "prefer": "lower"
+    },
+    "sgemm 1T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 58.097,
+      "median": 58.143,
+      "high": 59.456,
+      "prefer": "higher"
+    },
+    "sgemm 6T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 318.379,
+      "median": 323.406,
+      "high": 325.686,
+      "prefer": "higher"
+    },
+    "sgemm 12T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 515.936,
+      "median": 523.036,
+      "high": 524.979,
+      "prefer": "higher"
+    },
+    "sgemm 18T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 689.724,
+      "median": 696.307,
+      "high": 702.256,
+      "prefer": "higher"
+    },
+    "sme_f32 1T": {
+      "unit": "GFLOP/s",
+      "n": 5,
+      "low": 2147.275,
+      "median": 2153.551,
+      "high": 2156.463,
+      "prefer": "higher"
+    },
+    "sort 1T": {
+      "unit": "Melem/s",
+      "n": 5,
+      "low": 23.184,
+      "median": 23.253,
+      "high": 23.314,
+      "prefer": "higher"
+    },
+    "syscall 1T": {
+      "unit": "ns",
+      "n": 5,
+      "low": 91.62,
+      "median": 92.81,
+      "high": 96.45,
+      "prefer": "lower"
+    }
+  }
+}

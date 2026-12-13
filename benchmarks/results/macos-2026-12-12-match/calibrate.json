@@ -1,0 +1,127 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "calibrate",
+  "metrics": {
+    "0cpu 0chains default missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 0,
+      "median": 0,
+      "high": 0,
+      "prefer": "lower"
+    },
+    "0cpu 0chains default p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 3975.334,
+      "median": 3975.334,
+      "high": 3975.334,
+      "prefer": "lower"
+    },
+    "1cpu 0chains default missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 0,
+      "median": 0,
+      "high": 0,
+      "prefer": "lower"
+    },
+    "1cpu 0chains default p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 3920.667,
+      "median": 3920.667,
+      "high": 3920.667,
+      "prefer": "lower"
+    },
+    "1cpu 0chains default worker": {
+      "unit": "blocks/s",
+      "n": 1,
+      "low": 41791.045522,
+      "median": 41791.045522,
+      "high": 41791.045522,
+      "prefer": "higher"
+    },
+    "2cpu 0chains default missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 1,
+      "median": 1,
+      "high": 1,
+      "prefer": "lower"
+    },
+    "2cpu 0chains default p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 3997.0,
+      "median": 3997.0,
+      "high": 3997.0,
+      "prefer": "lower"
+    },
+    "2cpu 0chains default worker": {
+      "unit": "blocks/s",
+      "n": 1,
+      "low": 83530.19282,
+      "median": 83530.19282,
+      "high": 83530.19282,
+      "prefer": "higher"
+    },
+    "0cpu 1chains default missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 76,
+      "median": 76,
+      "high": 76,
+      "prefer": "lower"
+    },
+    "0cpu 1chains default p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 9306.0,
+      "median": 9306.0,
+      "high": 9306.0,
+      "prefer": "lower"
+    },
+    "0cpu 4chains default missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 144,
+      "median": 144,
+      "high": 144,
+      "prefer": "lower"
+    },
+    "0cpu 4chains default p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 10165.667,
+      "median": 10165.667,
+      "high": 10165.667,
+      "prefer": "lower"
+    },
+    "2cpu 4chains default missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 3,
+      "median": 3,
+      "high": 3,
+      "prefer": "lower"
+    },
+    "2cpu 4chains default p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 7788.0,
+      "median": 7788.0,
+      "high": 7788.0,
+      "prefer": "lower"
+    },
+    "2cpu 4chains default worker": {
+      "unit": "blocks/s",
+      "n": 1,
+      "low": 83809.722807,
+      "median": 83809.722807,
+      "high": 83809.722807,
+      "prefer": "higher"
+    }
+  }
+}

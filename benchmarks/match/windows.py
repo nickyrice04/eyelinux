@@ -107,10 +107,12 @@ def window(samples, start, end, tail=0):
     return result
 
 
-def verify(samples, interval, ceiling=85):
+def verify(samples, interval, ceiling=85, *, expected_ac=1):
     need(len(samples) >= 2 and 0.1 <= interval <= 1 and 0 < ceiling <= 90, 'sample count or cadence')
+    need(expected_ac in (0,1), 'power source')
     for x in samples:
-        need(x['ac']==1 and qualified_thermal(x) and 0 < x['TCMb'] < ceiling,
+        need(type(x['ac']) is int and x['ac']==expected_ac and qualified_thermal(x)
+             and 0 < x['TCMb'] < ceiling,
              'power or thermal qualification failed')
         need(0 < x['PSTR'] < 250 and math.isfinite(x['t']), 'invalid meter reading')
     for a,b in zip(samples, samples[1:]):

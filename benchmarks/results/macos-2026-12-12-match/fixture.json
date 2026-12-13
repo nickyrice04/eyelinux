@@ -1,0 +1,31 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "fixture",
+  "metrics": {
+    "prompt 512": {
+      "unit": "tok/s",
+      "n": 3,
+      "low": 16774.328104,
+      "median": 16922.035759,
+      "high": 17029.549313,
+      "prefer": "higher"
+    },
+    "prompt 2048": {
+      "unit": "tok/s",
+      "n": 3,
+      "low": 14549.721338,
+      "median": 14588.29553,
+      "high": 14607.775788,
+      "prefer": "higher"
+    },
+    "generation 128": {
+      "unit": "tok/s",
+      "n": 3,
+      "low": 396.735542,
+      "median": 400.576864,
+      "high": 402.234863,
+      "prefer": "higher"
+    }
+  }
+}

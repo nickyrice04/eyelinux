@@ -1,0 +1,127 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "prefix",
+  "metrics": {
+    "whole per group": {
+      "unit": "ms",
+      "n": 4,
+      "low": 385.8105,
+      "median": 386.935,
+      "high": 388.2665,
+      "prefer": "lower"
+    },
+    "whole initial_first_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 83.5205,
+      "median": 83.5205,
+      "high": 83.5205,
+      "prefer": "lower"
+    },
+    "whole followup_first_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 83.539,
+      "median": 83.539,
+      "high": 83.539,
+      "prefer": "lower"
+    },
+    "whole after_first_per_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 3.376,
+      "median": 3.376,
+      "high": 3.376,
+      "prefer": "lower"
+    },
+    "whole J per group with shared tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 68.249299,
+      "median": 69.797693,
+      "high": 70.571924,
+      "prefer": "context"
+    },
+    "split per group": {
+      "unit": "ms",
+      "n": 4,
+      "low": 427.984,
+      "median": 429.47125,
+      "high": 431.1055,
+      "prefer": "lower"
+    },
+    "split initial_first_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 94.023,
+      "median": 94.023,
+      "high": 94.023,
+      "prefer": "lower"
+    },
+    "split followup_first_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 93.8445,
+      "median": 93.8445,
+      "high": 93.8445,
+      "prefer": "lower"
+    },
+    "split after_first_per_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 3.34525,
+      "median": 3.34525,
+      "high": 3.34525,
+      "prefer": "lower"
+    },
+    "split J per group with shared tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 72.298295,
+      "median": 73.075553,
+      "high": 73.825049,
+      "prefer": "context"
+    },
+    "reuse per group": {
+      "unit": "ms",
+      "n": 4,
+      "low": 185.7765,
+      "median": 186.41425,
+      "high": 187.043,
+      "prefer": "lower"
+    },
+    "reuse initial_first_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 94.137,
+      "median": 94.137,
+      "high": 94.137,
+      "prefer": "lower"
+    },
+    "reuse followup_first_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 13.2355,
+      "median": 13.2355,
+      "high": 13.2355,
+      "prefer": "lower"
+    },
+    "reuse after_first_per_token_median_ms": {
+      "unit": "ms",
+      "n": 1,
+      "low": 3.333125,
+      "median": 3.333125,
+      "high": 3.333125,
+      "prefer": "lower"
+    },
+    "reuse J per group with shared tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 37.314852,
+      "median": 38.408476,
+      "high": 39.570961,
+      "prefer": "context"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "mixed",
+  "metrics": {
+    "response_us_p99": {
+      "unit": "µs",
+      "n": 30,
+      "low": 5102.334,
+      "median": 9048.5,
+      "high": 9461.334,
+      "prefer": "lower"
+    },
+    "wakeup_us_p99": {
+      "unit": "µs",
+      "n": 30,
+      "low": 2405.667,
+      "median": 3280.0,
+      "high": 3397.334,
+      "prefer": "lower"
+    },
+    "late_or_skipped_pct": {
+      "unit": "%",
+      "n": 30,
+      "low": 0.018519,
+      "median": 17.87037,
+      "high": 37.592593,
+      "prefer": "lower"
+    },
+    "work_system_W": {
+      "unit": "W",
+      "n": 30,
+      "low": 36.039804,
+      "median": 36.753485,
+      "high": 37.869522,
+      "prefer": "context"
+    },
+    "end_recovery_W": {
+      "unit": "W",
+      "n": 30,
+      "low": 19.419392,
+      "median": 20.045635,
+      "high": 22.3799,
+      "prefer": "context"
+    },
+    "cycle_system_J": {
+      "unit": "J",
+      "n": 30,
+      "low": 1946.7346,
+      "median": 1983.631799,
+      "high": 2045.957498,
+      "prefer": "context"
+    },
+    "high_C": {
+      "unit": "°C",
+      "n": 30,
+      "low": 74.928123,
+      "median": 75.60781,
+      "high": 76.834373,
+      "prefer": "context"
+    },
+    "F0Ac_max": {
+      "unit": "RPM",
+      "n": 30,
+      "low": 0.0,
+      "median": 1359.0,
+      "high": 1416.0,
+      "prefer": "context"
+    },
+    "F1Ac_max": {
+      "unit": "RPM",
+      "n": 30,
+      "low": 0.0,
+      "median": 1467.0,
+      "high": 1518.0,
+      "prefer": "context"
+    },
+    "on_time": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 132941,
+      "median": 132941,
+      "high": 132941,
+      "prefer": "higher"
+    },
+    "skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 15,
+      "median": 15,
+      "high": 15,
+      "prefer": "lower"
+    },
+    "late": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 29044,
+      "median": 29044,
+      "high": 29044,
+      "prefer": "lower"
+    },
+    "on_time_per_kJ": {
+      "unit": "ticks/kJ",
+      "n": 1,
+      "low": 2231.827232,
+      "median": 2231.827232,
+      "high": 2231.827232,
+      "prefer": "context"
+    },
+    "worker": {
+      "unit": "blocks/s",
+      "n": 30,
+      "low": 41680.081933,
+      "median": 41752.376787,
+      "high": 41772.247031,
+      "prefer": "higher"
+    },
+    "worker_efficiency": {
+      "unit": "blocks/J",
+      "n": 1,
+      "low": 946.063524,
+      "median": 946.063524,
+      "high": 946.063524,
+      "prefer": "context"
+    },
+    "gpu_host_us_p99": {
+      "unit": "µs",
+      "n": 30,
+      "low": 3696.959,
+      "median": 6364.563,
+      "high": 6460.832,
+      "prefer": "lower"
+    },
+    "p_active_mhz": {
+      "unit": "MHz",
+      "n": 30,
+      "low": 4582.165808,
+      "median": 4599.19598,
+      "high": 4602.589189,
+      "prefer": "context"
+    },
+    "m1_active_mhz": {
+      "unit": "MHz",
+      "n": 30,
+      "low": 1508.229013,
+      "median": 1817.580817,
+      "high": 2966.306064,
+      "prefer": "context"
+    },
+    "gpu_active_mhz": {
+      "unit": "MHz",
+      "n": 30,
+      "low": 396.388907,
+      "median": 458.443916,
+      "high": 488.040449,
+      "prefer": "context"
+    }
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "submit",
+  "metrics": {
+    "4 KiB many p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 789.209,
+      "median": 794.0,
+      "high": 797.125,
+      "prefer": "lower"
+    },
+    "4 KiB many p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 895.5,
+      "median": 930.958,
+      "high": 962.459,
+      "prefer": "lower"
+    },
+    "4 KiB many p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 986.333,
+      "median": 1153.666,
+      "high": 1181.875,
+      "prefer": "lower"
+    },
+    "4 KiB final p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 177.209,
+      "median": 179.042,
+      "high": 179.125,
+      "prefer": "lower"
+    },
+    "4 KiB final p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 354.417,
+      "median": 394.125,
+      "high": 414.083,
+      "prefer": "lower"
+    },
+    "4 KiB final p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 558.209,
+      "median": 643.042,
+      "high": 709.75,
+      "prefer": "lower"
+    },
+    "4 KiB batch p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 163.458,
+      "median": 165.5,
+      "high": 165.875,
+      "prefer": "lower"
+    },
+    "4 KiB batch p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 260.0,
+      "median": 281.375,
+      "high": 314.5,
+      "prefer": "lower"
+    },
+    "4 KiB batch p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 414.167,
+      "median": 479.167,
+      "high": 556.708,
+      "prefer": "lower"
+    },
+    "256 KiB many p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 767.5,
+      "median": 771.75,
+      "high": 772.084,
+      "prefer": "lower"
+    },
+    "256 KiB many p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 857.958,
+      "median": 867.666,
+      "high": 872.333,
+      "prefer": "lower"
+    },
+    "256 KiB many p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 893.75,
+      "median": 1019.959,
+      "high": 1134.5,
+      "prefer": "lower"
+    },
+    "256 KiB final p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 165.0,
+      "median": 165.5,
+      "high": 167.167,
+      "prefer": "lower"
+    },
+    "256 KiB final p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 225.625,
+      "median": 226.709,
+      "high": 275.208,
+      "prefer": "lower"
+    },
+    "256 KiB final p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 334.25,
+      "median": 460.166,
+      "high": 638.208,
+      "prefer": "lower"
+    },
+    "256 KiB batch p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 146.958,
+      "median": 148.834,
+      "high": 149.667,
+      "prefer": "lower"
+    },
+    "256 KiB batch p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 300.75,
+      "median": 302.208,
+      "high": 304.958,
+      "prefer": "lower"
+    },
+    "256 KiB batch p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 525.833,
+      "median": 550.25,
+      "high": 579.834,
+      "prefer": "lower"
+    },
+    "4096 KiB many p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 960.334,
+      "median": 964.5,
+      "high": 983.416,
+      "prefer": "lower"
+    },
+    "4096 KiB many p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 2212.042,
+      "median": 2272.833,
+      "high": 2403.5,
+      "prefer": "lower"
+    },
+    "4096 KiB many p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 2464.209,
+      "median": 2667.291,
+      "high": 2895.375,
+      "prefer": "lower"
+    },
+    "4096 KiB final p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 259.792,
+      "median": 263.167,
+      "high": 264.167,
+      "prefer": "lower"
+    },
+    "4096 KiB final p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 1175.167,
+      "median": 1250.166,
+      "high": 1267.542,
+      "prefer": "lower"
+    },
+    "4096 KiB final p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 2229.416,
+      "median": 2265.25,
+      "high": 2356.042,
+      "prefer": "lower"
+    },
+    "4096 KiB batch p50": {
+      "unit": "µs",
+      "n": 3,
+      "low": 256.291,
+      "median": 257.291,
+      "high": 260.833,
+      "prefer": "lower"
+    },
+    "4096 KiB batch p95": {
+      "unit": "µs",
+      "n": 3,
+      "low": 1455.375,
+      "median": 1472.875,
+      "high": 1659.0,
+      "prefer": "lower"
+    },
+    "4096 KiB batch p99": {
+      "unit": "µs",
+      "n": 3,
+      "low": 2173.459,
+      "median": 2261.958,
+      "high": 2382.625,
+      "prefer": "lower"
+    }
+  }
+}

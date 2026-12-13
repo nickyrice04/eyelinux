@@ -1,0 +1,47 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "graphics",
+  "metrics": {
+    "alu": {
+      "unit": "GFLOPS",
+      "n": 3,
+      "low": 10270.0,
+      "median": 10370.0,
+      "high": 10400.0,
+      "prefer": "higher"
+    },
+    "fill_blend": {
+      "unit": "Gpix/s",
+      "n": 3,
+      "low": 177.9,
+      "median": 178.8,
+      "high": 180.9,
+      "prefer": "higher"
+    },
+    "draw_calls": {
+      "unit": "Mdraws/s",
+      "n": 3,
+      "low": 1.952,
+      "median": 2.102,
+      "high": 2.262,
+      "prefer": "higher"
+    },
+    "tex_upload": {
+      "unit": "GB/s",
+      "n": 3,
+      "low": 42.61,
+      "median": 43,
+      "high": 44.92,
+      "prefer": "higher"
+    },
+    "readback": {
+      "unit": "GB/s",
+      "n": 3,
+      "low": 11.2,
+      "median": 11.28,
+      "high": 11.31,
+      "prefer": "higher"
+    }
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "tools",
+  "metrics": {
+    "request serial cost": {
+      "unit": "ms",
+      "n": 6,
+      "low": 1318.41258,
+      "median": 1341.030686,
+      "high": 1365.527166,
+      "prefer": "context"
+    },
+    "request first of burst": {
+      "unit": "ms",
+      "n": 6,
+      "low": 39.428687,
+      "median": 42.728771,
+      "high": 43.120104,
+      "prefer": "context"
+    },
+    "request reply p50": {
+      "unit": "ms",
+      "n": 6,
+      "low": 21.688604,
+      "median": 21.998104,
+      "high": 22.514208,
+      "prefer": "context"
+    },
+    "request reply p95": {
+      "unit": "ms",
+      "n": 6,
+      "low": 42.399833,
+      "median": 43.133932,
+      "high": 43.228983,
+      "prefer": "context"
+    },
+    "request worker CPU": {
+      "unit": "ms",
+      "n": 6,
+      "low": 1201.161,
+      "median": 1222.253,
+      "high": 1244.583,
+      "prefer": "context"
+    },
+    "request system with gaps and 6s tail": {
+      "unit": "J",
+      "n": 6,
+      "low": 260.792217,
+      "median": 266.565298,
+      "high": 271.740907,
+      "prefer": "context"
+    },
+    "burst serial cost": {
+      "unit": "ms",
+      "n": 6,
+      "low": 330.53496,
+      "median": 348.990124,
+      "high": 353.651878,
+      "prefer": "context"
+    },
+    "burst first of burst": {
+      "unit": "ms",
+      "n": 6,
+      "low": 41.716188,
+      "median": 42.510875,
+      "high": 42.889229,
+      "prefer": "context"
+    },
+    "burst reply p50": {
+      "unit": "ms",
+      "n": 6,
+      "low": 0.050584,
+      "median": 0.054542,
+      "high": 0.062041,
+      "prefer": "context"
+    },
+    "burst reply p95": {
+      "unit": "ms",
+      "n": 6,
+      "low": 42.510585,
+      "median": 43.087002,
+      "high": 43.353213,
+      "prefer": "context"
+    },
+    "burst worker CPU": {
+      "unit": "ms",
+      "n": 6,
+      "low": 299.07,
+      "median": 314.26,
+      "high": 317.916,
+      "prefer": "context"
+    },
+    "burst system with gaps and 6s tail": {
+      "unit": "J",
+      "n": 6,
+      "low": 227.108614,
+      "median": 231.948329,
+      "high": 234.761167,
+      "prefer": "context"
+    },
+    "session serial cost": {
+      "unit": "ms",
+      "n": 6,
+      "low": 37.92179,
+      "median": 39.548646,
+      "high": 41.533626,
+      "prefer": "context"
+    },
+    "session first of burst": {
+      "unit": "ms",
+      "n": 6,
+      "low": 0.269542,
+      "median": 0.316729,
+      "high": 0.351249,
+      "prefer": "context"
+    },
+    "session reply p50": {
+      "unit": "ms",
+      "n": 6,
+      "low": 0.105146,
+      "median": 0.134396,
+      "high": 0.15775,
+      "prefer": "context"
+    },
+    "session reply p95": {
+      "unit": "ms",
+      "n": 6,
+      "low": 0.315098,
+      "median": 0.34307,
+      "high": 0.415471,
+      "prefer": "context"
+    },
+    "session worker CPU": {
+      "unit": "ms",
+      "n": 6,
+      "low": 34.166,
+      "median": 35.8135,
+      "high": 37.054,
+      "prefer": "context"
+    },
+    "session system with gaps and 6s tail": {
+      "unit": "J",
+      "n": 6,
+      "low": 218.74458,
+      "median": 226.761387,
+      "high": 233.306162,
+      "prefer": "context"
+    }
+  }
+}

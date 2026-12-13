@@ -1,0 +1,343 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "gaps",
+  "metrics": {
+    "batch 0 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 0.041,
+      "median": 0.041,
+      "high": 0.041,
+      "prefer": "context"
+    },
+    "batch 0 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 443.062,
+      "median": 443.062,
+      "high": 443.062,
+      "prefer": "lower"
+    },
+    "batch 0 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 405.48,
+      "median": 405.48,
+      "high": 405.48,
+      "prefer": "lower"
+    },
+    "final 0 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 0.042,
+      "median": 0.042,
+      "high": 0.042,
+      "prefer": "context"
+    },
+    "final 0 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 498.25,
+      "median": 498.25,
+      "high": 498.25,
+      "prefer": "lower"
+    },
+    "final 0 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 463.167,
+      "median": 463.167,
+      "high": 463.167,
+      "prefer": "lower"
+    },
+    "batch 250 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 387.688,
+      "median": 387.688,
+      "high": 387.688,
+      "prefer": "context"
+    },
+    "batch 250 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 470.417,
+      "median": 470.417,
+      "high": 470.417,
+      "prefer": "lower"
+    },
+    "batch 250 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 408.188,
+      "median": 408.188,
+      "high": 408.188,
+      "prefer": "lower"
+    },
+    "final 250 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 388.208,
+      "median": 388.208,
+      "high": 388.208,
+      "prefer": "context"
+    },
+    "final 250 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 549.292,
+      "median": 549.292,
+      "high": 549.292,
+      "prefer": "lower"
+    },
+    "final 250 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 445.167,
+      "median": 445.167,
+      "high": 445.167,
+      "prefer": "lower"
+    },
+    "batch 1000 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1515.125,
+      "median": 1515.125,
+      "high": 1515.125,
+      "prefer": "context"
+    },
+    "batch 1000 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 956.416,
+      "median": 956.416,
+      "high": 956.416,
+      "prefer": "lower"
+    },
+    "batch 1000 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 399.395,
+      "median": 399.395,
+      "high": 399.395,
+      "prefer": "lower"
+    },
+    "final 1000 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1514.146,
+      "median": 1514.146,
+      "high": 1514.146,
+      "prefer": "context"
+    },
+    "final 1000 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 990.0,
+      "median": 990.0,
+      "high": 990.0,
+      "prefer": "lower"
+    },
+    "final 1000 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 439.084,
+      "median": 439.084,
+      "high": 439.084,
+      "prefer": "lower"
+    },
+    "batch 4000 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 6016.562,
+      "median": 6016.562,
+      "high": 6016.562,
+      "prefer": "context"
+    },
+    "batch 4000 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 816.771,
+      "median": 816.771,
+      "high": 816.771,
+      "prefer": "lower"
+    },
+    "batch 4000 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 394.917,
+      "median": 394.917,
+      "high": 394.917,
+      "prefer": "lower"
+    },
+    "final 4000 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 6014.208,
+      "median": 6014.208,
+      "high": 6014.208,
+      "prefer": "context"
+    },
+    "final 4000 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 906.23,
+      "median": 906.23,
+      "high": 906.23,
+      "prefer": "lower"
+    },
+    "final 4000 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 439.605,
+      "median": 439.605,
+      "high": 439.605,
+      "prefer": "lower"
+    },
+    "batch 8333 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 12120.0,
+      "median": 12120.0,
+      "high": 12120.0,
+      "prefer": "context"
+    },
+    "batch 8333 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1372.749,
+      "median": 1372.749,
+      "high": 1372.749,
+      "prefer": "lower"
+    },
+    "batch 8333 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 407.917,
+      "median": 407.917,
+      "high": 407.917,
+      "prefer": "lower"
+    },
+    "final 8333 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 12495.917,
+      "median": 12495.917,
+      "high": 12495.917,
+      "prefer": "context"
+    },
+    "final 8333 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1491.146,
+      "median": 1491.146,
+      "high": 1491.146,
+      "prefer": "lower"
+    },
+    "final 8333 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 440.167,
+      "median": 440.167,
+      "high": 440.167,
+      "prefer": "lower"
+    },
+    "batch 16667 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 22291.438,
+      "median": 22291.438,
+      "high": 22291.438,
+      "prefer": "context"
+    },
+    "batch 16667 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1002.167,
+      "median": 1002.167,
+      "high": 1002.167,
+      "prefer": "lower"
+    },
+    "batch 16667 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 427.584,
+      "median": 427.584,
+      "high": 427.584,
+      "prefer": "lower"
+    },
+    "final 16667 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 22888.208,
+      "median": 22888.208,
+      "high": 22888.208,
+      "prefer": "context"
+    },
+    "final 16667 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1203.626,
+      "median": 1203.626,
+      "high": 1203.626,
+      "prefer": "lower"
+    },
+    "final 16667 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 464.354,
+      "median": 464.354,
+      "high": 464.354,
+      "prefer": "lower"
+    },
+    "batch 50000 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 57363.625,
+      "median": 57363.625,
+      "high": 57363.625,
+      "prefer": "context"
+    },
+    "batch 50000 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1243.146,
+      "median": 1243.146,
+      "high": 1243.146,
+      "prefer": "lower"
+    },
+    "batch 50000 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 428.417,
+      "median": 428.417,
+      "high": 428.417,
+      "prefer": "lower"
+    },
+    "final 50000 µs actual": {
+      "unit": "µs",
+      "n": 1,
+      "low": 57616.208,
+      "median": 57616.208,
+      "high": 57616.208,
+      "prefer": "context"
+    },
+    "final 50000 µs call 1": {
+      "unit": "µs",
+      "n": 1,
+      "low": 1385.646,
+      "median": 1385.646,
+      "high": 1385.646,
+      "prefer": "lower"
+    },
+    "final 50000 µs call 3": {
+      "unit": "µs",
+      "n": 1,
+      "low": 496.73,
+      "median": 496.73,
+      "high": 496.73,
+      "prefer": "lower"
+    }
+  }
+}

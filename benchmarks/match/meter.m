@@ -177,9 +177,35 @@ static int ac_power(void) {
     CFTypeRef i=IOPSCopyPowerSourcesInfo();
     if (!i) return -1;
     CFStringRef s=IOPSGetProvidingPowerSourceType(i);
-    int ac=s?(int)CFEqual(s,CFSTR("AC Power")):-1;
+    int ac=-1;
+    if (s && CFEqual(s,CFSTR("AC Power"))) ac=1;
+    if (s && CFEqual(s,CFSTR("Battery Power"))) ac=0;
     CFRelease(i);
     return ac;
+}
+
+// Optional desktop comparison only. Read numeric properties individually.
+// Never copy the whole battery registry or emit strings from its properties.
+static double scalar(io_service_t supply, CFStringRef key) {
+    CFTypeRef x=IORegistryEntryCreateCFProperty(supply,key,kCFAllocatorDefault,0);
+    if (!x) return NAN;
+    double v=NAN;
+    if (CFGetTypeID(x)==CFNumberGetTypeID())
+        CFNumberGetValue((CFNumberRef)x,kCFNumberDoubleType,&v);
+    else if (CFGetTypeID(x)==CFBooleanGetTypeID())
+        v=CFBooleanGetValue((CFBooleanRef)x)?1:0;
+    CFRelease(x);
+    return v;
+}
+static void battery_stats(io_service_t supply) {
+    double mv=scalar(supply,CFSTR("Voltage"));
+    double ma=scalar(supply,CFSTR("Amperage"));
+    number("capacity_pct",scalar(supply,CFSTR("CurrentCapacity")));
+    number("charging",scalar(supply,CFSTR("IsCharging")));
+    number("external",scalar(supply,CFSTR("ExternalConnected")));
+    // Current can be smoothed or unavailable. Keep it separate from PSTR.
+    number("pack_V",mv>=5000 && mv<30000 ? mv/1000:NAN);
+    number("pack_A",fabs(ma)<30000 ? ma/1000:NAN);
 }
 static void host_load(void) {
     host_cpu_load_info_data_t c; mach_msg_type_number_t n=HOST_CPU_LOAD_INFO_COUNT;
@@ -198,12 +224,16 @@ static void host_load(void) {
     }
 }
 int main(int argc, char **argv) {
-    if (argc!=3) {fprintf(stderr,"usage: meter interval_ms samples (0 for stream)\n");return 2;}
+    int desktop=argc==4 && !strcmp(argv[3],"--desktop");
+    if (argc!=3 && !desktop) {fprintf(stderr,"usage: meter interval_ms samples (0 for stream) [--desktop]\n");return 2;}
     int ms=atoi(argv[1]), limit=atoi(argv[2]);
     if (ms<100 || ms>10000 || limit<0) return 2;
     signal(SIGTERM,stop); signal(SIGINT,stop);
     @autoreleasepool {
         if (load()) return 1;
+        io_service_t supply=desktop?IOServiceGetMatchingService(kIOMainPortDefault,
+                                                               IOServiceMatching("AppleSmartBattery")):0;
+        if (desktop && !supply) return 1;
         states();
         io_service_t smc=IOServiceGetMatchingService(kIOMainPortDefault,IOServiceMatching("AppleSMC"));
         io_connect_t conn;
@@ -242,6 +272,7 @@ int main(int argc, char **argv) {
             float b;
             number("brightness",brightness && brightness(display,&b)==0 ? b:NAN);
             number("screen_asleep",CGDisplayIsAsleep(display));
+            if (supply) battery_stats(supply);
             host_load();
             channels(d,dt);
             number("sample_ms",(now()-t)*1000);
@@ -249,6 +280,7 @@ int main(int argc, char **argv) {
             CFRelease(prev); CFRelease(d); prev=cur; t0=t;
         }
         IOServiceClose(conn); IOObjectRelease(smc);
+        if (supply) IOObjectRelease(supply);
         CFRelease(prev); CFRelease(want); CFRelease(e); CFRelease(c); CFRelease(g);
     }
     return 0;

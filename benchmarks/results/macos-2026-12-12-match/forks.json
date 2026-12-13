@@ -1,0 +1,167 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "forks",
+  "metrics": {
+    "serial first_token": {
+      "unit": "ms",
+      "n": 4,
+      "low": 94.454,
+      "median": 94.74175,
+      "high": 95.124,
+      "prefer": "lower"
+    },
+    "serial first_answer": {
+      "unit": "ms",
+      "n": 4,
+      "low": 108.1475,
+      "median": 108.44175,
+      "high": 108.693,
+      "prefer": "lower"
+    },
+    "serial mean_answer": {
+      "unit": "ms",
+      "n": 4,
+      "low": 147.584125,
+      "median": 147.700063,
+      "high": 148.151625,
+      "prefer": "lower"
+    },
+    "serial complete": {
+      "unit": "ms",
+      "n": 4,
+      "low": 186.9205,
+      "median": 187.0235,
+      "high": 187.859,
+      "prefer": "lower"
+    },
+    "serial J per group with shared tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 38.127987,
+      "median": 38.780995,
+      "high": 39.103369,
+      "prefer": "context"
+    },
+    "pairs first_token": {
+      "unit": "ms",
+      "n": 4,
+      "low": 95.769,
+      "median": 96.1075,
+      "high": 96.81,
+      "prefer": "lower"
+    },
+    "pairs first_answer": {
+      "unit": "ms",
+      "n": 4,
+      "low": 112.793,
+      "median": 113.06725,
+      "high": 113.7025,
+      "prefer": "lower"
+    },
+    "pairs mean_answer": {
+      "unit": "ms",
+      "n": 4,
+      "low": 128.343,
+      "median": 128.596,
+      "high": 129.22,
+      "prefer": "lower"
+    },
+    "pairs complete": {
+      "unit": "ms",
+      "n": 4,
+      "low": 143.9885,
+      "median": 144.3825,
+      "high": 144.738,
+      "prefer": "lower"
+    },
+    "pairs J per group with shared tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 34.837034,
+      "median": 35.130963,
+      "high": 36.006963,
+      "prefer": "context"
+    },
+    "four first_token": {
+      "unit": "ms",
+      "n": 4,
+      "low": 98.8285,
+      "median": 99.07125,
+      "high": 99.1095,
+      "prefer": "lower"
+    },
+    "four first_answer": {
+      "unit": "ms",
+      "n": 4,
+      "low": 121.485,
+      "median": 122.0355,
+      "high": 122.476,
+      "prefer": "lower"
+    },
+    "four mean_answer": {
+      "unit": "ms",
+      "n": 4,
+      "low": 121.485,
+      "median": 122.0355,
+      "high": 122.476,
+      "prefer": "lower"
+    },
+    "four complete": {
+      "unit": "ms",
+      "n": 4,
+      "low": 121.4855,
+      "median": 122.0355,
+      "high": 122.476,
+      "prefer": "lower"
+    },
+    "four J per group with shared tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 32.52734,
+      "median": 32.57836,
+      "high": 33.034405,
+      "prefer": "context"
+    },
+    "lead first_token": {
+      "unit": "ms",
+      "n": 4,
+      "low": 94.7125,
+      "median": 95.07375,
+      "high": 95.4615,
+      "prefer": "lower"
+    },
+    "lead first_answer": {
+      "unit": "ms",
+      "n": 4,
+      "low": 108.157,
+      "median": 108.6405,
+      "high": 109.1695,
+      "prefer": "lower"
+    },
+    "lead mean_answer": {
+      "unit": "ms",
+      "n": 4,
+      "low": 136.03325,
+      "median": 136.547125,
+      "high": 136.910625,
+      "prefer": "lower"
+    },
+    "lead complete": {
+      "unit": "ms",
+      "n": 4,
+      "low": 145.1435,
+      "median": 145.926,
+      "high": 146.386,
+      "prefer": "lower"
+    },
+    "lead J per group with shared tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 34.990166,
+      "median": 35.039966,
+      "high": 36.438326,
+      "prefer": "context"
+    }
+  }
+}

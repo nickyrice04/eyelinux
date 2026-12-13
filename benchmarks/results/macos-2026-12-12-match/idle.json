@@ -1,0 +1,55 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "idle",
+  "metrics": {
+    "PSTR_median": {
+      "unit": "W",
+      "n": 1,
+      "low": 17.452587,
+      "median": 17.452587,
+      "high": 17.452587,
+      "prefer": "context"
+    },
+    "system_W": {
+      "unit": "W",
+      "n": 1,
+      "low": 18.268441,
+      "median": 18.268441,
+      "high": 18.268441,
+      "prefer": "context"
+    },
+    "PDBR_median": {
+      "unit": "W",
+      "n": 1,
+      "low": 2.58784,
+      "median": 2.58784,
+      "high": 2.58784,
+      "prefer": "context"
+    },
+    "PHPC_median": {
+      "unit": "W",
+      "n": 1,
+      "low": 7.234197,
+      "median": 7.234197,
+      "high": 7.234197,
+      "prefer": "context"
+    },
+    "peak_C": {
+      "unit": "°C",
+      "n": 1,
+      "low": 55.565624,
+      "median": 55.565624,
+      "high": 55.565624,
+      "prefer": "context"
+    },
+    "cpu_busy_pct": {
+      "unit": "%",
+      "n": 1,
+      "low": 8.101055,
+      "median": 8.101055,
+      "high": 8.101055,
+      "prefer": "context"
+    }
+  }
+}

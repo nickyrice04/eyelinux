@@ -51,13 +51,14 @@ def qualified_thermal(sample):
     return type(sample.get("thermal")) is int and sample["thermal"] in (0, 1)
 
 
-def check(sample, limit, allow_battery=False):
+def check(sample, limit, *, expected_ac=1):
     for key, low, high in (("TCMb", 0, limit), ("PSTR", 0, 250), ("dt", 0, 3.0)):
         v = sample.get(key)
         if type(v) not in (float, int) or not low < v < high:
             raise RuntimeError(f"guard {key}={v}")
-    if sample.get("ac") != 1 and not allow_battery:
-        raise RuntimeError("AC power unknown or disconnected")
+    if (expected_ac not in (0,1) or type(sample.get("ac")) is not int
+            or sample["ac"] != expected_ac):
+        raise RuntimeError("power source unknown or changed")
     if not qualified_thermal(sample):
         raise RuntimeError("thermal state unknown, serious or critical")
     if not math.isfinite(sample["t"]) or abs(clock() - sample["t"]) > 2.5:
@@ -105,6 +106,9 @@ class Session:
         self.selected.register(pipe, selectors.EVENT_READ, name)
         self.buffers[name] = b""
 
+    def check_sample(self, sample):
+        check(sample, self.limit)
+
     def poll(self, timeout):
         if self.deadline and time.time() >= self.deadline:
             raise RuntimeError("time budget reached")
@@ -124,7 +128,7 @@ class Session:
                 msg = json.loads(line)
                 if tag == "sampler":
                     self.sensor.write(line.decode() + "\n")
-                    check(msg, self.limit)
+                    self.check_sample(msg)
                     if self.latest and not 0 < msg["t"]-self.latest["t"] <= 2*self.interval+.05:
                         raise RuntimeError("lost or out-of-order telemetry")
                     self.latest = msg

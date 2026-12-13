@@ -111,3 +111,32 @@ Use `video-check` before any full encode. Keep FFmpeg and x264 versions, source 
 - Report desktop, panel sleep and cap changes. Brightness fractions are controller readouts, not matched luminance. Mac cluster clocks are weighted by active residency. Linux cpufreq snapshots and ceilings have different meanings. Treat process start costs, compiler choices, screen state, package builds, file cache, QoS and thermal history as potential confounders.
 
 See [the experiment queue](EXPERIMENTS.md) for paired controls and handback requirements.
+
+## Optional battery visit
+
+Run this only when the owner wants the comparison and can handle the charger. Complete the AC pilot first. These runs are separate from `visit.py`. Every other group still requires AC. Use the same quiet desktop, internal panel and attached devices throughout. Review each command. Allow about seven minutes per source for the full run.
+
+**Check dimming and locking first.** The previous Linux session had a 90-second battery dimmer and a five-minute idle lock. Preserve both. If either will intervene, prefer independent periods on **both** sources. Start each from an awake desktop with the owner present. Each takes about 75 seconds on a cool system, including 25 seconds of settling. Use a new label for each command. For example, with the charger connected, start with these two.
+
+```bash
+python3 -I -B benchmarks/match/desktop.py ac quiet-a1 --single quiet
+python3 -I -B benchmarks/match/desktop.py ac timer-a1 --single timer
+```
+
+Repeat in reverse order. For a longer check, add timer, quiet, quiet, timer. With owner approval and the charger disconnected, use `battery` in place of `ac` and fresh labels in the same order. Record the central 35-second `core_W` for each, plus brightness and panel power. A single period has no paired result. Compute each adjacent timer-minus-quiet difference separately, keeping the single-period design distinct. If the panel dims or the session locks, record the interruption and exclude that comparison. Never simulate input or suppress the lock.
+
+**Full crossover** when the existing session will stay awake. With AC connected, leave the machine alone.
+
+```bash
+cd ~/eyelinux && python3 -I -B benchmarks/match/desktop.py ac desk-ac1
+```
+
+After a clean finish, ask the owner to disconnect **only the charger** and confirm battery power. Leave sound, brightness and the power profile alone. Skip the comparison if unplugging would remove a display, dock or network device. Keep at least 40% charge. Resolve any thermal, fan, power or display issue first.
+
+```bash
+cd ~/eyelinux && python3 -I -B benchmarks/match/desktop.py battery desk-battery1
+```
+
+Have the owner reconnect after completion or an abort. Confirm the original power source and settings. Keep the initial interval after reconnecting separate because charging can change consumption. Each completed folder in `build/match/raw` holds a checked `desktop.json`. Use `desktop.py report RUN_DIRECTORY` to recompute. Failed or interrupted runs are unusable. These measurements have a separate power-source check at every sample, a 75 °C stop and no heavy load. Unknown battery status, a missing panel reading, sleep or a source change invalidates the trial.
+
+Compare the median of four adjacent timer-minus-quiet differences within each source, their spread, and the four quiet measurements. Inspect display and charging changes before comparing sources. The [Mac results](../results/macos-2026-12-12-match/SYSTEM.md) describe the conditions. This is a diagnostic of an awake desktop. Separate longer, matched work and sleep checks are needed for a battery-life estimate.

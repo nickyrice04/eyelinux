@@ -60,6 +60,26 @@ def external(root):
     return int(any(flags))
 
 
+def desktop_battery(root):
+    packs=[p.parent for p in (root/'sys/class/power_supply').glob('*/type')
+           if p.read_text().strip()=='Battery' and
+           (not (p.parent/'scope').exists() or (p.parent/'scope').read_text().strip()!='Device')]
+    if len(packs)!=1:
+        raise ValueError('expected one system battery')
+    p=packs[0]
+    state=(p/'status').read_text().strip()
+    if state not in ('Discharging','Charging','Full','Not charging'):
+        raise ValueError('ambiguous battery status')
+    result=dict(capacity_pct=number(p/'capacity'),charging=int(state=='Charging'),
+                discharging=int(state=='Discharging'))
+    if (p/'voltage_now').is_file() and (p/'current_now').is_file():
+        v=number(p/'voltage_now')/1e6
+        a=abs(number(p/'current_now'))/1e6
+        if 5<=v<30 and a<30 and state in ('Charging','Discharging'):
+            result.update(pack_V=v,pack_A=a if state=='Charging' else -a)
+    return result
+
+
 def policy_dirs(root):
     dirs=list((root/'sys/devices/system/cpu/cpufreq').glob('policy[0-9]*'))
     if len(dirs)!=3:
@@ -131,6 +151,7 @@ def main():
     p.add_argument('--interval-ms',type=int,choices=(250,500,1000),default=500)
     p.add_argument('--count',type=int,default=1)
     p.add_argument('--gpu',action='store_true',help='Read valid AGX clocks only during GPU work')
+    p.add_argument('--desktop',action='store_true',help='Also read numeric system battery data')
     args=p.parse_args()
     if sys.platform!='linux' or os.geteuid()==0 or not 0<=args.count<=7200:
         p.error('ordinary Linux user and bounded sample count required')
@@ -149,6 +170,8 @@ def main():
         time.sleep(max(0,deadline-time.clock_gettime(time.CLOCK_MONOTONIC)))
         t=time.clock_gettime(time.CLOCK_MONOTONIC)
         s=snapshot(root,sensors,policies,gpu)
+        if args.desktop:
+            s.update(desktop_battery(root))
         s.update(t=t,dt=t-last,sample_ms=1000*(time.clock_gettime(time.CLOCK_MONOTONIC)-t))
         print(json.dumps(s,allow_nan=False),flush=True)
         last=t

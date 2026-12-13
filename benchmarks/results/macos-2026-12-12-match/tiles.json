@@ -1,0 +1,487 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "tiles",
+  "metrics": {
+    "serial on time": {
+      "unit": "%",
+      "n": 1,
+      "low": 92.125,
+      "median": 92.125,
+      "high": 92.125,
+      "prefer": "higher"
+    },
+    "serial late": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 378,
+      "median": 378,
+      "high": 378,
+      "prefer": "lower"
+    },
+    "serial skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 0,
+      "median": 0,
+      "high": 0,
+      "prefer": "lower"
+    },
+    "serial long_service": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 36,
+      "median": 36,
+      "high": 36,
+      "prefer": "lower"
+    },
+    "serial late_with_short_service": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 342,
+      "median": 342,
+      "high": 342,
+      "prefer": "lower"
+    },
+    "serial response_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 10038.72033,
+      "median": 10540.641835,
+      "high": 11253.27066,
+      "prefer": "lower"
+    },
+    "serial wake_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2919.93667,
+      "median": 2987.48017,
+      "high": 3051.05334,
+      "prefer": "lower"
+    },
+    "serial service_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 7626.12,
+      "median": 8655.95,
+      "high": 9770.18,
+      "prefer": "lower"
+    },
+    "serial thread_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 721.646,
+      "median": 741.47925,
+      "high": 771.1455,
+      "prefer": "lower"
+    },
+    "serial stage_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 575.5,
+      "median": 592.25,
+      "high": 621.5,
+      "prefer": "lower"
+    },
+    "serial gpu_host_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 6939.68101,
+      "median": 7809.60029,
+      "high": 9042.02333,
+      "prefer": "lower"
+    },
+    "serial encode_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 72.75,
+      "median": 76.5835,
+      "high": 79.917,
+      "prefer": "lower"
+    },
+    "serial submit_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 37.0,
+      "median": 39.8445,
+      "high": 42.667,
+      "prefer": "lower"
+    },
+    "serial wait_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2021.7285,
+      "median": 2253.3125,
+      "high": 2920.2295,
+      "prefer": "lower"
+    },
+    "serial system +6s": {
+      "unit": "J",
+      "n": 4,
+      "low": 332.824345,
+      "median": 338.065031,
+      "high": 343.627693,
+      "prefer": "context"
+    },
+    "drain on time": {
+      "unit": "%",
+      "n": 1,
+      "low": 98.729167,
+      "median": 98.729167,
+      "high": 98.729167,
+      "prefer": "higher"
+    },
+    "drain late": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 61,
+      "median": 61,
+      "high": 61,
+      "prefer": "lower"
+    },
+    "drain skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 0,
+      "median": 0,
+      "high": 0,
+      "prefer": "lower"
+    },
+    "drain long_service": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 8,
+      "median": 8,
+      "high": 8,
+      "prefer": "lower"
+    },
+    "drain late_with_short_service": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 53,
+      "median": 53,
+      "high": 53,
+      "prefer": "lower"
+    },
+    "drain response_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 7038.84667,
+      "median": 7672.808835,
+      "high": 9822.53667,
+      "prefer": "lower"
+    },
+    "drain wake_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2610.60667,
+      "median": 2903.847,
+      "high": 3285.35733,
+      "prefer": "lower"
+    },
+    "drain service_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 5795.06,
+      "median": 6598.73,
+      "high": 7018.09,
+      "prefer": "lower"
+    },
+    "drain thread_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 671.708,
+      "median": 700.531,
+      "high": 853.8955,
+      "prefer": "lower"
+    },
+    "drain stage_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 558.5,
+      "median": 584.0,
+      "high": 713.5,
+      "prefer": "lower"
+    },
+    "drain gpu_host_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 4686.48417,
+      "median": 6020.638665,
+      "high": 6345.91824,
+      "prefer": "lower"
+    },
+    "drain encode_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 77.125,
+      "median": 78.0625,
+      "high": 79.542,
+      "prefer": "lower"
+    },
+    "drain submit_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 18.5625,
+      "median": 19.46925,
+      "high": 19.751,
+      "prefer": "lower"
+    },
+    "drain wait_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1212.896,
+      "median": 1652.136,
+      "high": 3674.417,
+      "prefer": "lower"
+    },
+    "drain system +6s": {
+      "unit": "J",
+      "n": 4,
+      "low": 333.241022,
+      "median": 336.525744,
+      "high": 341.736564,
+      "prefer": "context"
+    },
+    "packed on time": {
+      "unit": "%",
+      "n": 1,
+      "low": 96.229167,
+      "median": 96.229167,
+      "high": 96.229167,
+      "prefer": "higher"
+    },
+    "packed late": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 181,
+      "median": 181,
+      "high": 181,
+      "prefer": "lower"
+    },
+    "packed skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 0,
+      "median": 0,
+      "high": 0,
+      "prefer": "lower"
+    },
+    "packed long_service": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 3,
+      "median": 3,
+      "high": 3,
+      "prefer": "lower"
+    },
+    "packed late_with_short_service": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 178,
+      "median": 178,
+      "high": 178,
+      "prefer": "lower"
+    },
+    "packed response_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 8026.07,
+      "median": 8917.630335,
+      "high": 9822.47066,
+      "prefer": "lower"
+    },
+    "packed wake_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2581.804,
+      "median": 2997.673835,
+      "high": 3325.00667,
+      "prefer": "lower"
+    },
+    "packed service_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 6828.3,
+      "median": 6991.575,
+      "high": 7011.19,
+      "prefer": "lower"
+    },
+    "packed thread_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 625.7705,
+      "median": 740.03125,
+      "high": 831.937,
+      "prefer": "lower"
+    },
+    "packed stage_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 538.0,
+      "median": 652.0,
+      "high": 726.0,
+      "prefer": "lower"
+    },
+    "packed gpu_host_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 6115.56575,
+      "median": 6277.83729,
+      "high": 6346.37792,
+      "prefer": "lower"
+    },
+    "packed encode_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 49.5415,
+      "median": 50.479,
+      "high": 54.9165,
+      "prefer": "lower"
+    },
+    "packed submit_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 15.583,
+      "median": 16.2705,
+      "high": 17.479,
+      "prefer": "lower"
+    },
+    "packed wait_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1166.9995,
+      "median": 2547.55225,
+      "high": 4253.0205,
+      "prefer": "lower"
+    },
+    "packed system +6s": {
+      "unit": "J",
+      "n": 4,
+      "low": 338.19715,
+      "median": 340.180734,
+      "high": 342.200309,
+      "prefer": "context"
+    },
+    "resident on time": {
+      "unit": "%",
+      "n": 1,
+      "low": 97.979167,
+      "median": 97.979167,
+      "high": 97.979167,
+      "prefer": "higher"
+    },
+    "resident late": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 97,
+      "median": 97,
+      "high": 97,
+      "prefer": "lower"
+    },
+    "resident skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 0,
+      "median": 0,
+      "high": 0,
+      "prefer": "lower"
+    },
+    "resident long_service": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 7,
+      "median": 7,
+      "high": 7,
+      "prefer": "lower"
+    },
+    "resident late_with_short_service": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 90,
+      "median": 90,
+      "high": 90,
+      "prefer": "lower"
+    },
+    "resident response_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 6993.16334,
+      "median": 7506.628995,
+      "high": 9291.59733,
+      "prefer": "lower"
+    },
+    "resident wake_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 2897.687,
+      "median": 3082.32033,
+      "high": 3555.51733,
+      "prefer": "lower"
+    },
+    "resident service_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 6182.27,
+      "median": 6194.955,
+      "high": 6338.0,
+      "prefer": "lower"
+    },
+    "resident thread_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 93.4995,
+      "median": 96.896,
+      "high": 107.271,
+      "prefer": "lower"
+    },
+    "resident stage_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1.0,
+      "median": 1.0,
+      "high": 1.0,
+      "prefer": "lower"
+    },
+    "resident gpu_host_us_p99": {
+      "unit": "µs",
+      "n": 4,
+      "low": 6167.46184,
+      "median": 6177.408415,
+      "high": 6322.26792,
+      "prefer": "lower"
+    },
+    "resident encode_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 57.042,
+      "median": 58.1355,
+      "high": 63.916,
+      "prefer": "lower"
+    },
+    "resident submit_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 15.9375,
+      "median": 16.43775,
+      "high": 18.4165,
+      "prefer": "lower"
+    },
+    "resident wait_us_median": {
+      "unit": "µs",
+      "n": 4,
+      "low": 1471.021,
+      "median": 2195.93725,
+      "high": 4845.6665,
+      "prefer": "lower"
+    },
+    "resident system +6s": {
+      "unit": "J",
+      "n": 4,
+      "low": 324.338662,
+      "median": 327.798385,
+      "high": 335.536633,
+      "prefer": "context"
+    }
+  }
+}

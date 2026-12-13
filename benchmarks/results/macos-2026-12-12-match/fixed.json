@@ -1,0 +1,295 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "fixed",
+  "metrics": {
+    "default 8 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 0.285292,
+      "median": 0.352959,
+      "high": 0.424917,
+      "prefer": "lower"
+    },
+    "default 64 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 2.19,
+      "median": 2.771479,
+      "high": 3.451708,
+      "prefer": "lower"
+    },
+    "default 512 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 17.372583,
+      "median": 20.346187,
+      "high": 22.753625,
+      "prefer": "lower"
+    },
+    "default 4096 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 107.74875,
+      "median": 116.970042,
+      "high": 121.43575,
+      "prefer": "lower"
+    },
+    "default 32768 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 789.000333,
+      "median": 797.51398,
+      "high": 802.160083,
+      "prefer": "lower"
+    },
+    "default 131072 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 3126.149208,
+      "median": 3134.715791,
+      "high": 3147.082583,
+      "prefer": "lower"
+    },
+    "default thread time": {
+      "unit": "ms",
+      "n": 4,
+      "low": 3122.990041,
+      "median": 3131.657062,
+      "high": 3142.860584,
+      "prefer": "context"
+    },
+    "default system with 6s tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 214.861139,
+      "median": 219.908271,
+      "high": 228.160596,
+      "prefer": "context"
+    },
+    "default system over 15s": {
+      "unit": "J",
+      "n": 4,
+      "low": 323.101726,
+      "median": 329.252779,
+      "high": 337.498144,
+      "prefer": "context"
+    },
+    "background 8 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 0.808833,
+      "median": 0.828229,
+      "high": 0.860667,
+      "prefer": "lower"
+    },
+    "background 64 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 6.122709,
+      "median": 6.590562,
+      "high": 6.604042,
+      "prefer": "lower"
+    },
+    "background 512 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 43.929125,
+      "median": 44.685854,
+      "high": 47.283792,
+      "prefer": "lower"
+    },
+    "background 4096 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 310.734584,
+      "median": 327.448312,
+      "high": 338.53625,
+      "prefer": "lower"
+    },
+    "background 32768 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 2577.665584,
+      "median": 2617.950375,
+      "high": 2664.0005,
+      "prefer": "lower"
+    },
+    "background 131072 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 10412.93325,
+      "median": 10433.812063,
+      "high": 10629.616708,
+      "prefer": "lower"
+    },
+    "background thread time": {
+      "unit": "ms",
+      "n": 4,
+      "low": 10320.34175,
+      "median": 10333.279313,
+      "high": 10539.114834,
+      "prefer": "context"
+    },
+    "background system with 6s tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 315.623337,
+      "median": 324.327722,
+      "high": 328.62424,
+      "prefer": "context"
+    },
+    "background system over 15s": {
+      "unit": "J",
+      "n": 4,
+      "low": 290.016094,
+      "median": 295.655208,
+      "high": 301.006814,
+      "prefer": "context"
+    },
+    "interactive 8 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 0.41375,
+      "median": 0.417063,
+      "high": 0.423917,
+      "prefer": "lower"
+    },
+    "interactive 64 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 3.266375,
+      "median": 3.317125,
+      "high": 3.342583,
+      "prefer": "lower"
+    },
+    "interactive 512 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 21.449125,
+      "median": 22.558563,
+      "high": 23.089459,
+      "prefer": "lower"
+    },
+    "interactive 4096 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 116.506666,
+      "median": 117.520312,
+      "high": 118.888959,
+      "prefer": "lower"
+    },
+    "interactive 32768 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 797.705667,
+      "median": 798.300042,
+      "high": 799.526625,
+      "prefer": "lower"
+    },
+    "interactive 131072 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 3131.970167,
+      "median": 3133.662458,
+      "high": 3139.36075,
+      "prefer": "lower"
+    },
+    "interactive thread time": {
+      "unit": "ms",
+      "n": 4,
+      "low": 3129.366042,
+      "median": 3131.040041,
+      "high": 3135.240667,
+      "prefer": "context"
+    },
+    "interactive system with 6s tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 220.623125,
+      "median": 221.626074,
+      "high": 226.374614,
+      "prefer": "context"
+    },
+    "interactive system over 15s": {
+      "unit": "J",
+      "n": 4,
+      "low": 329.005256,
+      "median": 331.891714,
+      "high": 341.861929,
+      "prefer": "context"
+    },
+    "utility 8 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 0.366,
+      "median": 0.427333,
+      "high": 0.455125,
+      "prefer": "lower"
+    },
+    "utility 64 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 2.880375,
+      "median": 3.335042,
+      "high": 3.374417,
+      "prefer": "lower"
+    },
+    "utility 512 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 20.560875,
+      "median": 21.990771,
+      "high": 22.478917,
+      "prefer": "lower"
+    },
+    "utility 4096 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 114.473916,
+      "median": 116.724063,
+      "high": 118.026125,
+      "prefer": "lower"
+    },
+    "utility 32768 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 792.987833,
+      "median": 796.086792,
+      "high": 798.080833,
+      "prefer": "lower"
+    },
+    "utility 131072 blocks": {
+      "unit": "ms",
+      "n": 4,
+      "low": 3127.531334,
+      "median": 3132.758563,
+      "high": 3136.619375,
+      "prefer": "lower"
+    },
+    "utility thread time": {
+      "unit": "ms",
+      "n": 4,
+      "low": 3122.508208,
+      "median": 3127.55348,
+      "high": 3131.062125,
+      "prefer": "context"
+    },
+    "utility system with 6s tail": {
+      "unit": "J",
+      "n": 4,
+      "low": 219.185986,
+      "median": 221.145875,
+      "high": 222.418963,
+      "prefer": "context"
+    },
+    "utility system over 15s": {
+      "unit": "J",
+      "n": 4,
+      "low": 330.04691,
+      "median": 335.396472,
+      "high": 344.658716,
+      "prefer": "context"
+    }
+  }
+}

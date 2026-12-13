@@ -1,0 +1,79 @@
+{
+  "protocol": 1,
+  "system": "macos",
+  "plan": "priorities",
+  "metrics": {
+    "1cpu 0chains default missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 0,
+      "median": 0,
+      "high": 0,
+      "prefer": "lower"
+    },
+    "1cpu 0chains default p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 4019.8335,
+      "median": 4019.8335,
+      "high": 4019.8335,
+      "prefer": "lower"
+    },
+    "1cpu 0chains default worker": {
+      "unit": "blocks/s",
+      "n": 1,
+      "low": 41941.767735,
+      "median": 41941.767735,
+      "high": 41941.767735,
+      "prefer": "higher"
+    },
+    "1cpu 0chains background missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 1,
+      "median": 1,
+      "high": 1,
+      "prefer": "lower"
+    },
+    "1cpu 0chains background p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 4053.0005,
+      "median": 4053.0005,
+      "high": 4053.0005,
+      "prefer": "lower"
+    },
+    "1cpu 0chains background worker": {
+      "unit": "blocks/s",
+      "n": 1,
+      "low": 12677.115658,
+      "median": 12677.115658,
+      "high": 12677.115658,
+      "prefer": "higher"
+    },
+    "1cpu 0chains interactive missed or skipped": {
+      "unit": "ticks",
+      "n": 1,
+      "low": 3,
+      "median": 3,
+      "high": 3,
+      "prefer": "lower"
+    },
+    "1cpu 0chains interactive p99 response": {
+      "unit": "µs",
+      "n": 1,
+      "low": 4119.167,
+      "median": 4119.167,
+      "high": 4119.167,
+      "prefer": "lower"
+    },
+    "1cpu 0chains interactive worker": {
+      "unit": "blocks/s",
+      "n": 1,
+      "low": 12586.043253,
+      "median": 12586.043253,
+      "high": 12586.043253,
+      "prefer": "higher"
+    }
+  }
+}

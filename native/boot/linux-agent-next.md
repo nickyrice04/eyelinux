@@ -1,6 +1,6 @@
 # Next task for the Linux agent
 
-## Focus 2 · trackpad and idle sound
+## Focus 2 · trackpad · idle sound · M5 Max performance
 
 Read [the brief](session-brief.md). Stay in the existing v10 session.
 Show the owner each command and wait for permission as in the
@@ -80,9 +80,61 @@ substitute `battery` for `ac`. Return to the original setup. Rate 0–3 by
 ear. Discard intervals affected by sound, a power change or unknown state.
 Skip unavailable probes. Never change amplifier settings or keep audio awake.
 
-### 4. Return
+### 4. Persistent performance work
 
-Record only the revision, Focus markers, observations, comparison outcomes,
-restoration status and next question. Use the owner-approved
+When the owner wants to continue in this session, read the
+[Mac measurements](../../benchmarks/results/macos-2026-12-12-match/README.md),
+[experiment queue](../../benchmarks/match/EXPERIMENTS.md) and
+[native runner](../../benchmarks/match/README.md). Stay in native v10 with AC
+connected. Verify the current limits, working cooling and desktop health.
+Use the owner's existing command approval process for each group. No sudo
+or package changes. The new controller does not invoke the historical
+native batch. Stop the workload on any failed guard and diagnose it before
+continuing. Skip any unavailable optional facility.
+
+```bash
+cd ~/eyelinux && python3 -I -B benchmarks/match/linux.py check
+```
+
+```bash
+cd ~/eyelinux && bash benchmarks/match/check.sh && bash benchmarks/match/build.sh
+```
+
+```bash
+cd ~/eyelinux && python3 -I -B benchmarks/match/visit.py pilot visit2 --run
+```
+
+Review the results before the next group. Use fresh names on every retry.
+Prefer the dispatch and expert replays, then the generated prefix control and
+the four-request `forks` group if the earlier b10280 build and fixture are
+available. Rebuild the helper first and require exact output after a cancelled
+request is replaced. Keep the first answer and last answer timings separate.
+After the short runs
+pass, allow at least 90 minutes for the three steady series. Compare medians,
+tail latency, output equivalence, power including recovery, heat and fan state.
+Use optional storage, tools, graphics and codec groups as available. Start
+with the synthetic row layout before considering a trained model. The Mac
+and Linux video digests differed, so run `video-check` before speed comparisons.
+
+After the AC work and cooldown, offer the separate
+[desktop battery check](../../benchmarks/match/README.md#optional-battery-visit)
+if the owner is present for charger changes. Preserve the dimmer and lock.
+Use the short periods if they would intervene. The other plans require AC.
+Stop on missing telemetry, a power-source change, a sleeping panel or a
+thermal issue. Verify the original power source before resuming AC work.
+
+Use the evidence to select a single user-space change. Keep it isolated
+from the running desktop and existing local changes. Test the control and
+candidate in both orders. Check cancellation, recovery and restored state.
+Record exact local revision and build details. If a candidate loses,
+record the result and move to the next supported experiment within the
+owner's time budget. Keep the previous lab and on-demand helpers intact.
+No new binary transfer or additional boot is required.
+
+### 5. Return
+
+Record the revision, Focus markers, observations, comparison outcomes,
+restoration status, aggregate performance results, rejections, remaining
+uncertainty and next question. Use the owner-approved
 [notes procedure](https://github.com/nickyrice04/ilinux/blob/3564c6ba909a64a4a0046aebffa168f22476f4a8/native/boot/26b131-linux-agent.md#5-notes-and-logs-for-the-macos-agent).
 No other EFI changes. Stop and wait for the owner.

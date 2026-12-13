@@ -31,12 +31,12 @@ def ensure(test,message):
         raise RuntimeError(message)
 
 
-def environment(root=Path('/')):
+def environment(root=Path('/'), *, expected_ac=1):
     compatible=(root/'proc/device-tree/compatible').read_bytes().split(b'\0')
     ensure(b'apple,j716c' in compatible,'requires the physical J716c')
-    ensure(external(root)==1,'connect AC power')
+    ensure(expected_ac in (0,1) and external(root)==expected_ac,'wrong power source')
     dirs=policy_dirs(root)
-    return dict(os="linux",kernel=platform.release(),ac=True,mode="as-found",
+    return dict(os="linux",kernel=platform.release(),ac=bool(expected_ac),mode="as-found",
                 governor=[(p/'scaling_governor').read_text().strip() for p in dirs],
                 limits_mhz=[number(p/'scaling_max_freq')/1000 for p in dirs],
                 clusters=[int(p.name[6:]) for p in dirs],
@@ -51,10 +51,10 @@ def private_dir():
     ensure(shutil.disk_usage(OUT).free > 500_000_000,'insufficient scratch space')
 
 
-def qualify():
+def qualify(*,expected_ac=1):
     ensure(sys.platform=='linux' and os.geteuid()!=0 and platform.machine()=='aarch64',
            'ordinary user on native ARM64 Linux required')
-    before=environment()
+    before=environment(expected_ac=expected_ac)
     ensure((Path('/sys/devices/system/cpu/online').read_text().strip()=='0-17'),
            'expected all 18 cores online')
     ensure(sp.run(['systemctl','is-active','--quiet','ilinux-thermald.service'],

@@ -51,6 +51,7 @@ Use the previously verified [Qwen4 environment](../eyelinux/qwen4/README.md) and
 | `sparse` | 32 fresh generated prompts and 96 full MLX passes. Compare one ordinary reader and one, four or eight readers with random advice. Use `sparse_report.py`. |
 | `inventories` | Same reader experiment on 32 generated English lookup questions with exact answers. Check answer and stop counts separately from byte equality using `sparse_report.py`. |
 | `answers` | Test the opt-in reader and submission interval independently and together on the original 20 cases. Check 160 whole-input evaluations and a separate command-line run with `eval_readers.py --report RUN_DIRECTORY`. |
+| `resume` | Keep one decoder loaded. Repeat a scored one-token answer and stop in 32 pairs after 0, 250, 1,000 and 5,000 ms pauses. Inspect the actual gaps, paired first-token delays and process reads with `resume.py --report RUN_DIRECTORY`. |
 | `trained_experts` | Real weight slices through an anonymous pipe in the one-block model. Use `experts/report.py RUN_DIRECTORY --source oq8e`. |
 | `trained` | Three initial rotations through one, two and four simultaneous questions. |
 | `grouped` | Adds a first-answer path with one then three questions, eight balanced blocks. Use `branch_report.py`. |
@@ -84,3 +85,7 @@ All language tests use generated data and explicit checks. An exact result on th
 - Use `encodecheck` for the short frame-type and quality check before `encoding`. The Mac encode-quality comparison applies the same process-local background class to both encoders. Reference x264, utility and background runs are separate policies with a seven-second tail. Never combine them after an interrupted attempt.
 
 Keep all binaries, original traces and profiler outputs local. Share only reviewed aggregates and reproducible original test source.
+
+## Optional battery visit
+
+Use the two [desktop commands](README.md#optional-battery-visit) from the Mac checkout, with `caffeinate -di` immediately before `python3` for both runs to hold off idle display and system sleep for the duration only. Build the current meter first. Keep connected equipment unchanged and have the owner handle the charger. Treat brightness and power-mode changes as possible causes of a difference. Voltage and current readings are optional diagnostics. Their product can lag. The primary comparison uses the system power signal.
