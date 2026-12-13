@@ -23,6 +23,7 @@ suite tools/eyelinux-import
 suite tools/eyelinux-visuals
 suite benchmarks/eyelinux
 suite benchmarks/eyelinux/quality
+bash benchmarks/match/check.sh
 "$py" -I -B benchmarks/eyelinux/games/test_games.py
 "$py" -I -B benchmarks/eyelinux/vulkan/test_layout.py
 q=benchmarks/eyelinux/qwen4

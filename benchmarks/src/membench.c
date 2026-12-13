@@ -89,14 +89,17 @@ static void run_stream(int threads, size_t mib, int reps) {
     A = aligned_alloc(16384, N * sizeof(double));
     B = aligned_alloc(16384, N * sizeof(double));
     C = aligned_alloc(16384, N * sizeof(double));
+    if (!A || !B || !C) { perror("STREAM arrays"); exit(1); }
 #ifdef __APPLE__
     sb.n = T;
 #else
-    pthread_barrier_init(&pb, NULL, T);
+    if (pthread_barrier_init(&pb, NULL, T)) exit(1);
 #endif
     pthread_t th[512];
-    for (long i = 0; i < T; i++) pthread_create(&th[i], NULL, stream_worker, (void *)i);
-    for (int i = 0; i < T; i++) pthread_join(th[i], NULL);
+    for (long i = 0; i < T; i++) {
+        if (pthread_create(&th[i], NULL, stream_worker, (void *)i)) exit(1);
+    }
+    for (int i = 0; i < T; i++) if (pthread_join(th[i], NULL)) exit(1);
     for (int k = 0; k < NK; k++) {
         double v[64];
         // skip first rep (warm-up), STREAM reports best
@@ -107,8 +110,16 @@ static void run_stream(int threads, size_t mib, int reps) {
                "\"reps\":%d,\"unit\":\"GB/s\",\"best\":%.2f,\"median\":%.2f,\"worst\":%.2f}\n",
                KN[k], T, mib, n, v[n - 1], v[n / 2], v[0]);
     }
-    double chk = A[N / 3] + B[N / 5] + C[N / 7];
-    if (chk == 12345.678) puts("");
+    // Sample each worker's slice after timing. One cycle yields 15A, 3A, 4A.
+    double a = 1, b = 2, c = 0;
+    for (int r = 0; r < REPS; r++) { b = 3*a; c = a+b; a = b+3*c; }
+    for (int w = 0; w < T; w++) {
+        size_t at = N * w / T;
+        if (A[at] != a || B[at] != b || C[at] != c) {
+            fputs("incorrect STREAM result\n", stderr);
+            exit(1);
+        }
+    }
     free(A); free(B); free(C);
 }
 
@@ -118,6 +129,7 @@ static void run_stream(int threads, size_t mib, int reps) {
 // pointers stored in this chase buffer and makes cache latencies look lower.
 #define LINE 128
 static int g_dit;
+static void **volatile chase_sink;
 static void run_latency(size_t max_mib) {
     if (g_dit) __asm__ volatile("msr DIT, #1" ::: "memory");
     size_t sizes_kib[] = {16, 32, 64, 96, 128, 192, 256, 512, 1024, 2048, 4096, 8192,
@@ -129,6 +141,7 @@ static void run_latency(size_t max_mib) {
         size_t n = bytes / LINE;
         char *buf = aligned_alloc(16384, bytes);
         size_t *perm = malloc(n * sizeof *perm);
+        if (!buf || !perm) { perror("latency allocation"); exit(1); }
         for (size_t i = 0; i < n; i++) perm[i] = i;
         uint64_t seed = 88172645463325252ull;
         for (size_t i = n - 1; i > 0; i--) {  // Fisher-Yates (Sattolo for one cycle)
@@ -150,7 +163,9 @@ static void run_latency(size_t max_mib) {
                 p = (void **)*p; p = (void **)*p; p = (void **)*p; p = (void **)*p;
                 p = (void **)*p; p = (void **)*p; p = (void **)*p; p = (void **)*p;
             }
+            chase_sink = p;  // retain every dependent load even if the final address is aligned
             double ns = (now() - t0) / steps * 1e9;
+            if (!(ns > 0)) exit(1);
             if (ns < best) best = ns;
         }
         printf("{\"bench\":\"mem\",\"test\":\"latency_random_chase\",\"dit\":%d,"
@@ -166,13 +181,14 @@ static void run_fault(size_t mib, int reps) {
     size_t bytes = mib * 1024 * 1024;
     long pg = sysconf(_SC_PAGESIZE);
     double *v = calloc(reps, sizeof *v), *u = calloc(reps, sizeof *u);
+    if (!v || !u || pg <= 0) exit(1);
     for (int r = 0; r < reps; r++) {
         double t0 = now();
         char *m = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
         if (m == MAP_FAILED) { perror("mmap"); exit(1); }
         for (size_t i = 0; i < bytes; i += pg) m[i] = 1;
         double t1 = now();
-        munmap(m, bytes);
+        if (munmap(m, bytes)) { perror("munmap"); exit(1); }
         double t2 = now();
         v[r] = bytes / (t1 - t0) / 1e9;
         u[r] = (t2 - t1) * 1e3;
@@ -199,6 +215,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "-r") && i + 1 < argc) reps = atoi(argv[++i]);
         else if (!strcmp(argv[i], "-d")) g_dit = 1;
     }
+    if (threads < 1 || threads > 512 || reps < 1 || reps > 64 || mib > 65536) return 2;
+    if (!strcmp(argv[1], "stream") && reps < 2) return 2;
     if (!strcmp(argv[1], "stream")) run_stream(threads, mib ? mib : 1024, reps);
     else if (!strcmp(argv[1], "latency")) run_latency(mib ? mib : 2048);
     else if (!strcmp(argv[1], "fault")) run_fault(mib ? mib : 4096, reps < 3 ? 3 : reps);

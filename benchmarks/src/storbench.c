@@ -42,7 +42,7 @@ static int cmpd(const void *a, const void *b) {
 static int open_nocache(const char *path, int flags) {
 #ifdef __APPLE__
     int fd = open(path, flags, 0644);
-    if (fd >= 0) fcntl(fd, F_NOCACHE, 1);
+    if (fd >= 0 && fcntl(fd, F_NOCACHE, 1)) { perror("F_NOCACHE"); exit(1); }
 #else
     int fd = open(path, flags | O_DIRECT, 0644);
 #endif
@@ -51,9 +51,9 @@ static int open_nocache(const char *path, int flags) {
 }
 static void full_flush(int fd) {
 #ifdef __APPLE__
-    if (fcntl(fd, F_FULLFSYNC) != 0) fsync(fd);
+    if (fcntl(fd, F_FULLFSYNC) != 0) { perror("F_FULLFSYNC"); exit(1); }
 #else
-    fsync(fd);
+    if (fsync(fd)) { perror("fsync"); exit(1); }
 #endif
 }
 static void *xalloc(size_t n) {
@@ -93,7 +93,7 @@ static void *io_worker(void *p) {
     if (!j->random) {
         for (off_t off = j->lo; off < j->hi; off += j->bs) {
             ssize_t r = j->write ? pwrite(fd, buf, j->bs, off) : pread(fd, buf, j->bs, off);
-            if (r <= 0) { perror("io"); break; }
+            if (r != (ssize_t)j->bs) { fputs("short sequential I/O\n", stderr); exit(1); }
             j->ops++; j->bytes += r;
         }
     } else {
@@ -105,24 +105,25 @@ static void *io_worker(void *p) {
             double a = now();
             if (a >= end) break;
             ssize_t r = j->write ? pwrite(fd, buf, j->bs, off) : pread(fd, buf, j->bs, off);
-            if (r > 0 && j->sync_each) {
+            if (r != (ssize_t)j->bs) { fputs("short random I/O\n", stderr); exit(1); }
+            if (j->sync_each) {
 #ifdef __APPLE__
                 // fsync leaves the data in the drive's write cache; F_FULLFSYNC empties it.
                 if (j->sync_each == 2) {
                     if (fcntl(fd, F_FULLFSYNC) != 0) { perror("F_FULLFSYNC"); exit(1); }
                 } else {
-                    fsync(fd);
+                    if (fsync(fd)) { perror("fsync"); exit(1); }
                 }
 #else
-                fdatasync(fd);  // empties the drive's write cache too (a flush command)
+                if (fdatasync(fd)) { perror("fdatasync"); exit(1); }
 #endif
             }
             double b = now();
-            if (r <= 0) { perror("io"); break; }
             j->ops++; j->bytes += r;
             if (j->nlat == j->caplat) {
                 j->caplat = j->caplat ? j->caplat * 2 : 65536;
                 j->lat = realloc(j->lat, j->caplat * sizeof(double));
+                if (!j->lat) { perror("latency allocation"); exit(1); }
             }
             j->lat[j->nlat++] = (b - a) * 1e6;
         }
@@ -164,16 +165,21 @@ int main(int argc, char **argv) {
     int sync_each = !strcmp(mode, "syncwrite") ? 1 : !strcmp(mode, "fullsyncwrite") ? 2 : 0;
     int is_write = !strcmp(mode, "seqwrite") || !strcmp(mode, "randwrite") || sync_each;
     int is_rand = !strncmp(mode, "rand", 4) || sync_each;
+    if (threads < 1 || threads > 256 || !mib || mib > 65536 || bs_kib > 65536 ||
+        !(secs > 0 && secs <= 3600)) return 2;
     size_t bs = (bs_kib ? bs_kib : (is_rand ? 4 : 8192)) * 1024;
 
     if (!strcmp(mode, "seqwrite")) {
+        if ((mib * 1024 * 1024) % bs != 0) return 2;
         int fd = open_nocache(path, O_CREAT | O_TRUNC | O_WRONLY);
         close(fd);
         threads = 1;
     }
     off_t fsz = !strcmp(mode, "seqwrite") ? (off_t)mib * 1024 * 1024 : file_size(path);
+    if (fsz < (off_t)bs || (!is_rand && fsz % (threads * bs) != 0)) return 2;
     pthread_t th[256];
     struct job *jobs = calloc(threads, sizeof *jobs);
+    if (!jobs) { perror("I/O jobs"); return 1; }
     for (int i = 0; i < threads; i++) {
         jobs[i] = (struct job){.path = path, .write = is_write, .random = is_rand,
                                .sync_each = sync_each, .bs = bs,
@@ -186,11 +192,16 @@ int main(int argc, char **argv) {
         }
     }
     double t0 = now();
-    for (int i = 0; i < threads; i++) pthread_create(&th[i], NULL, io_worker, &jobs[i]);
+    for (int i = 0; i < threads; i++) {
+        if (pthread_create(&th[i], NULL, io_worker, &jobs[i])) {
+            fputs("cannot start I/O worker\n", stderr);
+            return 1;
+        }
+    }
     uint64_t ops = 0, bytes = 0;
     size_t nlat = 0;
     for (int i = 0; i < threads; i++) {
-        pthread_join(th[i], NULL);
+        if (pthread_join(th[i], NULL) || !jobs[i].ops) return 1;
         ops += jobs[i].ops; bytes += jobs[i].bytes; nlat += jobs[i].nlat;
     }
     double dt = now() - t0;
@@ -199,6 +210,7 @@ int main(int argc, char **argv) {
            mode, threads, bs / 1024, (long long)(fsz >> 20), dt, bytes / dt / 1e6, ops / dt);
     if (nlat) {
         double *all = malloc(nlat * sizeof *all);
+        if (!all) { perror("I/O results"); return 1; }
         size_t k = 0;
         for (int i = 0; i < threads; i++) {
             memcpy(all + k, jobs[i].lat, jobs[i].nlat * sizeof *all);

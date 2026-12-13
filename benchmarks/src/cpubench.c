@@ -56,7 +56,8 @@ static int cur_cpu(void) {
 // Each kernel performs `iters` units of work and returns a checksum that is
 // folded into a global sink to defeat dead-code elimination.
 
-static volatile double g_sink;
+// A shared volatile sink would be a data race when multiple workers exit together.
+static _Thread_local volatile double g_sink;
 
 // Peak FP32 NEON FMA: 24 independent 4-wide accumulator chains.
 // FLOPs per iter = 24 * 4 * 2 = 192.
@@ -236,7 +237,9 @@ __arm_locally_streaming __arm_new("za") static double k_sme_i8(uint64_t iters) {
     svint32_t r = svread_hor_za32_s32_m(svdup_s32(0), svptrue_b32(), 0, 0);
     return (double)svaddv_s32(svptrue_b32(), r);
 }
-__arm_locally_streaming static uint64_t sme_svl_words(void) { return svcntw(); }
+// Read the streaming vector length from normal code. A locally streaming
+// svcntw() wrapper can be folded into a non-streaming caller by GCC on ARM.
+static uint64_t sme_svl_words(void) { return svcntsw(); }
 #endif
 
 static int have_sme(void) {
@@ -377,7 +380,10 @@ static void run_kernel(const struct kernel *k, int threads, int reps, double sec
                                   .pin_cpu = npins ? pins[i % npins] : -1,
                                   .ready = &ready, .go = &go, .chunk = chunk,
                                   .progress = &progress, .finished = chunk ? &finished : NULL};
-            pthread_create(&th[i], NULL, worker, &ta[i]);
+            if (pthread_create(&th[i], NULL, worker, &ta[i])) {
+                fputs("cannot start all requested CPU workers\n", stderr);
+                exit(1);
+            }
         }
         while (atomic_load(&ready) < threads) { }
         atomic_store(&go, 1);
@@ -454,7 +460,10 @@ static void run_pingpong(int reps, const char *qos, long rounds, const int *pins
     for (int r = 0; r < reps; r++) {
         if (pipe(pp_a) || pipe(pp_b)) { perror("pipe"); exit(1); }
         pthread_t t;
-        pthread_create(&t, NULL, pp_peer, NULL);
+        if (pthread_create(&t, NULL, pp_peer, NULL)) {
+            fputs("cannot start ping-pong peer\n", stderr);
+            exit(1);
+        }
         apply_placement(qos, self_pin);
         char c = 'x';
         double t0 = now();
@@ -513,9 +522,18 @@ int main(int argc, char **argv) {
             while ((tok = strsep(&s, ",")) && npins < 512) pins[npins++] = atoi(tok);
         }
     }
+    if (threads < 1 || threads > 512 || reps < 1 || reps > 1000 ||
+        !(secs > 0 && secs <= 3600) || rounds < 1 || !(every >= 0)) return 2;
     if (!strcmp(which, "pingpong")) { run_pingpong(reps, qos, rounds, pins, npins); return 0; }
     if (!strcmp(which, "syscall")) { run_syscall(reps); return 0; }
     int ran = 0, sme = have_sme();
+#if !defined(__ARM_FEATURE_SME)
+    if (!strcmp(which,"sme_f32") || !strcmp(which,"sme_bf16") || !strcmp(which,"sme_i8")) {
+        printf("{\"bench\":\"cpu\",\"kernel\":\"%s\",\"status\":\"unsupported\","
+               "\"reason\":\"not compiled\"}\n", which);
+        return 0;
+    }
+#endif
 #if defined(__ARM_FEATURE_SME)
     if (sme) {
         double svls = (double)sme_svl_words();  // FP32 lanes per vector
