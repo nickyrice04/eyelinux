@@ -116,12 +116,17 @@ Use optional storage, tools, graphics and codec groups as available. Start
 with the synthetic row layout before considering a trained model. The Mac
 and Linux video digests differed, so run `video-check` before speed comparisons.
 
-After the AC work and cooldown, offer the separate
-[desktop battery check](../../benchmarks/match/README.md#optional-battery-visit)
-if the owner is present for charger changes. Preserve the dimmer and lock.
-Use the short periods if they would intervene. The other plans require AC.
-Stop on missing telemetry, a power-source change, a sleeping panel or a
-thermal issue. Verify the original power source before resuming AC work.
+Read the [90-minute battery reference](../../benchmarks/results/macos-2026-12-13-battery/README.md).
+Before unplugging, finish the AC work and qualify any optional visual or
+mixed workload. After cooldown, offer the [short battery comparisons](../../benchmarks/match/battery/README.md)
+if the owner is present for charger changes. Start with quiet, build, build,
+quiet. Use fresh labels and verify both results with `compare.py`. Add the
+combined service test only after a successful AC trial. Preserve the dimmer
+and lock. Skip any unavailable visual test. Keep trained Linux inference
+unmeasured until the same verified path exists. The [timer crossover](../../benchmarks/match/README.md#optional-battery-visit)
+is a separate optional control. All visit groups require AC.
+Stop on missing telemetry, a power-source change, dimming, a sleeping panel
+or a thermal issue. Verify the original power source before resuming AC work.
 
 Use the evidence to select a single user-space change. Keep it isolated
 from the running desktop and existing local changes. Test the control and

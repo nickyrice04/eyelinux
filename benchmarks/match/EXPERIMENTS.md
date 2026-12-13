@@ -39,6 +39,16 @@ On this Mac, a loaded decoder with a verified one-token answer and stop incurred
 
 After the AC series, offer the [desktop power check](README.md#optional-battery-visit). In the prior Linux session, automatic dimming and locking would have interrupted a long idle comparison. Keep both policies intact. Compare the same awake panel state, including brightness and backlight power. If repeated short CPU wakes cost power, try one event-driven update path for an idle component in a test process. Keep the displayed state current and compare wake-to-visible-update latency. Test any longer battery workload separately.
 
+The [90-minute battery reference](../results/macos-2026-12-13-battery/README.md)
+raises a specific desktop question. The local reading window reduced system,
+GPU and memory power relative to the exposed desktop. After the AC pilot,
+compare the same client fully visible and fully covered in both orders.
+Keep window size, panel output, content and refresh fixed. Count redraws
+and check the first correct frame on exposure. If hidden work persists,
+try stopping unnecessary frame requests in a separate test client and
+measure input latency on return. Use the [short battery periods](battery/README.md)
+for a separate power check. The Mac sequence alone cannot identify the cause.
+
 ## 4 · Storage, media and tool overhead
 
 - Use the [reader controls](../eyelinux/qwen4/gather/README.md) on synthetic rows if CPython headers are already present. On first use, many reads can overlap. On repeated rows, extra workers can cost more than the copy. If an approved real model is already local, track resident pages, process read bytes and time to the first token on fresh prompts. Keep ordinary serial decoding as a control. Compare every returned byte to positional reads. Leave checkpoint files unchanged.

@@ -88,4 +88,6 @@ Keep all binaries, original traces and profiler outputs local. Share only review
 
 ## Optional battery visit
 
+The [longer protocol](battery/README.md) measures seven fixed-duration phases. Its [December 13 report](../results/macos-2026-12-13-battery/README.md) includes checks on work completion and a comparison with earlier AC measurements. Keep that run separate from the short crossover below.
+
 Use the two [desktop commands](README.md#optional-battery-visit) from the Mac checkout, with `caffeinate -di` immediately before `python3` for both runs to hold off idle display and system sleep for the duration only. Build the current meter first. Keep connected equipment unchanged and have the owner handle the charger. Treat brightness and power-mode changes as possible causes of a difference. Voltage and current readings are optional diagnostics. Their product can lag. The primary comparison uses the system power signal.

@@ -31,6 +31,10 @@ need no repeat lab import, password, trained model or download.
    each finite command group. Preserve the controls and rejected results.
    Develop and evaluate a reversible user-space improvement if supported.
    Never apply a change to the live desktop or startup as a side effect.
+5. **Compare battery use after AC work.** Review the [Mac discharge run](../../benchmarks/results/macos-2026-12-13-battery/README.md).
+   Use [one-minute checks](../../benchmarks/match/battery/README.md) with the
+   owner handling the charger. Preserve the existing dimmer and lock. Record
+   the work completed as well as energy and confirm reconnection.
 
 Follow the [ordered checklist](linux-agent-next.md). Keep the on-demand
 helpers optional. Keep all private analysis on this laptop. No restart

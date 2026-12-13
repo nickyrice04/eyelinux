@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src 'self' file:">
+<title>EyeLinux field notes</title>
+<style>
+* {box-sizing:border-box} body {background:#111722;color:#eef2f7;margin:0;font:18px/1.65 system-ui,sans-serif}
+header {position:sticky;top:0;padding:18px 9vw;background:#111722;border-bottom:1px solid #303644;
+font:14px monospace;letter-spacing:.16em;color:#a4d8d0} main {max-width:1060px;margin:auto}
+article {display:grid;grid-template-columns:3fr 2fr;align-items:center;gap:62px;height:470px;border-bottom:1px solid #343944}
+h1 {font-weight:500;font-size:42px;line-height:1.15;margin:.3em 0} small {color:#edb981;font:14px monospace}
+p {color:#b7c2d2} svg {display:block;width:100%;height:260px} video {display:block;width:100vw;height:100vh;background:#000}
+</style>
+<body><script>
+'use strict';
+const [kind, duration] = location.hash.slice(1).split('-');
+const seconds = Number(duration);
+let start, last, frames=0, stalls=0, maxGap=0, distance=0, oldY=0, loops=0, callbacks=0, hidden=0;
+let video, completed=false, checkpoints=0;
+const report = (final, ok=true) => {
+  if (completed) return;
+  completed = final;
+  const t = performance.now(), quality = video?.getVideoPlaybackQuality?.();
+  const data = {kind,final,ok,elapsed:start===undefined?0:(t-start)/1000,
+    frames, stalls, maxGap, hidden, width:innerWidth, height:innerHeight, dpr:devicePixelRatio,
+    distance, loops, callbacks, mediaTime:video?.currentTime || 0,
+    videoWidth:video?.videoWidth || 0, videoHeight:video?.videoHeight || 0,
+    total:quality?.totalVideoFrames ?? video?.webkitDecodedFrameCount ?? 0,
+    drops:quality?.droppedVideoFrames ?? video?.webkitDroppedFrameCount ?? 0};
+  window.batteryResult = data;
+  window.webkit?.messageHandlers?.bench?.postMessage(data);
+  if (final) { video?.pause(); document.title = ok ? 'Finished' : 'Incomplete'; }
+};
+document.addEventListener('visibilitychange', () => { if(document.hidden) hidden++; });
+function tick(t) {
+  if (completed) return;
+  if (start===undefined) { start=last=t; report(false); }
+  const elapsed = (t-start)/1000;
+  frames++; const gap=t-last; maxGap=Math.max(maxGap,gap); stalls+=Number(gap>50); last=t;
+  if (kind==='web') {
+    const y=Math.round(8000*(1-Math.cos(elapsed*Math.PI/15))/2);
+    window.scrollTo(0,y); distance+=Math.abs(scrollY-oldY); oldY=scrollY;
+  }
+  if (elapsed>=seconds) { report(true, !document.hidden && (!video || !video.error)); return; }
+  if (elapsed>=15*(checkpoints+1)) { checkpoints++; report(false); }
+  requestAnimationFrame(tick);
+}
+function run() {
+  if (!['web','video'].includes(kind) || !(seconds>=3 && seconds<=895)) return report(true,false);
+  if (kind==='web') {
+    const topics=['Light above the ridge','A slower river','Across the headland','Mapping the wind','A sky full of dust','The colour of ice'];
+    document.body.insertAdjacentHTML('beforeend','<header>EYELINUX　 /　 FIELD NOTES</header><main></main>');
+    for (let index=0;index<20;index++) {
+      const paths = Array.from({length:22}, (_,j) => {
+        let path='M0 '+(50+j*8);
+        for(let k=1;k<=90;k++) path+=' L'+k*5+' '+(60+j*8+Math.sin(k/10+index+j*.11)*36+Math.cos(k/6+j*.16)*16).toFixed(1);
+        return '<path fill="none" stroke="hsl('+(168+index*7+j)+' 48% 65%)" d="'+path+'"/>';
+      });
+      document.querySelector('main').insertAdjacentHTML('beforeend','<article><div><small>OBSERVATION　'+String(index+1).padStart(2,'0')+'</small><h1>'+topics[index%6]+'</h1><p>Each line traces a different moment in the field. Follow the crest from the western edge and notice how the space between contours changes as the surface turns.</p></div><svg viewBox="0 0 450 300">'+paths.join('')+'</svg></article>');
+    }
+    requestAnimationFrame(tick);
+  } else {
+    video=document.createElement('video');
+    video.muted=true; video.playsInline=true; video.loop=true;
+    video.addEventListener('error',()=>report(true,false));
+    video.addEventListener('seeked',()=>loops++);
+    document.body.append(video); video.src='sample.mp4';
+    function shown(){if(!completed){callbacks++;video.requestVideoFrameCallback(shown);}}
+    if(video.requestVideoFrameCallback) video.requestVideoFrameCallback(shown);
+    video.play().then(()=>requestAnimationFrame(tick)).catch(()=>report(true,false));
+  }
+}
+run();
+</script></body></html>

@@ -201,6 +201,12 @@ static void battery_stats(io_service_t supply) {
     double mv=scalar(supply,CFSTR("Voltage"));
     double ma=scalar(supply,CFSTR("Amperage"));
     number("capacity_pct",scalar(supply,CFSTR("CurrentCapacity")));
+    // Gauge counters are a cross-check only. Do not interpret a raw count
+    // as a percentage, or instantaneous current as a whole interval.
+    number("raw_charge",scalar(supply,CFSTR("AppleRawCurrentCapacity")));
+    number("raw_full",scalar(supply,CFSTR("AppleRawMaxCapacity")));
+    double instant=scalar(supply,CFSTR("InstantAmperage"));
+    number("instant_A",fabs(instant)<30000 ? instant/1000:NAN);
     number("charging",scalar(supply,CFSTR("IsCharging")));
     number("external",scalar(supply,CFSTR("ExternalConnected")));
     // Current can be smoothed or unavailable. Keep it separate from PSTR.

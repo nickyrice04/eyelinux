@@ -114,7 +114,9 @@ See [the experiment queue](EXPERIMENTS.md) for paired controls and handback requ
 
 ## Optional battery visit
 
-Run this only when the owner wants the comparison and can handle the charger. Complete the AC pilot first. These runs are separate from `visit.py`. Every other group still requires AC. Use the same quiet desktop, internal panel and attached devices throughout. Review each command. Allow about seven minutes per source for the full run.
+Run this only when the owner wants the comparison and can handle the charger. Complete the AC pilot first. All `visit.py` groups require AC. Use the same quiet desktop, internal panel and attached devices throughout. Review each command. Allow about seven minutes per source for the full crossover.
+
+For comparisons with the [90-minute Mac discharge study](../results/macos-2026-12-13-battery/README.md), use the separate [one-minute periods](battery/README.md). Start with quiet and build. They cover two small builds per minute and include recovery. Check matched work and panel conditions before interpreting power.
 
 **Check dimming and locking first.** The previous Linux session had a 90-second battery dimmer and a five-minute idle lock. Preserve both. If either will intervene, prefer independent periods on **both** sources. Start each from an awake desktop with the owner present. Each takes about 75 seconds on a cool system, including 25 seconds of settling. Use a new label for each command. For example, with the charger connected, start with these two.
 

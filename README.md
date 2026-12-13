@@ -53,6 +53,7 @@ keeps normal v10 as the default and leaves real display timing for the native ba
 | Local AI | [Qwen4 35B decoder](benchmarks/eyelinux/qwen4/README.md), [SSD-backed n-gram reads](benchmarks/eyelinux/qwen4/gather/README.md), [quality checks](benchmarks/eyelinux/quality/README.md) and [Vulkan tests](benchmarks/eyelinux/README.md) |
 | Desktop | [Seymour source](seymour), [Linux window host](https://github.com/nickyrice04/local-llm-harness/tree/deebd0af10a79742cbdbb2b4bf77c68c4765159f/omarchy/host) and [Team tools for Claude Desktop and Codex](https://github.com/nickyrice04/local-llm-harness/blob/deebd0af10a79742cbdbb2b4bf77c68c4765159f/docs/team.md) |
 | Power and packages | [Idle survey, light sensor and video experiments, update rehearsal](tools/eyelinux/README.md) |
+| M5 Max comparison | [AC reference](benchmarks/results/macos-2026-12-12-match/README.md), [90 minutes on battery](benchmarks/results/macos-2026-12-13-battery/README.md) and [short Linux comparisons](benchmarks/match/battery/README.md) |
 | Applications | [App importer](tools/eyelinux-import/README.md) and [game frame and energy comparisons](benchmarks/eyelinux/games/README.md) |
 | References | [Hardware-matched sources and study limits](research/eyelinux-evidence/README.md) and [project plan](research/eyelinux-plan.md) |
 
