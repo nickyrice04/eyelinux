@@ -113,3 +113,33 @@ across processes only when inputs match. For full inference, pass
 ordinary mmap mode. Omitting the flag restores the Python implementation.
 The adapter also accepts the explicit RAM mode. It cannot borrow buffers from
 the pread backend. Rebuild the extension after changing Python versions.
+
+## Bounded readers for sparse prefills
+
+The experimental `parallel(handle, ids, readers)` path accepts 1–8 readers including the caller. It validates every ID before starting, keeps the table bound, fills disjoint slices in request order and waits for all workers before exposing any output. The normal decoder still uses the serial path. The [first-token experiment](../../../match/MAC.md) uses reader groups only on large gathers.
+
+To check the extension offline on generated data, run the following from the repository root with a trusted local C compiler and CPython headers.
+
+```bash
+g=benchmarks/eyelinux/qwen4/gather
+d="$PWD/build/match/gather"
+python3 -I -B "$g/build.py" "$d"
+python3 -I -B "$g/bench.py" "$d" --readers 1 --reps 5
+python3 -I -B "$g/bench.py" "$d" --readers 8 --reps 5
+```
+
+Both invocations check shard edges, duplicates, empty batches, an uneven final slice and invalid arguments. They time repeated rows after the Python baseline has read the data. Extra workers can cost more than a single hot copy. Keep this control separate from the first-use measurement.
+
+The optional integration is available on the ordinary decoder command. First select the same trusted interpreter and checkpoint as in [the Qwen4 instructions](../README.md). The build directory must match that interpreter. Keep the application closed to concurrent tests.
+
+```bash
+q=benchmarks/eyelinux/qwen4
+d="$PWD/build/match/gather-local"
+py="${MLX_PYTHON:-python3}"
+m="${QWEN4_MODEL:-build/eyelinux/Qwen4-35B-A3B-oQ8e-mtp}"
+"$py" -I -B "$q/gather/build.py" "$d"
+"$py" -I -B "$q/gather/bench.py" "$d" --readers 8 --reps 5
+"$py" -I -B "$q/run.py" "$m" --quality --quality-rest 2 --lexical random --native-gather "$d" --prefill-readers 8
+```
+
+The interval between submissions remains four layers in this example. Test changing it independently. The control omits the reader and mapping options. Start a fresh process for each policy. No service, shell profile, model file or system memory policy is changed.

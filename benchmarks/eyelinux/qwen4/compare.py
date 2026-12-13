@@ -12,11 +12,16 @@ METRICS = ("first_token_ms", "prefill_incl_first_tps", "decode_aggregate_tps")
 
 
 def switches(record):
-    # Older runs predate both options. Each option may vary between files only.
+    # Older runs predate these options. Each option may vary between files only.
     flags = tuple(record.get(key, False) for key in ("pad_decode", "native_gather"))
     if any(type(value) is not bool for value in flags):
         raise ValueError("expected boolean optimization settings")
-    return flags
+    readers = record.get("prefill_readers", 1)
+    if type(readers) is not int or not 1 <= readers <= 8:
+        raise ValueError("invalid prefill reader count")
+    if readers > 1 and (not flags[1] or record.get("lexical") not in ("mmap", "random")):
+        raise ValueError("multiple readers require native mapped rows")
+    return (*flags, readers)
 
 
 def read(path):

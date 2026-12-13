@@ -56,6 +56,16 @@ def checks(fast):
         raise ValueError("invalid input accepted")
     for item in (-1, rows*128, True, 2**80, "0"):
         reject(fast.gather, h, [0, item])
+        reject(fast.parallel, h, ids + [item], 4)
+    for width in (0, 9, True, 2**80, -1, "2", 1.5):
+        reject(fast.parallel, h, ids, width)
+    reject(fast.parallel, h, tuple(ids), 2)
+    shuffled = [(1237*i+5) % (128*rows) for i in range(4099)]
+    for selected in ([], ids[:1], ids, ids*3+[0], shuffled):
+        want = lex.gather(selected)
+        for width in (1, 2, 3, 4, 7, 8):
+            if fast.parallel(h, selected, width) != want:
+                raise ValueError("parallel shard boundary or order mismatch")
     reject(fast.bind, lex.parts[:-1], rows)
     reject(fast.bind, lex.parts, 0)
     reject(fast.bind, lex.parts, rows+1)
@@ -64,25 +74,27 @@ def checks(fast):
         reject(fast.bind, lex.parts, rows)
 
 
-def compare(fast, lex, ids, rows, reps):
+def compare(fast, lex, ids, rows, reps, readers=1):
     start = time.perf_counter_ns()
     handle = fast.bind(lex.parts, rows)
     bind_us = (time.perf_counter_ns() - start) / 1000
     def control():
         return lex.gather(ids)
+    def native():
+        return fast.gather(handle, ids) if readers == 1 else fast.parallel(handle, ids, readers)
     try:
         before = resource.getrusage(resource.RUSAGE_SELF)
         start = time.perf_counter_ns()
         baseline = control()
         first_us = (time.perf_counter_ns() - start) / 1000
         after = resource.getrusage(resource.RUSAGE_SELF)
-        if fast.gather(handle, ids) != baseline:
+        if native() != baseline:
             raise ValueError("warmup disagrees")
         times = {"python": [], "native": []}
         for rep in range(reps):
             for key in (("native", "python") if rep % 2 else ("python", "native")):
                 start = time.perf_counter_ns()
-                result = control() if key == "python" else fast.gather(handle, ids)
+                result = control() if key == "python" else native()
                 elapsed = time.perf_counter_ns() - start
                 if result != baseline:
                     raise ValueError("gather mismatch")
@@ -106,6 +118,8 @@ def main():
     p.add_argument("--tokens", type=int, default=128)
     p.add_argument("--batch", type=int, default=1)
     p.add_argument("--reps", type=int, default=20)
+    p.add_argument("--readers", type=int, choices=range(1, 9), default=1,
+                   help="native workers, including the caller, on already accessed rows")
     p.add_argument("--hint", choices=("default", "random"), default="default")
     args = p.parse_args()
     if not 1 <= args.tokens <= 2048 or not 1 <= args.batch <= 16 or not 1 <= args.reps <= 100:
@@ -131,12 +145,12 @@ def main():
         lex, rows = synthetic()
         ids = [(i*8867 + 53) % (128*rows) for i in range(args.tokens * args.batch * 16)]
     try:
-        report = compare(fast, lex, ids, rows, args.reps)
+        report = compare(fast, lex, ids, rows, args.reps, args.readers)
     finally:
         lex.close()
     print(json.dumps(dict(bench="gather", dataset="oq8e" if args.model else "synthetic",
                           platform=platform.system(), release=platform.release(), python=platform.python_version(),
-                          tokens=args.tokens, batch=args.batch, hint=args.hint, rows=len(ids),
+                          tokens=args.tokens, batch=args.batch, hint=args.hint, rows=len(ids), readers=args.readers,
                           logical_bytes=len(ids)*144, **report), allow_nan=False))
 
 

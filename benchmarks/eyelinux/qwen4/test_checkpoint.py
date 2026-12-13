@@ -12,6 +12,21 @@ import checkpoint
 
 
 class Files(unittest.TestCase):
+    def test_readers(self):
+        for val in (-1, 0, True, "4", 1.5, 9, 8):
+            with self.assertRaises(ValueError):
+                checkpoint.Lexicon(Path("."), {}, prefill_readers=val)
+        for mode in ("ram", "pread"):
+            with self.assertRaises(ValueError):
+                checkpoint.Lexicon(Path("."), {}, mode, native=Path("."), prefill_readers=4)
+        from unittest.mock import Mock
+        lex = checkpoint.Lexicon.__new__(checkpoint.Lexicon)
+        lex.handle, lex.prefill_readers, lex.fast = object(), 8, Mock()
+        lex.gather([0]*255)
+        lex.gather([0]*256)
+        lex.fast.gather.assert_called_once_with(lex.handle, [0]*255)
+        lex.fast.parallel.assert_called_once_with(lex.handle, [0]*256, 8)
+
     def test_storage(self):
         class Tiny(checkpoint.Lexicon):
             shards = 2

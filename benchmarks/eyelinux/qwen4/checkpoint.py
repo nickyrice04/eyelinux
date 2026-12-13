@@ -87,7 +87,12 @@ class Lexicon:
     shards = 128
     rows_per_shard = 1250028
 
-    def __init__(self, folder, table, mode="mmap", *, native=None):
+    def __init__(self, folder, table, mode="mmap", *, native=None, prefill_readers=1):
+        if type(prefill_readers) is not int or not 1 <= prefill_readers <= 8:
+            raise ValueError("expected 1..8 prefill readers")
+        if prefill_readers > 1 and (native is None or mode not in ("mmap", "random")):
+            raise ValueError("multiple readers need the native mapped gather")
+        self.prefill_readers = prefill_readers
         if mode not in ("mmap", "random", "ram", "pread"):
             raise ValueError("invalid lexical storage")
         if mode == "random" and not hasattr(mmap, "MADV_RANDOM"):
@@ -108,6 +113,8 @@ class Lexicon:
                 spec = importlib.util.spec_from_file_location("eye_gather", path)
                 self.fast = importlib.util.module_from_spec(spec)
                 spec.loader.exec_module(self.fast)
+                if self.prefill_readers > 1 and not hasattr(self.fast, "parallel"):
+                    raise ValueError("rebuild the gather extension for bounded prefill readers")
             self._open(folder, table)
             if native is not None:
                 self.handle = self.fast.bind(self.parts, self.rows_per_shard)
@@ -150,6 +157,8 @@ class Lexicon:
 
     def gather(self, indices):
         if self.handle is not None:
+            if self.prefill_readers > 1 and len(indices) >= 256:
+                return self.fast.parallel(self.handle, indices, self.prefill_readers)
             return self.fast.gather(self.handle, indices)
         out = [bytearray() for _ in range(3)]
         for token in indices:

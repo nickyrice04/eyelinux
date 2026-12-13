@@ -38,7 +38,8 @@ def causal(x, taps, previous, dilation=1):
 
 class Decoder:
     """Keep the text weights in MLX and memory map only the relevant n-gram rows."""
-    def __init__(self, folder, *, mode="mmap", submit_every=4, native=None, pad_decode=None):
+    def __init__(self, folder, *, mode="mmap", submit_every=4, native=None, pad_decode=None,
+                 prefill_readers=1):
         self.submit_every = submit_every
         folder = Path(folder)
         metadata = inspect(folder)
@@ -46,7 +47,7 @@ class Decoder:
         self.quant = args["quantization"]
         self.types = args["text_config"]["layer_types"]
         self.budget = args["text_config"]["indexer_budget"]
-        self.lex = Lexicon(folder, metadata, mode, native=native)
+        self.lex = Lexicon(folder, metadata, mode, native=native, prefill_readers=prefill_readers)
         self.w = {}
         self.quant_groups = {}
         # The model, layout and precision are pinned by the manifest. Filter first

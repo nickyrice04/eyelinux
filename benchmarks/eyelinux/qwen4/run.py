@@ -107,11 +107,13 @@ def check_boundary(model, rows, count):
     return dict(first_difference=None)
 
 
-def run_checks(model, codec):
+def run_checks(model, codec, pause_s=0):
     sys.path.insert(0, str(HERE.parent / "quality"))
     import quality
     cases = {}
     for name, (text, expected) in quality.CASES.items():
+        if pause_s:
+            time.sleep(pause_s)
         ids = codec.chat(text)
         outputs, timing = decode(model, [ids], quality.LIMIT, stop=True, codec=codec)
         response = codec.decode(outputs[0])
@@ -134,6 +136,10 @@ def main():
     mode.add_argument("--energy", type=int, choices=(15, 30, 60))
     ap.add_argument("--smcread", type=Path)
     ap.add_argument("--native-gather", type=Path, help="trusted local build of gather/eye_gather.c")
+    ap.add_argument("--prefill-readers", type=int, choices=range(1, 9), default=1,
+                    help="readers including caller for native mapped gathers of at least 256 rows")
+    ap.add_argument("--quality-rest", type=int, choices=range(11), default=0,
+                    help="optional recovery seconds before each untimed quality task")
     ap.add_argument("--pad-decode", action=argparse.BooleanOptionalAction, default=None,
                     help="eight-row stream gates for one-token, one-lane decode (default on macOS)")
     ap.add_argument("--lexical", choices=("mmap", "random", "ram", "pread"), default="mmap",
@@ -144,6 +150,10 @@ def main():
     ap.add_argument("--reps", type=int, choices=range(1, 6), default=3)
     ap.add_argument("--length", type=int, choices=(128, 512, 1024, 1536), default=512)
     args = ap.parse_args()
+    if args.quality_rest and not args.quality:
+        ap.error("--quality-rest only applies to --quality")
+    if args.prefill_readers > 1 and (args.native_gather is None or args.lexical not in ("mmap", "random")):
+        ap.error("multiple readers require --native-gather and a mapped lexical table")
     if sys.platform != "darwin" and not version("mlx-omarchy"):
         ap.error("missing MLX Vulkan runtime")
     from network import Decoder, mx
@@ -152,13 +162,13 @@ def main():
     folder = args.folder.resolve(strict=True)
     codec = Codec(folder)
     net = Decoder(folder, mode=args.lexical, submit_every=args.submit_every,
-                  native=args.native_gather, pad_decode=args.pad_decode)
+                  native=args.native_gather, pad_decode=args.pad_decode, prefill_readers=args.prefill_readers)
     load_s = round(time.perf_counter()-t, 3)
     meta = dict(bench="qwen4", model=MANIFEST["repo"], revision=MANIFEST["revision"],
                 runtime=version("mlx-omarchy") or version("mlx"), mlx_lm=version("mlx-lm"),
                 backend="metal" if sys.platform == "darwin" else "vulkan", mtp=False,
                 lexical=args.lexical, submit_every=args.submit_every, native_gather=bool(args.native_gather),
-                pad_decode=net.pad_decode)
+                pad_decode=net.pad_decode, prefill_readers=args.prefill_readers)
     emit_json(**meta, **environment(), load_s=load_s)
     try:
         if args.interactive or args.prompt is not None:
@@ -186,7 +196,7 @@ def main():
                     break
             return
         if args.quality:
-            return run_checks(net, codec)
+            return run_checks(net, codec, args.quality_rest)
         decode(net, [codec.chat("Reply only with blue.")], 3)
         if args.first_text:
             rows = [codec.chat("What is 17 + 25? Reply only with the number.")]

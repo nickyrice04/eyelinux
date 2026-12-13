@@ -12,6 +12,18 @@ from residency import ranges
 
 
 class Metrics(unittest.TestCase):
+    def test_prefill_readers(self):
+        base = dict(lexical="random", native_gather=True)
+        self.assertEqual(compare.switches(base), compare.switches(dict(base, prefill_readers=1)))
+        self.assertNotEqual(compare.switches(base), compare.switches(dict(base, prefill_readers=8)))
+        for bad in (0, 9, "4", True):
+            with self.assertRaises(ValueError):
+                compare.switches(dict(base, prefill_readers=bad))
+        with self.assertRaises(ValueError):
+            compare.switches(dict(base, native_gather=False, prefill_readers=4))
+        with self.assertRaises(ValueError):
+            compare.switches(dict(base, lexical="ram", prefill_readers=4))
+
     def test_exclude_gaps(self):
         table = {SHARDS+str(i): {"file": f, "data_offsets": [75, 75+size], "start": start}
                  for i, (f, start, size) in enumerate([("a", 3, 8), ("a", 11, 5),

@@ -111,6 +111,15 @@ where DIR is a trusted build directory outside the model, built with the same
 interpreter. Use the same mapping and prompt split on both sides. The sustained
 power test also records an output hash for comparisons across windows.
 
+For large, file-backed prefills the optional native build accepts
+`--prefill-readers 1` through `--prefill-readers 8` with `--lexical mmap` or
+`--lexical random`. One reader is the default. Requests below 256 rows always
+run serially. Rebuild the extension before using more than one reader. A mapping
+may already have hot pages, so compare first-use and repeat requests separately.
+The [Mac tests](../../results/macos-2026-12-12-match/SEYMOUR.md) include both.
+Use `--quality-rest 2` with `--quality` for a two-second rest before each
+untimed task. It leaves benchmark timing and interactive settings unchanged.
+
 **Known mismatch.** The interactive mode, Desk, quality and energy tests use a single
 prefill for the complete input. At length 128 the separate diagnostic
 `--check-boundary --length 128 --tokens 64` exits unsuccessfully on this Mac.
